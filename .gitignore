@@ -17,3 +17,10 @@ keystore.properties
 *.apk
 *.aab
 *.aar
+*:Zone.Identifier
+*.pfx
+*.key
+*.ks
+*.bks
+*.jks.*
+*.keystore.*
