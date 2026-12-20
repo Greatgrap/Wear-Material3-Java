@@ -44,6 +44,7 @@ public final class GoldenCapture extends Instrumentation {
             capture("button_disabled", button, 307, 137, 0);
             capture("button_outlined_enabled", new WearButton(context).setVariant(WearButton.Variant.OUTLINED)
                     .setLabel("Outlined Button"), 375, 137, 0);
+            ButtonChecks.captureAll(this, context);
             SliderChecks.captureAll(this, context);
             EdgeButton edge = new EdgeButton(context);
             edge.setText("Text");
@@ -681,6 +682,7 @@ public final class GoldenCapture extends Instrumentation {
         checkMonthTransitions(host);
         SliderChecks.exercise(this, host);
         ProgressChecks.exercise(this, host);
+        ButtonChecks.exercise(this, host);
         runOnMainSync(host::finish);
     }
 

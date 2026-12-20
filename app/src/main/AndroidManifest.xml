@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:supportsRtl="true" android:label="Java Wear MD3" android:theme="@style/DemoTheme" android:icon="@drawable/ic_launcher">
+    <application android:supportsRtl="true" android:label="Wear Material3 Java" android:theme="@style/DemoTheme" android:icon="@drawable/ic_launcher">
         <meta-data android:name="com.google.android.wearable.standalone" android:value="true" />
         <activity android:name=".MainActivity" android:exported="true" android:taskAffinity="dev.javawear.demo">
             <intent-filter>

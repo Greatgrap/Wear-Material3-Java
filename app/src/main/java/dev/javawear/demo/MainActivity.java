@@ -316,6 +316,7 @@ public class MainActivity extends Activity {
                 IconButton.Variant.FILLED, IconButton.Variant.TONAL, IconButton.Variant.OUTLINED}) {
             IconButton icon = new IconButton(this);
             icon.setSize(IconButton.Size.SMALL);
+            icon.setInsetFocusRing(true);
             icon.setVariant(style);
             icon.setImageResource(R.drawable.ic_touch);
             icon.setContentDescription("点击");
@@ -325,6 +326,22 @@ public class MainActivity extends Activity {
             icons.addView(icon, lp);
         }
         screen.add(icons);
+        android.widget.LinearLayout letters = new android.widget.LinearLayout(this);
+        letters.setGravity(Gravity.CENTER);
+        WearTextButton.Variant[] variants = {WearTextButton.Variant.FILLED,
+                WearTextButton.Variant.TONAL, WearTextButton.Variant.OUTLINED};
+        for (int i = 0; i < variants.length; i++) {
+            WearTextButton letter = new WearTextButton(this);
+            letter.setSize(WearTextButton.Size.SMALL);
+            letter.setText(String.valueOf((char) ('A' + i)));
+            letter.setVariant(variants[i]);
+            letter.setInsetFocusRing(true);
+            letter.setOnClickListener(v -> feedback(true, "已选择 " + ((WearTextButton) v).getText()));
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(dp(48), dp(48));
+            lp.leftMargin = lp.rightMargin = dp(2);
+            letters.addView(letter, lp);
+        }
+        screen.header("圆形文字按钮").add(letters);
         WearButton disabled = button("不可用", FILLED, null);
         disabled.setEnabled(false);
         return screen.add(disabled);

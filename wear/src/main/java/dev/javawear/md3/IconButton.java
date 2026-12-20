@@ -1,10 +1,6 @@
 package dev.javawear.md3;
 
-import android.animation.ValueAnimator;
 import android.content.Context;
-import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.util.AttributeSet;
 import android.widget.ImageButton;
 
@@ -16,41 +12,39 @@ public class IconButton extends ImageButton {
         final int diameter, icon;
         Size(int diameter, int icon) { this.diameter = diameter; this.icon = icon; }
     }
-    private final GradientDrawable background = new GradientDrawable();
-    private final float smallRadius;
-    private ValueAnimator corners;
-    private float radius;
-    private boolean animated = true;
-    private boolean stepper;
+    private final RoundButtonStyle round;
     private Variant variant = Variant.FILLED;
-    private int inset;
+    private Size size;
+    private Integer tint;
 
     public IconButton(Context c) { this(c, null); }
     public IconButton(Context c, AttributeSet attrs) {
         super(c, attrs);
+        round = new RoundButtonStyle(this);
         setScaleType(ScaleType.FIT_CENTER);
-        smallRadius = Ui.dp(c, 8);
         setSize(Size.DEFAULT);
-        setTonal(false);
+        refreshColors();
     }
 
     public void setSize(Size size) {
-        int target = Math.max(48, size.diameter);
-        int extent = Ui.dp(getContext(), target);
-        inset = Ui.dp(getContext(), (target - size.diameter) / 2f);
-        setMinimumHeight(extent);
-        setMinimumWidth(extent);
-        setRadius(extent / 2f - inset);
-        RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x44ffffff), background, null);
-        setBackground(inset == 0 ? ripple : new android.graphics.drawable.InsetDrawable(ripple, inset));
-        int pad = Ui.dp(getContext(), (target - size.icon) / 2f);
-        setPadding(pad, pad, pad, pad);
-        requestLayout();
+        this.size = size;
+        round.size(size.diameter);
+        setIconSizeDp(size.icon);
     }
 
-    public void setTonal(boolean tonal) {
-        setVariant(tonal ? Variant.TONAL : Variant.FILLED);
+    public void setIconSizeDp(int dp) {
+        if (dp <= 0 || dp > size.diameter) throw new IllegalArgumentException("Invalid icon size");
+        int room = Ui.dp(getContext(), Math.max(48, size.diameter)) - Ui.dp(getContext(), dp);
+        int pad = (room + 1) / 2;
+        setPadding(pad, pad, room - pad, room - pad);
     }
+
+    public void setIconColor(Integer color) {
+        tint = color;
+        refreshColors();
+    }
+
+    public void setTonal(boolean tonal) { setVariant(tonal ? Variant.TONAL : Variant.FILLED); }
 
     public void setVariant(Variant style) {
         variant = style;
@@ -58,77 +52,66 @@ public class IconButton extends ImageButton {
     }
 
     void useStepperStyle() {
-        stepper = true;
         int padding = Ui.dp(getContext(), 12);
         setPadding(padding, padding, padding, padding);
-        setBackground(background);
-        refreshColors();
+        setVariant(Variant.FILLED_VARIANT);
+        setIconColor(round.color(R.color.wear_primary));
     }
 
     private void refreshColors() {
-        int disabled = WearTheme.color(getContext(), R.color.wear_on_surface) & 0xffffff;
         boolean clear = variant == Variant.PLAIN || variant == Variant.OUTLINED;
-        int fill = stepper || variant == Variant.FILLED_VARIANT ? R.color.wear_primary_container
+        int fill = variant == Variant.FILLED_VARIANT ? R.color.wear_primary_container
                 : variant == Variant.TONAL ? R.color.wear_surface_container : R.color.wear_primary;
-        int icon = stepper || clear || variant == Variant.TONAL ? R.color.wear_primary
-                : variant == Variant.FILLED_VARIANT ? R.color.wear_on_primary_container : R.color.wear_on_primary;
-        background.setColor(clear ? 0 : !isEnabled() ? disabled | 0x1f000000 : WearTheme.color(getContext(), fill));
-        background.setStroke(variant == Variant.OUTLINED ? Ui.dp(getContext(), 1) : 0,
-                isEnabled() ? WearTheme.color(getContext(), R.color.wear_outline) : disabled | 0x33000000);
-        setColorFilter(!isEnabled() ? disabled | 0x61000000 : WearTheme.color(getContext(), icon));
+        int icon = variant == Variant.FILLED_VARIANT ? R.color.wear_on_primary_container
+                : clear || variant == Variant.TONAL ? R.color.wear_primary : R.color.wear_on_primary;
+        round.colors(clear ? 0 : !isEnabled() ? round.disabled(31) : round.color(fill), variant == Variant.OUTLINED);
+        setColorFilter(!isEnabled() ? round.disabled(97) : tint == null ? round.color(icon) : tint,
+                android.graphics.PorterDuff.Mode.SRC_IN);
     }
 
-    public void setShapeAnimationEnabled(boolean enabled) {
-        animated = enabled;
-        resetShape();
+    public void setShapeAnimationEnabled(boolean enabled) { round.animate(enabled); }
+    public void setReduceMotion(boolean enabled) { round.reduceMotion(enabled); }
+    public void setInsetFocusRing(boolean enabled) {
+        round.focus(enabled);
+        refreshColors();
+    }
+    public void setFocusRingColor(int color) { round.focusColor(color); }
+
+    @Override protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect rect) {
+        super.onFocusChanged(focused, direction, rect);
+        if (round != null) {
+            round.focusChanged();
+            refreshColors();
+        }
     }
 
-    private void setRadius(float value) {
-        radius = value;
-        background.setCornerRadius(value);
-    }
-
-    private float fullRadius() { return Math.max(0, Math.min(getWidth(), getHeight()) / 2f - inset); }
-
-    private void resetShape() {
-        if (corners != null) corners.cancel();
-        setRadius(animated && isPressed() ? smallRadius : fullRadius());
+    @Override protected void onDraw(android.graphics.Canvas canvas) {
+        super.onDraw(canvas);
+        round.drawFocus(canvas);
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        resetShape();
+        round.reset();
     }
 
     @Override public void setPressed(boolean pressed) {
         boolean changed = pressed != isPressed();
         super.setPressed(pressed);
-        if (!changed || !animated || !isLaidOut()) return;
-        if (corners != null) corners.cancel();
-        corners = ValueAnimator.ofFloat(radius, pressed ? smallRadius : fullRadius());
-        corners.setDuration(300);
-        corners.setInterpolator(IconButton::fastSpatial);
-        corners.addUpdateListener(a -> setRadius((float) a.getAnimatedValue()));
-        corners.start();
-    }
-
-    // Unit-mass damped spring, Wear Expressive fast spatial: k=800, damping ratio=.7.
-    private static float fastSpatial(float fraction) {
-        if (fraction >= 1) return 1;
-        double time = fraction * .3;
-        double decay = .7 * Math.sqrt(800);
-        double angular = Math.sqrt(800 - decay * decay);
-        return (float) (1 - Math.exp(-decay * time) * (Math.cos(angular * time)
-                + decay / angular * Math.sin(angular * time)));
+        if (round != null && changed) round.pressed();
     }
 
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        resetShape();
+        round.reset();
     }
 
     @Override public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
-        if (background != null) refreshColors();
+        if (round != null) {
+            round.focusChanged();
+            round.reset();
+            refreshColors();
+        }
     }
 }

@@ -6,9 +6,9 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 | 场景 | 尺寸 | RGB 平均绝对误差 |
 | --- | --- | ---: |
-| 填充按钮 | 307 × 137 | 2.981 |
-| 禁用填充按钮 | 307 × 137 | 1.239 |
-| 描边按钮 | 375 × 137 | 5.596 |
+| 填充按钮 | 307 × 137 | 1.311 |
+| 禁用填充按钮 | 307 × 137 | 0.529 |
+| 描边按钮 | 375 × 137 | 1.572 |
 | 分段滑块（1/3） | 1080 × 137 | 0.164 |
 | 底部按钮 | 504 × 147 | 2.509 |
 | 底部按钮（可用高度 40dp） | 504 × 89 | 2.071 |
@@ -23,10 +23,10 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 | 日期（月、日、年） | 504 × 504 | 1.494 |
 | 时长（时、分、秒） | 504 × 504 | 1.449 |
 | 步进器（无中央内容） | 504 × 504 | 0.113 |
-| 步进器（整体禁用） | 504 × 504 | 0.317 |
-| 步进器（146dp 中央按钮） | 504 × 504 | 0.567 |
-| 步进器（减号禁用） | 504 × 504 | 0.181 |
-| 步进器（加号禁用） | 504 × 504 | 0.248 |
+| 步进器（整体禁用） | 504 × 504 | 0.065 |
+| 步进器（146dp 中央按钮） | 504 × 504 | 0.785 |
+| 步进器（减号禁用） | 504 × 504 | 0.094 |
+| 步进器（加号禁用） | 504 × 504 | 0.084 |
 | 短标题确认对话框 | 504 × 504 | 1.682 |
 | 成功反馈 | 504 × 504 | 1.286 |
 | 通用失败反馈 | 504 × 504 | 0.966 |
@@ -48,7 +48,39 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.17.0 共对照 155 个场景，包含上表的 24 项、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.18.0 共对照 194 个场景，包含上表的 24 项、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+
+## 按钮补充对照
+
+下表的 39 个数值链接到对应的 AndroidX 和 Java 截图。紧凑按钮裁掉透明的触摸边距。独立图标采用 24dp 的 home，纯图标和色调图标的启用态按参考图指定白色和灰紫色。焦点环截图并排显示四个独立获得焦点的控件。
+
+| 按钮 | 启用 | 禁用 |
+|---|---:|---:|
+| 透明图标 | [0.029](comparisons/icon_button_enabled.png) | [0.011](comparisons/icon_button_disabled.png) |
+| 填充图标 | [0.730](comparisons/filled_icon_button_enabled.png) | [0.124](comparisons/filled_icon_button_disabled.png) |
+| 色调图标 | [0.170](comparisons/filled_tonal_icon_button_enabled.png) | [0.124](comparisons/filled_tonal_icon_button_disabled.png) |
+| 描边图标 | [1.030](comparisons/outlined_icon_button_enabled.png) | [0.352](comparisons/outlined_icon_button_disabled.png) |
+| 紧凑透明图标 | [0.107](comparisons/compact_icon_button_enabled.png) | [0.043](comparisons/compact_icon_button_disabled.png) |
+| 紧凑填充图标 | [0.795](comparisons/filled_compact_icon_button_enabled.png) | [0.207](comparisons/filled_compact_icon_button_disabled.png) |
+| 紧凑色调图标 | [0.218](comparisons/filled_tonal_compact_icon_button_enabled.png) | [0.207](comparisons/filled_tonal_compact_icon_button_disabled.png) |
+| 紧凑描边图标 | [1.206](comparisons/outlined_compact_icon_button_enabled.png) | [0.428](comparisons/outlined_compact_icon_button_disabled.png) |
+| 透明文字 | [0.887](comparisons/text_button_enabled.png) | [0.341](comparisons/text_button_disabled.png) |
+| 填充文字 | [1.469](comparisons/filled_text_button_enabled.png) | [0.401](comparisons/filled_text_button_disabled.png) |
+| 色调文字 | [0.855](comparisons/filled_tonal_text_button_enabled.png) | [0.401](comparisons/filled_tonal_text_button_disabled.png) |
+| 描边文字 | [1.881](comparisons/outlined_text_button_enabled.png) | [0.680](comparisons/outlined_text_button_disabled.png) |
+| 紧凑图文按钮 | [2.884](comparisons/compact_button_enabled.png) | [1.209](comparisons/compact_button_disabled.png) |
+
+| 长按钮 | 图文起始对齐 | 纯文字居中 |
+|---|---:|---:|
+| 填充 | [0.793](comparisons/button_icon_and_label_start_aligned.png) | [0.566](comparisons/button_label_only_center_aligned.png) |
+| 透明 | [0.900](comparisons/child_button_icon_and_label_start_aligned.png) | [0.662](comparisons/child_button_label_only_center_aligned.png) |
+| 紧凑 | [0.964](comparisons/compact_button_icon_and_label_start_aligned.png) | [0.405](comparisons/compact_button_label_only_center_aligned.png) |
+| 色调 | [0.716](comparisons/filled_tonal_button_icon_and_label_start_aligned.png) | [0.533](comparisons/filled_tonal_button_label_only_center_aligned.png) |
+| 描边 | [0.962](comparisons/outlined_tonal_button_icon_and_label_start_aligned.png) | [0.723](comparisons/outlined_tonal_button_label_only_center_aligned.png) |
+
+禁用描边按钮 [0.639](comparisons/button_outlined_disabled.png)，图标按钮焦点环 [4.580](comparisons/icon_button_inset_focus_ring.png)，文字按钮焦点环 [5.087](comparisons/text_button_inset_focus_ring.png)。焦点环的圆周、间隔和描边仍有偏差。步进器中间按钮的误差由 0.567 升到 0.785，禁用步进器由 0.317 降到 0.065。
+
+<img src="comparisons/compact_button_enabled.png" width="320" alt="紧凑图文按钮"> <img src="comparisons/text_button_inset_focus_ring.png" width="360" alt="圆形文字按钮焦点环">
 
 ## 进度指示器
 

@@ -4,11 +4,34 @@
 [![Release](https://img.shields.io/github/v/release/Greatgrap/Wear-Material3-Java)](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/javawear-md3.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/javawear-demo.apk) · [155 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
+[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [194 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
 
 面向 Android 6.0（API 23）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
+
+## 0.18.0 圆形按钮
+
+在演示应用中打开「按钮与卡片」，滚动到底部可以试用圆形文字按钮。默认直径 52dp，另有 48dp 和 60dp 两档。图标按钮的特小尺寸保留 48dp 点击区域，内部圆面为 32dp。
+
+<img src="docs/screenshots/round-buttons.png" width="210" alt="圆形文字和图标按钮">
+
+```java
+WearTextButton action = new WearTextButton(context);
+action.setText("A");
+action.setVariant(WearTextButton.Variant.TONAL);
+action.setInsetFocusRing(true);
+
+IconButton icon = new IconButton(context);
+icon.setImageResource(android.R.drawable.ic_media_next);
+icon.setContentDescription("下一页");
+icon.setSize(IconButton.Size.EXTRA_SMALL);
+icon.setInsetFocusRing(true);
+```
+
+两类按钮支持填充、色调、描边、透明和另一种填充配色。调用 `setReduceMotion(true)` 可直接切换按压形状，`setShapeAnimationEnabled(false)` 保持圆形。焦点环在控件获得焦点时显示。[查看对照图](docs/comparison.md#按钮补充对照)。
+
+从旧版升级时，将本地 AAR 替换为 `Wear-Material3-Java.aar` 并更新文件依赖。Java 包名仍为 `dev.javawear.md3`，示例应用 ID 仍为 `dev.javawear.demo`。
 
 ## 0.17.0 选择控件
 
@@ -218,11 +241,11 @@ adb shell am start -n dev.javawear.demo/.MainActivity
 
 ## 在自己的应用中使用
 
-将 `wear/build/outputs/aar/wear-release.aar` 重命名为 `javawear-md3.aar`，复制到 `app/libs`，在 `app/build.gradle` 中加入：
+将 `wear/build/outputs/aar/wear-release.aar` 重命名为 `Wear-Material3-Java.aar`，复制到 `app/libs`，在 `app/build.gradle` 中加入：
 
 ```groovy
 dependencies {
-    implementation files('libs/javawear-md3.aar')
+    implementation files('libs/Wear-Material3-Java.aar')
 }
 ```
 

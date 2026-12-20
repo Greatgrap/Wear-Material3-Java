@@ -98,10 +98,13 @@ public class WearButton extends LinearLayout implements Checkable {
         labels.setVisibility(TextUtils.isEmpty(title.getText()) && !hasDetail ? GONE : VISIBLE);
         int gravity = hasIcon || hasDetail || selectable() || splitLabel || variant == Variant.CARD
                 ? Gravity.START : Gravity.CENTER_HORIZONTAL;
-        title.setGravity(gravity);
+        // Center the measured label block as one item, including its fractional text advances.
+        labels.setGravity(gravity);
+        title.getLayoutParams().width = gravity == Gravity.START ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
+        title.setGravity(Gravity.START);
         detail.setGravity(gravity);
         int alignment = gravity == Gravity.START ? TEXT_ALIGNMENT_VIEW_START : TEXT_ALIGNMENT_CENTER;
-        title.setTextAlignment(alignment);
+        title.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
         detail.setTextAlignment(alignment);
         int gap = Ui.dp(getContext(), 6);
         labels.setPaddingRelative(hasIcon ? gap : 0, 0, selectable() ? gap : 0, 0);
@@ -115,14 +118,14 @@ public class WearButton extends LinearLayout implements Checkable {
                 finishReducedMotion();
             });
         }
-        boolean selection = selectable() || splitLabel;
-        title.getPaint().setSubpixelText(selection);
-        detail.getPaint().setSubpixelText(selection);
-        title.getPaint().setHinting(selection ? Paint.HINTING_OFF : Paint.HINTING_ON);
-        detail.getPaint().setHinting(selection ? Paint.HINTING_OFF : Paint.HINTING_ON);
+        boolean labelStyle = style != Variant.CARD;
+        title.getPaint().setSubpixelText(labelStyle);
+        detail.getPaint().setSubpixelText(labelStyle);
+        title.getPaint().setHinting(labelStyle ? Paint.HINTING_OFF : Paint.HINTING_ON);
+        detail.getPaint().setHinting(labelStyle ? Paint.HINTING_OFF : Paint.HINTING_ON);
         // Match the fractional advances of Compose labels using the bundled Flex subset.
-        boolean flex = selection && android.os.Build.VERSION.SDK_INT >= 26;
-        title.setTextScaleX(flex ? 1.007f : 1);
+        boolean flex = labelStyle && android.os.Build.VERSION.SDK_INT >= 26;
+        title.setTextScaleX(flex && style != Variant.COMPACT ? 1.007f : 1);
         detail.setTextScaleX(flex ? 1.004f : 1);
         boolean card = style == Variant.CARD;
         boolean compact = style == Variant.COMPACT;
@@ -141,11 +144,11 @@ public class WearButton extends LinearLayout implements Checkable {
         (card ? WearTheme.Font.BODY : WearTheme.Font.LABEL).apply(detail);
         int x = Ui.dp(getContext(), card || compact ? 12 : 14);
         int y = Ui.dp(getContext(), card || compact ? 12 : selectable() || splitLabel ? 8 : 6);
-        // Round the combined insets once so the split label retains its full line width.
-        int end = splitLabel ? Ui.dp(getContext(), 28) - x : x;
+        // Avoid losing a pixel by rounding each inset independently.
+        int end = splitLabel || compact ? Ui.dp(getContext(), compact ? 24 : 28) - x : x;
         setPaddingRelative(x, y, end, y);
         detail.setPadding(0, Ui.dp(getContext(), card || selectable() || splitLabel ? 2 : 1), 0, 0);
-        int iconSize = Ui.dp(getContext(), style == Variant.FILLED ? 26 : 24);
+        int iconSize = Ui.dp(getContext(), selectable() || compact || card ? 24 : 26);
         icon.getLayoutParams().width = icon.getLayoutParams().height = iconSize;
         mark.getLayoutParams().width = Ui.dp(getContext(),
                 style == Variant.CHECKBOX || (style == Variant.RADIO && splitControl) ? 24 : 32);

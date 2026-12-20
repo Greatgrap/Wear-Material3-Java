@@ -37,8 +37,8 @@ jobs:
           ./gradlew --no-daemon :wear:assembleRelease :app:assembleDebug :app:assembleRelease \
             :wear:assembleDebugAndroidTest :wear:lintDebug :app:lintDebug
           mkdir package
-          cp wear/build/outputs/aar/wear-release.aar package/javawear-md3.aar
-          cp app/build/outputs/apk/release/app-release-unsigned.apk package/javawear-demo-unsigned.apk
+          cp wear/build/outputs/aar/wear-release.aar package/Wear-Material3-Java.aar
+          cp app/build/outputs/apk/release/app-release-unsigned.apk package/Wear-Material3-Java-demo-unsigned.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
@@ -76,16 +76,16 @@ jobs:
           trap 'rm -f "$key"' EXIT
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$key"
           unset KEYSTORE_BASE64
-          "$sdk/zipalign" -c -P 16 4 javawear-demo-unsigned.apk
+          "$sdk/zipalign" -c -P 16 4 Wear-Material3-Java-demo-unsigned.apk
           "$sdk/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
-            --out javawear-demo.apk javawear-demo-unsigned.apk
-          "$sdk/apksigner" verify javawear-demo.apk
+            --out Wear-Material3-Java-demo.apk Wear-Material3-Java-demo-unsigned.apk
+          "$sdk/apksigner" verify Wear-Material3-Java-demo.apk
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum javawear-md3.aar javawear-demo.apk > SHA256SUMS
+          sha256sum Wear-Material3-Java.aar Wear-Material3-Java-demo.apk > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Java Wear MD3 $GITHUB_REF_NAME" --generate-notes \
-            javawear-md3.aar javawear-demo.apk SHA256SUMS
+            --title "Wear Material3 Java $GITHUB_REF_NAME" --generate-notes \
+            Wear-Material3-Java.aar Wear-Material3-Java-demo.apk SHA256SUMS
