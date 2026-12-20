@@ -1,0 +1,172 @@
+// Copyright 2024 The Android Open Source Project, Apache-2.0.
+// Wear Compose 1.8.0-beta01 AlertDialog fixed-layout dimensions, adapted for Views.
+package dev.javawear.md3;
+
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/** Full-screen prompt. Only confirmation runs the supplied action. */
+public final class WearAlertDialog extends WearDialog {
+    public WearAlertDialog(Context c, CharSequence title, CharSequence message, Runnable onConfirm) {
+        this(c, title, message, null, onConfirm);
+    }
+
+    /** Supply an edge label for a single bottom action instead of the cancel/confirm pair. */
+    public WearAlertDialog(Context c, CharSequence title, CharSequence message,
+                           CharSequence edgeLabel, Runnable onConfirm) {
+        this(c, new Content(c, title, message, edgeLabel), onConfirm);
+    }
+
+    private WearAlertDialog(Context c, Content page, Runnable onConfirm) {
+        super(c, page);
+        if (page.dismiss != null) page.dismiss.setOnClickListener(v -> cancel());
+        page.confirm.setOnClickListener(v -> {
+            if (!isShowing()) return;
+            dismiss();
+            if (onConfirm != null) onConfirm.run();
+        });
+    }
+
+    @android.annotation.SuppressLint("ViewConstructor") // Internal, programmatic dialog content.
+    static final class Content extends LinearLayout {
+        final View confirm, dismiss;
+        private final LinearLayout actions;
+        private final View spacer;
+        private final TextView title, body;
+
+        Content(Context c, CharSequence heading, CharSequence message, CharSequence edgeLabel) {
+            super(c);
+            setOrientation(VERTICAL);
+            setBackgroundColor(WearTheme.color(c, R.color.wear_background));
+            ScrollView scroll = new ScrollView(c);
+            scroll.setFillViewport(true);
+            scroll.setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
+            scroll.setVerticalFadingEdgeEnabled(true);
+            scroll.setFadingEdgeLength(Ui.dp(c, 16));
+            LinearLayout copy = new LinearLayout(c);
+            copy.setOrientation(VERTICAL);
+            copy.setGravity(Gravity.CENTER);
+            title = Ui.text(c, 16, R.color.wear_on_background);
+            WearTheme.Font.TITLE.apply(title);
+            title.setText(heading);
+            title.setMaxLines(3);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            title.setGravity(Gravity.CENTER);
+            copy.addView(title, -1, -2);
+            body = Ui.text(c, 14, R.color.wear_on_background);
+            WearTheme.Font.BODY.apply(body);
+            body.setGravity(Gravity.CENTER);
+            body.setText(message);
+            body.setVisibility(TextUtils.isEmpty(message) ? GONE : VISIBLE);
+            copy.addView(body, -1, -2);
+            scroll.addView(copy, new FrameLayout.LayoutParams(-1, -2));
+            if (edgeLabel == null) {
+                addView(scroll, new LayoutParams(-1, 0, 1));
+                actions = new LinearLayout(c);
+                actions.setGravity(Gravity.CENTER);
+                actions.setClipChildren(false);
+                actions.setClipToPadding(false);
+                dismiss = new Action(c, false);
+                confirm = new Action(c, true);
+                actions.addView(dismiss, Ui.dp(c, 60), Ui.dp(c, 60));
+                spacer = new android.widget.Space(c);
+                actions.addView(spacer, 0, 1);
+                actions.addView(confirm, Ui.dp(c, 63), Ui.dp(c, 54));
+                addView(actions, -1, -2);
+            } else {
+                actions = null;
+                spacer = null;
+                dismiss = null;
+                EdgeButton edge = new EdgeButton(c);
+                edge.setText(edgeLabel);
+                confirm = edge;
+                // The bottom inset scrolls with the text, leaving the edge action
+                // only as much space as is actually visible after the final line.
+                int gap = Ui.dp(c, TextUtils.isEmpty(message) ? 13 : 1);
+                copy.setPadding(0, 0, 0, edge.preferredHeight() + gap);
+                FrameLayout viewport = new FrameLayout(c) {
+                    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                        super.onLayout(changed, l, t, r, b);
+                        fit();
+                    }
+
+                    private void fit() {
+                        int remaining = copy.getBottom() - scroll.getScrollY() - scroll.getHeight();
+                        edge.fitBottom(edge.preferredHeight() - remaining);
+                    }
+
+                    @Override protected void onAttachedToWindow() {
+                        super.onAttachedToWindow();
+                        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> fit());
+                    }
+                };
+                viewport.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+                viewport.addView(edge, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+                addView(viewport, -1, -1);
+            }
+        }
+
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            int width = MeasureSpec.getSize(widthSpec);
+            float density = getResources().getDisplayMetrics().density;
+            int vertical = Ui.dp(getContext(), (float) Math.ceil(width * .10 / density));
+            int heading = Math.round(width * .172f);
+            int text = Math.round(width * .094f);
+            setPadding(0, vertical, 0, actions == null ? 0 : vertical);
+            title.setPadding(heading, 0, heading, 0);
+            body.setPadding(text, Ui.dp(getContext(), 8), text, 0);
+            if (actions != null) {
+                actions.setPadding(Ui.dp(getContext(), 6), Ui.dp(getContext(), 16), Ui.dp(getContext(), 2), 0);
+                spacer.getLayoutParams().width = Ui.dp(getContext(), (float) Math.ceil(width * .03 / density) + 1);
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
+    }
+
+    private static final class Action extends View {
+        private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean positive;
+
+        Action(Context c, boolean positive) {
+            super(c);
+            this.positive = positive;
+            setClickable(true);
+            setFocusable(true);
+            setContentDescription(c.getString(positive ? android.R.string.ok : android.R.string.cancel));
+            GradientDrawable shape = new GradientDrawable();
+            shape.setColor(WearTheme.color(c, positive ? R.color.wear_primary : R.color.wear_surface_container));
+            shape.setCornerRadius(Ui.dp(c, positive ? 27 : 18));
+            setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff), shape, null));
+            if (positive) setRotation(-45);
+            pen.setColor(WearTheme.color(c, positive ? R.color.wear_on_primary : R.color.wear_primary));
+            pen.setStrokeCap(Paint.Cap.ROUND);
+            pen.setStrokeWidth(2.8f * getResources().getDisplayMetrics().density);
+        }
+
+        @Override public CharSequence getAccessibilityClassName() { return "android.widget.Button"; }
+
+        @Override protected void onDraw(Canvas canvas) {
+            canvas.translate(getWidth() / 2f, getHeight() / 2f);
+            float u = getResources().getDisplayMetrics().density;
+            if (positive) {
+                canvas.rotate(45);
+                canvas.drawLine(-8*u, 0, -3*u, 5*u, pen);
+                canvas.drawLine(-3*u, 5*u, 8*u, -6*u, pen);
+            } else {
+                canvas.drawLine(-6.5f*u, -6.5f*u, 6.5f*u, 6.5f*u, pen);
+                canvas.drawLine(-6.5f*u, 6.5f*u, 6.5f*u, -6.5f*u, pen);
+            }
+        }
+    }
+}

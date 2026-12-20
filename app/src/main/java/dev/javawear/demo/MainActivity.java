@@ -1,0 +1,586 @@
+package dev.javawear.demo;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import dev.javawear.md3.*;
+import static dev.javawear.md3.WearButton.Variant.*;
+
+public class MainActivity extends Activity {
+    private WearNavigator navigator;
+    private int level;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        WearTheme.applyDynamicColorsIfAvailable(this);
+        navigator = new WearNavigator(this);
+        navigator.setOnRootDismiss(this::finish);
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, () -> {
+                        if (!navigator.pop()) finish();
+                    });
+        }
+        WearAmbientLayout host = new WearAmbientLayout(this);
+        host.setContent(navigator);
+        setContentView(host);
+        level = getPreferences(0).getInt("level", 6);
+        navigator.setPageFactory(this::createPage);
+        if (!navigator.restoreStack(state == null ? null : state.getBundle("navigation")))
+            navigator.navigate("home");
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putBundle("navigation", navigator.saveStack());
+        super.onSaveInstanceState(out);
+    }
+
+    private View createPage(String route, Bundle state) {
+        switch (route) {
+            case "home": return home();
+            case "edgeDemo": return edgeDemo(state);
+            case "pickerMenu": return pickerMenu();
+            case "timePicker": return timePicker();
+            case "seconds": return showTime(WearTimePicker.Type.HOURS_MINUTES_SECONDS);
+            case "period": return showTime(WearTimePicker.Type.HOURS_MINUTES_AM_PM);
+            case "date":
+                WearDatePicker date = new WearDatePicker(this);
+                date.setOnDatePickedListener((y, m, d) -> picked(y + "年" + m + "月" + d + "日"));
+                return date;
+            case "boundedDate":
+                WearDatePicker training = new WearDatePicker(this, null, WearDatePicker.Type.YEAR_MONTH_DAY);
+                training.setRange(2028, 2, 20, 2028, 3, 10);
+                training.setDate(2028, 2, 29);
+                training.setOnDatePickedListener((y, m, d) -> picked(m + " 月 " + d + " 日"));
+                return training;
+            case "boundedDuration":
+                WearDurationPicker timer = new WearDurationPicker(this, null,
+                        WearDurationPicker.Type.MINUTES_SECONDS);
+                timer.setRange(90, 330);
+                timer.setInitialDuration(0);
+                timer.setOnDurationPickedListener(s -> picked(s / 60 + " 分 " + s % 60 + " 秒"));
+                return timer;
+            case "duration":
+                WearDurationPicker duration = new WearDurationPicker(this);
+                duration.setDuration(300);
+                duration.setOnDurationPickedListener(s -> picked(s + " 秒"));
+                return duration;
+            case "dialogs": return dialogs();
+            case "horizontal": return pager(false);
+            case "vertical": return pager(true);
+            case "reveal": return reveal();
+            case "buttons": return buttons();
+            case "split": return splitButtons();
+            case "selection": return selection();
+            case "progress": return progress(state);
+            case "longList": return longList();
+            case "picker": return picker(state);
+            case "stepper": return stepper();
+            case "ambient":
+                WearAmbientLayout preview = new WearAmbientLayout(this);
+                preview.enterAmbient(true, true);
+                preview.setOnClickListener(v -> navigator.pop());
+                return preview;
+            case "confirmation": return confirmation(state);
+            default: return null;
+        }
+    }
+
+    private View home() {
+        WearScreen menu = new WearScreen(this).header("组件库");
+        menu.add(button("动态底部按钮", FILLED, v -> navigator.navigate("edgeDemo")).setIcon(R.drawable.ic_edge)
+                .setSecondaryLabel("随列表滚动展开"));
+        menu.add(button("日期与时间", TONAL, v -> navigator.navigate("pickerMenu")).setIcon(R.drawable.ic_clock)
+                .setSecondaryLabel("时间、日期与时长"));
+        menu.add(button("对话框", TONAL, v -> navigator.navigate("dialogs")).setIcon(R.drawable.ic_dialog)
+                .setSecondaryLabel("确认、成功与失败"));
+        menu.add(button("横向分页", TONAL, v -> navigator.navigate("horizontal")).setIcon(R.drawable.ic_pages)
+                .setSecondaryLabel("左右滑动 · 弧形页码"));
+        menu.add(button("纵向分页", TONAL, v -> navigator.navigate("vertical")).setIcon(R.drawable.ic_pages)
+                .setSecondaryLabel("上下滑动 · 侧边页码"));
+        menu.add(button("左滑操作", TONAL, v -> navigator.navigate("reveal")).setIcon(R.drawable.ic_reveal)
+                .setSecondaryLabel("常用、收藏与撤销"));
+        menu.add(button("按钮与卡片", TONAL, v -> navigator.navigate("buttons")).setIcon(R.drawable.ic_touch)
+                .setSecondaryLabel("样式与点击反馈"));
+        menu.add(button("选择控件", TONAL, v -> navigator.navigate("selection")).setIcon(R.drawable.ic_select)
+                .setSecondaryLabel("开关、复选与单选"));
+        menu.add(button("滑块与进度", TONAL, v -> navigator.navigate("progress")).setIcon(R.drawable.ic_tune));
+        menu.add(button("长列表", TONAL, v -> navigator.navigate("longList")).setIcon(R.drawable.ic_list)
+                .setSecondaryLabel("1,000 行 · 滚动回收"));
+        menu.add(button("滚轮选择器", TONAL, v -> navigator.navigate("picker")).setIcon(R.drawable.ic_tune));
+        menu.add(button("步进器", TONAL, v -> navigator.navigate("stepper")).setIcon(R.drawable.ic_tune)
+                .setSecondaryLabel("长按查看形状变化"));
+        menu.add(button("环境模式预览", TONAL, v -> navigator.navigate("ambient")).setIcon(R.drawable.ic_clock)
+                .setSecondaryLabel("黑底时钟 · 点按退出"));
+        return menu;
+    }
+
+    private WearButton button(String label, WearButton.Variant style, View.OnClickListener click) {
+        WearButton b = new WearButton(this).setVariant(style).setLabel(label);
+        b.setOnClickListener(click);
+        return b;
+    }
+
+    private View edgeDemo(Bundle state) {
+        WearScreen page = new WearScreen(this).header("动态底部按钮");
+        EdgeButton action = edge("完成", v -> feedback(true, "已确认"));
+        EdgeButton.Size initial = EdgeButton.Size.valueOf(state.getString("size", EdgeButton.Size.adaptive(this).name()));
+        action.setSize(initial);
+        if (state.getBoolean("icon", true)) action.setCheckIcon();
+        page.add(button("向上滑动", CARD, v -> page.getList().smoothScrollBy(dp(48), 350))
+                .setSecondaryLabel("慢慢滚到底部，观察按钮形状"));
+        WearButton icon = button("显示对勾", SWITCH, v -> {
+            state.putBoolean("icon", ((WearButton) v).isChecked());
+            if (state.getBoolean("icon")) action.setCheckIcon();
+            else {
+                action.setIcon(0);
+                action.setContentDescription(null);
+            }
+        });
+        icon.setChecked(state.getBoolean("icon", true));
+        page.add(icon);
+        page.header("按钮尺寸");
+        String[] labels = {"特小 · 46dp", "小 · 56dp", "中 · 70dp", "大 · 96dp"};
+        EdgeButton.Size[] sizes = EdgeButton.Size.values();
+        WearButton[] options = new WearButton[sizes.length];
+        for (int i = 0; i < sizes.length; i++) {
+            EdgeButton.Size size = sizes[i];
+            WearButton option = button(labels[i], RADIO, v -> {
+                for (WearButton item : options) item.setChecked(item == v);
+                state.putString("size", size.name());
+                action.setSize(size);
+                page.getList().post(() -> page.getList().smoothScrollBy(page.getHeight(), 420));
+            });
+            option.setChecked(size == initial);
+            options[i] = option;
+            page.add(option);
+        }
+        return page.setEdgeButton(action);
+    }
+
+    private View pickerMenu() {
+        WearScreen screen = new WearScreen(this).header("日期与时间");
+        screen.add(button("时、分", FILLED, v -> navigator.navigate("timePicker")));
+        screen.add(button("时、分、秒", TONAL, v -> navigator.navigate("seconds")));
+        screen.add(button("12 小时制", TONAL, v -> navigator.navigate("period")));
+        screen.add(button("日期", TONAL, v -> navigator.navigate("date")));
+        screen.add(button("时长", TONAL, v -> navigator.navigate("duration")));
+        screen.add(button("训练日期", TONAL, v -> navigator.navigate("boundedDate"))
+                .setSecondaryLabel("2028 年 2 月 20 日至 3 月 10 日"));
+        screen.add(button("限时训练", TONAL, v -> navigator.navigate("boundedDuration"))
+                .setSecondaryLabel("1 分 30 秒至 5 分 30 秒"));
+        return screen;
+    }
+
+    private void picked(String text) {
+        navigator.pop();
+        feedback(true, text);
+    }
+
+    private View showTime(WearTimePicker.Type type) {
+        WearTimePicker time = new WearTimePicker(this, null, type);
+        time.setTime(14, 30);
+        time.setOnTimeWithSecondsPickedListener((h, m, s) -> picked(String.format(
+                java.util.Locale.ROOT, type == WearTimePicker.Type.HOURS_MINUTES_SECONDS
+                        ? "%02d:%02d:%02d" : "%02d:%02d", h, m, s)));
+        return time;
+    }
+
+    private View timePicker() {
+        WearTimePicker picker = new WearTimePicker(this);
+        picker.setLabels("小时", "分钟");
+        int saved = getPreferences(0).getInt("time", 8 * 60 + 30);
+        picker.setTime(saved / 60, saved % 60);
+        picker.setOnTimePickedListener((hour, minute) -> {
+            getPreferences(0).edit().putInt("time", hour * 60 + minute).apply();
+            navigator.pop();
+            feedback(true, String.format(java.util.Locale.ROOT, "已保存 %02d:%02d", hour, minute));
+        });
+        return picker;
+    }
+
+    private View pager(boolean vertical) {
+        WearPager pager = new WearPager(this);
+        pager.setVertical(vertical);
+        pager.addPage(metric("步数", "6,420", "目标 8,000 步", 80));
+        pager.addPage(metric("活动时间", "32", "目标 60 分钟", 53));
+        pager.addPage(metric("站立", "9", "目标 12 小时", 75));
+        return pager;
+    }
+
+    private View dialogs() {
+        WearScreen screen = new WearScreen(this).header("对话框");
+        screen.add(button("确认操作", FILLED, v -> new WearAlertDialog(this,
+                "保存运动记录？", "将这次散步加入运动历史。", () -> {
+                    getPreferences(0).edit().putLong("last_walk", System.currentTimeMillis()).apply();
+                    feedback(true, "记录已保存");
+                }).show()));
+        screen.add(button("成功反馈", TONAL, v -> feedback(true, "同步成功")));
+        screen.add(button("失败反馈", TONAL, v -> feedback(false, "同步失败")));
+        screen.add(button("长消息与底部按钮", TONAL, v -> new WearAlertDialog(this,
+                "无法连接手机", "请检查手机和手表的蓝牙是否打开，并将两台设备靠近。\n\n"
+                + "如果仍然无法连接，请在手机上打开配套应用，检查配对状态。"
+                + "确认手机允许配套应用访问附近的设备，然后再次尝试连接。\n\n"
+                + "离线期间，运动记录会保留在手表中。重新连接后，在手机上打开运动历史页面，向下滑动即可刷新记录。",
+                "知道了", null).show()));
+        return screen;
+    }
+
+    private void feedback(boolean success, String label) {
+        new WearConfirmationDialog(this, success ? WearConfirmationDialog.Result.SUCCESS
+                : WearConfirmationDialog.Result.FAILURE, label).show();
+    }
+
+    private View metric(String name, String value, String goal, int percent) {
+        FrameLayout page = new FrameLayout(this);
+        int size = Math.round(getResources().getDisplayMetrics().widthPixels * .76f);
+        WearProgress ring = new WearProgress(this);
+        ring.setProgress(percent);
+        page.addView(ring, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        android.widget.LinearLayout text = new android.widget.LinearLayout(this);
+        text.setOrientation(android.widget.LinearLayout.VERTICAL);
+        text.setGravity(Gravity.CENTER);
+        text.addView(label(name, 16));
+        TextView number = label(value, 40);
+        WearTheme.Font.NUMERAL.apply(number);
+        number.setTextColor(WearTheme.color(this, dev.javawear.md3.R.color.wear_on_background));
+        text.addView(number);
+        TextView caption = label(goal, 13);
+        caption.setTextColor(WearTheme.color(this, dev.javawear.md3.R.color.wear_on_surface_variant));
+        text.addView(caption);
+        page.addView(text, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER));
+        return page;
+    }
+
+    private View reveal() {
+        WearScreen page = new WearScreen(this).header("向左滑动");
+        for (String name : new String[]{"晨间散步", "户外跑步", "骑行", "泳池游泳", "瑜伽", "力量训练"}) {
+            String key = "favorite_" + name;
+            WearButton item = button(name, TONAL, v -> confirm("运动项目", name));
+            SwipeToReveal row = new SwipeToReveal(this, item, "收藏", null);
+            String pinned = "pin_" + name;
+            Runnable refresh = () -> {
+                boolean favorite = getPreferences(0).getBoolean(key, false);
+                boolean pin = getPreferences(0).getBoolean(pinned, false);
+                item.setSecondaryLabel(pin ? (favorite ? "常用 · 已收藏" : "常用")
+                        : favorite ? "已收藏" : "左滑显示操作");
+            };
+            View.OnClickListener favorite = new View.OnClickListener() {
+                @Override public void onClick(View view) {
+                    boolean next = !getPreferences(0).getBoolean(key, false);
+                    getPreferences(0).edit().putBoolean(key, next).apply();
+                    row.setAction(next ? "取消" : "收藏", this);
+                    refresh.run();
+                }
+            };
+            View.OnClickListener pin = new View.OnClickListener() {
+                @Override public void onClick(View view) {
+                    boolean next = !getPreferences(0).getBoolean(pinned, false);
+                    getPreferences(0).edit().putBoolean(pinned, next).apply();
+                    row.setSecondaryAction(next ? "移除" : "常用", this);
+                    refresh.run();
+                }
+            };
+            row.setAction(getPreferences(0).getBoolean(key, false) ? "取消" : "收藏", favorite);
+            row.setSecondaryAction(getPreferences(0).getBoolean(pinned, false) ? "移除" : "常用", pin);
+            row.setUndoAction("撤销收藏变更", favorite);
+            row.setSecondaryUndoAction("撤销常用变更", pin);
+            row.setFullSwipeEnabled(true);
+            refresh.run();
+            page.add(row);
+        }
+        return page;
+    }
+
+    private View buttons() {
+        WearScreen screen = new WearScreen(this).header("按钮与卡片");
+        View.OnClickListener click = v -> confirm("已点击", ((WearButton) v).getContentDescription());
+        String[] names = {"填充按钮", "色调按钮", "描边按钮", "文字按钮", "信息卡片"};
+        WearButton.Variant[] styles = {FILLED, TONAL, OUTLINED, CHILD, CARD};
+        for (int i = 0; i < styles.length; i++) {
+            WearButton b = button(names[i], styles[i], click);
+            b.setContentDescription(names[i]);
+            if (styles[i] == CARD) b.setSecondaryLabel("右滑可返回上一页");
+            screen.add(b);
+        }
+        screen.add(button("紧凑按钮", COMPACT, v -> feedback(true, "已点击")));
+        android.widget.LinearLayout icons = new android.widget.LinearLayout(this);
+        icons.setGravity(Gravity.CENTER);
+        for (IconButton.Variant style : new IconButton.Variant[]{
+                IconButton.Variant.FILLED, IconButton.Variant.TONAL, IconButton.Variant.OUTLINED}) {
+            IconButton icon = new IconButton(this);
+            icon.setSize(IconButton.Size.SMALL);
+            icon.setVariant(style);
+            icon.setImageResource(R.drawable.ic_touch);
+            icon.setContentDescription("点击");
+            icon.setOnClickListener(v -> feedback(true, "已点击"));
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(dp(48), dp(48));
+            lp.leftMargin = lp.rightMargin = dp(2);
+            icons.addView(icon, lp);
+        }
+        screen.add(icons);
+        WearButton disabled = button("不可用", FILLED, null);
+        disabled.setEnabled(false);
+        return screen.add(disabled);
+    }
+
+    private View selection() {
+        WearScreen screen = new WearScreen(this).header("选择控件");
+        screen.add(button("分区按钮", TONAL, v -> navigator.navigate("split"))
+                .setSecondaryLabel("点文字查看，点右侧选择"));
+        screen.add(preference("消息通知", SWITCH, true));
+        screen.add(preference("振动提醒", CHECKBOX, false));
+        screen.header("提醒方式");
+        WearButton a = button("仅振动", RADIO, null);
+        WearButton b = button("铃声与振动", RADIO, null);
+        boolean sound = getPreferences(0).getBoolean("sound", false);
+        a.setChecked(!sound);
+        b.setChecked(sound);
+        View.OnClickListener choose = v -> {
+            a.setChecked(v == a);
+            b.setChecked(v == b);
+            getPreferences(0).edit().putBoolean("sound", v == b).apply();
+        };
+        a.setOnClickListener(choose);
+        b.setOnClickListener(choose);
+        return screen.add(a).add(b);
+    }
+
+    private WearSplitButton split(String title, String detail, WearButton.Variant type, boolean initial) {
+        WearSplitButton row = new WearSplitButton(this).setVariant(type).setLabel(title)
+                .setSecondaryLabel(detail);
+        row.setControlDescription(title);
+        row.setOnLabelClickListener(v -> confirm(title, detail));
+        row.setChecked(initial);
+        return row;
+    }
+
+    private View splitButtons() {
+        WearScreen screen = new WearScreen(this).header("分区按钮");
+        WearSplitButton alerts = split("活动提醒", "每小时提醒", SWITCH,
+                getPreferences(0).getBoolean("hourly", true));
+        alerts.setOnCheckedChangeListener((v, on) -> getPreferences(0).edit().putBoolean("hourly", on).apply());
+        WearSplitButton quiet = split("夜间静音", "22:00 – 07:00", CHECKBOX,
+                getPreferences(0).getBoolean("quiet", false));
+        quiet.setOnCheckedChangeListener((v, on) -> getPreferences(0).edit().putBoolean("quiet", on).apply());
+        boolean daily = getPreferences(0).getBoolean("daily", false);
+        WearSplitButton weekdays = split("工作日", "周一至周五", RADIO, !daily);
+        WearSplitButton all = split("每天", "含周末", RADIO, daily);
+        WearSplitButton.OnCheckedChangeListener choose = (row, on) -> {
+            if (!on) return;
+            (row == all ? weekdays : all).setChecked(false);
+            getPreferences(0).edit().putBoolean("daily", row == all).apply();
+        };
+        weekdays.setOnCheckedChangeListener(choose);
+        all.setOnCheckedChangeListener(choose);
+        WearSplitButton disabled = split("同步", "设备未连接", SWITCH, false);
+        disabled.setEnabled(false);
+        return screen.add(alerts).add(quiet).header("重复").add(weekdays).add(all).add(disabled);
+    }
+
+    private WearButton preference(String label, WearButton.Variant kind, boolean initial) {
+        WearButton b = button(label, kind, v -> getPreferences(0).edit()
+                .putBoolean(label, ((WearButton) v).isChecked()).apply());
+        b.setChecked(getPreferences(0).getBoolean(label, initial));
+        return b;
+    }
+
+    private View progress(Bundle state) {
+        WearScreen screen = new WearScreen(this);
+        level = state.getInt("level", level);
+        TextView title = screen.createHeader(getString(R.string.progress_label, level*10));
+        screen.add(title);
+        WearProgress circle = new WearProgress(this);
+        WearProgress line = new WearProgress(this);
+        WearProgress segmented = new WearProgress(this);
+        segmented.setSegmentCount(8);
+        WearProgress spinner = new WearProgress(this);
+        spinner.setIndeterminate(true);
+        WearProgress arc = new WearProgress(this);
+        arc.setLoadingArc(true);
+        arc.setIndeterminate(true);
+        FrameLayout loading = new FrameLayout(this);
+        loading.addView(arc, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        android.widget.LinearLayout status = new android.widget.LinearLayout(this);
+        status.setOrientation(android.widget.LinearLayout.VERTICAL);
+        status.setGravity(Gravity.CENTER);
+        status.addView(spinner, dp(24), dp(24));
+        TextView caption = label("加载中", 16);
+        caption.setPadding(0, dp(12), 0, 0);
+        status.addView(caption);
+        loading.addView(status, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        circle.setProgress(level * 10);
+        segmented.setProgress(level * 10);
+        line.setProgress(level * 10);
+        line.setCircular(false);
+        WearSlider slider = new WearSlider(this);
+        slider.setMax(10);
+        slider.setTrackDraggable(true);
+        slider.setContentDescription("调节进度");
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                level = value;
+                state.putInt("level", value);
+                title.setText(getString(R.string.progress_label, level*10));
+                circle.setProgress(level * 10);
+                line.setProgress(level * 10);
+                segmented.setProgress(level * 10);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        slider.setProgress(level);
+        WearSlider stepped = new WearSlider(this);
+        stepped.setMax(5);
+        stepped.setShowMinimumSegment(true);
+        stepped.setInsetFocusRing(true);
+        stepped.setProgress(state.getInt("stepped", 3));
+        stepped.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                state.putInt("stepped", value);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        stepped.setContentDescription("分段滑块");
+        WearSlider speed = new WearSlider(this);
+        speed.setContentDescription("播放速度");
+        speed.setValueRange(.5f, 2f, 5);
+        speed.setValue(state.getFloat("speed", 1f));
+        TextView speedLabel = screen.createHeader(getString(R.string.speed_label, speed.getValue()));
+        speed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int index, boolean user) {
+                state.putFloat("speed", speed.getValue());
+                speedLabel.setText(getString(R.string.speed_label, speed.getValue()));
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        WearProgress turns = new WearProgress(this);
+        turns.setAngles(120, 60);
+        turns.setAllowProgressOverflow(true);
+        turns.setProgressFraction(state.getFloat("turns", .75f), false);
+        WearProgress tasks = new WearProgress(this);
+        boolean[] done = state.getBooleanArray("tasks");
+        boolean[] completed = done == null ? new boolean[]{true, false, true, false, true, false} : done;
+        tasks.setSegmentStates(completed);
+        return screen.add(circle).add(slider).add(line).header("分段滑块").add(stepped)
+                .add(speedLabel).add(speed).header("分段进度").add(segmented)
+                .header("跨圈进度").add(turns)
+                .add(button("75% ↔ 220%", TONAL, v -> {
+                    float next = turns.getProgressFraction() > 1 ? .75f : 2.2f;
+                    state.putFloat("turns", next);
+                    turns.setProgressFraction(next);
+                }))
+                .header("独立分段").add(tasks)
+                .add(button("切换第二段", TONAL, v -> {
+                    completed[1] = !completed[1];
+                    state.putBooleanArray("tasks", completed);
+                    tasks.setSegmentStates(completed);
+                })).add(loading)
+                .setEdgeButton(edge("保存", v -> {
+            getPreferences(0).edit().putInt("level", level).apply();
+            feedback(true, "已保存 " + level*10 + "%");
+        }));
+    }
+
+    private View longList() {
+        WearScreen screen = new WearScreen(this);
+        screen.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return 1000; }
+            @Override public String getItem(int i) { return "项目 " + (i+1); }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View old, ViewGroup parent) {
+                WearButton row = old == null ? new WearButton(MainActivity.this).setVariant(TONAL) : (WearButton) old;
+                row.setLabel(getItem(i));
+                row.setOnClickListener(v -> confirm("已选择", getItem(i)));
+                return row;
+            }
+        });
+        return screen;
+    }
+
+    private View picker(Bundle state) {
+        FrameLayout page = new FrameLayout(this);
+        page.setBackgroundColor(WearTheme.color(this, dev.javawear.md3.R.color.wear_background));
+        WearPicker picker = new WearPicker(this);
+        picker.setRange(1, 60);
+        picker.setRepeatOptions(true);
+        picker.setValue(state.getInt("minutes", getPreferences(0).getInt("minutes", 15)));
+        picker.setOnValueChangedListener(value -> state.putInt("minutes", value));
+        FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(-1, -1);
+        bounds.topMargin = dp(40);
+        bounds.bottomMargin = dp(62);
+        page.addView(picker, bounds);
+        TextView label = label("计时 · 分钟", 16);
+        page.addView(label, new FrameLayout.LayoutParams(-1, dp(44), Gravity.TOP));
+        page.addView(edge("确定", v -> {
+            getPreferences(0).edit().putInt("minutes", picker.getValue()).apply();
+            navigator.pop();
+        }), new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        return page;
+    }
+
+    private View stepper() {
+        WearStepper stepper = new WearStepper(this);
+        stepper.setRange(0, 20);
+        stepper.setValue(getPreferences(0).getInt("count", 5));
+        WearLevelIndicator indicator = new WearLevelIndicator(this);
+        indicator.setLevel(stepper.getValue() / 20f);
+        stepper.setListener(n -> {
+            indicator.setLevel(n / 20f);
+            getPreferences(0).edit().putInt("count", n).apply();
+        });
+        FrameLayout page = new FrameLayout(this);
+        page.addView(stepper, -1, -1);
+        page.addView(indicator, -1, -1);
+        return page;
+    }
+
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+
+    private TextView label(CharSequence text, int size) {
+        TextView t = new TextView(this);
+        t.setGravity(Gravity.CENTER);
+        t.setTextColor(WearTheme.color(this, dev.javawear.md3.R.color.wear_primary));
+        WearTheme.Font.LABEL.apply(t);
+        t.setTextSize(size);
+        t.setText(text);
+        return t;
+    }
+
+    private EdgeButton edge(String text, View.OnClickListener click) {
+        EdgeButton b = new EdgeButton(this);
+        b.setText(text);
+        b.setOnClickListener(click);
+        return b;
+    }
+
+    private void confirm(String title, CharSequence message) {
+        Bundle args = new Bundle();
+        args.putString("title", title);
+        args.putCharSequence("message", message);
+        navigator.navigate("confirmation", args);
+    }
+
+    private View confirmation(Bundle state) {
+        String title = state.getString("title");
+        CharSequence message = state.getCharSequence("message");
+        ConfirmationScreen page = new ConfirmationScreen(this);
+        page.setTitle(title);
+        page.setMessage("✓\n" + message);
+        page.setAction("完成", v -> navigator.pop());
+        return page;
+    }
+
+    @android.annotation.SuppressLint("GestureBackNavigation") // API 23–32 fallback
+    @Override public void onBackPressed() {
+        if (!navigator.pop()) super.onBackPressed();
+    }
+}

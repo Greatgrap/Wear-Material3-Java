@@ -1,0 +1,286 @@
+// Copyright 2024 The Android Open Source Project, Apache-2.0.
+// Adapted from Wear Compose 1.8.0-beta01 EdgeButtonShape for android.graphics.Path.
+package dev.javawear.md3;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.RippleDrawable;
+import android.util.AttributeSet;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.animation.PathInterpolator;
+import android.widget.TextView;
+
+/** Full-width bottom action for a screen-sized FrameLayout, gravity BOTTOM. */
+public class EdgeButton extends TextView {
+    public enum Size {
+        EXTRA_SMALL(46, 24, 1), SMALL(56, 32, 2), MEDIUM(70, 32, 2), LARGE(96, 36, 3);
+        final int dp, icon, lines;
+        Size(int dp, int icon, int lines) { this.dp = dp; this.icon = icon; this.lines = lines; }
+
+        /** Optional sizing for screens wider than the standard 192dp reference. */
+        public static Size adaptive(Context c) {
+            int width = c.getResources().getConfiguration().screenWidthDp;
+            return width >= 280 ? LARGE : width >= 225 ? MEDIUM : SMALL;
+        }
+    }
+
+    private final Path mask = new Path();
+    private final Paint falloff = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private Drawable icon;
+    private int iconSizeDp;
+    private final PathInterpolator easing = new PathInterpolator(.25f, 0, .75f, 1);
+    private final float density;
+    private final int pad;
+    private float textAlpha, containerAlpha;
+    private float contentWidth;
+    private int available = Integer.MAX_VALUE;
+    private int targetHeight = -1;
+    private ValueAnimator settle;
+    private int hidden;
+    private Size size = Size.SMALL;
+    private int enabledBackground, enabledForeground;
+
+    @Override public void setEnabled(boolean enabled) {
+        if (enabled == isEnabled()) return;
+        super.setEnabled(enabled);
+        if (mask == null) return;
+        if (!enabled) {
+            enabledForeground = getCurrentTextColor();
+            if (getBackground() instanceof android.graphics.drawable.ColorDrawable)
+                enabledBackground = ((android.graphics.drawable.ColorDrawable) getBackground()).getColor();
+            int surface = WearTheme.color(getContext(), R.color.wear_on_surface) & 0xffffff;
+            if (getBackground() instanceof android.graphics.drawable.ColorDrawable)
+                setBackgroundColor(surface | 0x1f000000);
+            setTextColor(surface | 0x61000000);
+        } else {
+            if (getBackground() instanceof android.graphics.drawable.ColorDrawable)
+                setBackgroundColor(enabledBackground);
+            setTextColor(enabledForeground);
+        }
+    }
+
+    public EdgeButton(Context c) { this(c, null); }
+    public EdgeButton(Context c, AttributeSet attrs) {
+        super(c, attrs);
+        density = getResources().getDisplayMetrics().density;
+        pad = Ui.dp(c, 3);
+        setTextSize(15);
+        WearTheme.Font.LABEL.apply(this);
+        setLetterSpacing(.4f / 15);
+        setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 8));
+        setTextColor(WearTheme.color(c, R.color.wear_on_primary));
+        setGravity(Gravity.CENTER);
+        setHorizontallyScrolling(false);
+        setEllipsize(android.text.TextUtils.TruncateAt.END);
+        setSize(Size.SMALL);
+        setClickable(true);
+        setFocusable(true);
+        falloff.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+        setBackgroundColor(WearTheme.color(c, R.color.wear_primary));
+        setForeground(new RippleDrawable(ColorStateList.valueOf(0x33000000), null, null));
+    }
+
+    public void setSize(Size size) {
+        this.size = size;
+        setMaxLines(size.lines);
+        setHeight(preferredHeight());
+        requestLayout();
+    }
+
+    /** Show a single icon in place of the label. Zero restores the label. */
+    public void setIcon(int resource) { setIcon(resource, 0); }
+
+    public void setIcon(int resource, int dp) {
+        icon = resource == 0 ? null : getContext().getDrawable(resource).mutate();
+        if (icon != null) icon.setTint(getCurrentTextColor());
+        iconSizeDp = dp;
+        invalidate();
+    }
+
+    @Override public void setTextColor(int color) {
+        super.setTextColor(color);
+        if (icon != null) icon.setTint(color);
+    }
+
+    public void setCheckIcon() {
+        setCheckIcon(0);
+    }
+
+    public void setCheckIcon(int dp) {
+        setIcon(R.drawable.wear_check, dp);
+        setContentDescription(getContext().getString(android.R.string.ok));
+    }
+
+    int preferredHeight() { return Ui.dp(getContext(), size.dp) + 2 * pad; }
+
+    private float widthFor(float w, float height, float ry) {
+        float dy = w / 2f - pad - ry;
+        float chord = (float) Math.sqrt(Math.max(0, w*w / 4f - dy*dy));
+        return 2 * Math.max(0, chord - 20 * density - (height - ry));
+    }
+
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int w = MeasureSpec.getSize(widthSpec);
+        if (w > 0 && getResources().getConfiguration().isScreenRound()) {
+            // Wrap at the fully open width; never reflow text during a drag.
+            float ry = (58 + (size.dp - 46) * 1.42f) * density / 2;
+            int side = Math.max(0, Math.round((w - widthFor(w, size.dp * density, ry)) / 2));
+            if (side != getPaddingLeft()) setPadding(side, getPaddingTop(), side, getPaddingBottom());
+        }
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    // Keep the measured size fixed so changing the visible height does not
+    // remeasure the list or change its scroll range while the finger moves.
+    void fitBottom(int availablePx) {
+        fitBottom(availablePx, true);
+    }
+
+    void fitBottom(int availablePx, boolean scrolling) {
+        int height = Math.max(0, Math.min(availablePx, getMeasuredHeight()));
+        boolean running = settle != null && settle.isStarted();
+        if (height == targetHeight && !(scrolling && running)) return;
+        targetHeight = height;
+        if (running) settle.cancel();
+        if (scrolling || available == Integer.MAX_VALUE || !isAttachedToWindow()
+                || (!running && Math.abs(available - height) <= 16 * density)) {
+            showHeight(height);
+            return;
+        }
+        // ScreenScaffold snaps during scrolling, but settles large layout changes
+        // with a critically damped spring (StiffnessMediumLow = 400).
+        settle = ValueAnimator.ofInt(available, height);
+        settle.setDuration(360);
+        settle.setInterpolator(f -> {
+            double t = 7.2 * f;
+            return f >= 1 ? 1 : (float) (1 - (1 + t) * Math.exp(-t));
+        });
+        settle.addUpdateListener(a -> showHeight((int) a.getAnimatedValue()));
+        settle.start();
+    }
+
+    private void showHeight(int height) {
+        if (available == height) return;
+        available = height;
+        updateMask();
+        invalidate();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (settle != null) settle.cancel();
+        targetHeight = -1;
+        available = Integer.MAX_VALUE;
+        super.onDetachedFromWindow();
+    }
+
+    private float fade(float dp, float low, float high) {
+        return easing.getInterpolation(Ui.clamp((dp - low) / (high - low)));
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (w > 0 && getResources().getConfiguration().isScreenRound()) {
+            falloff.setShader(new RadialGradient(w/2f, h-pad-w/2f, w/2f,
+                    new int[]{Color.WHITE, Color.TRANSPARENT}, new float[]{.875f, 1},
+                    Shader.TileMode.CLAMP));
+        }
+        updateMask();
+    }
+
+    private void updateMask() {
+        int w = getWidth(), h = Math.min(available, getHeight());
+        hidden = getHeight() - h;
+        float dp = (h - 2 * pad) / density;
+        containerAlpha = fade(dp, 4, 30);
+        textAlpha = fade(dp, 30, 38);
+        setImportantForAccessibility(textAlpha > 0 ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                : IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mask.reset();
+        if (w <= 2 * pad || h <= 2 * pad || containerAlpha == 0) return;
+        contentWidth = w - 2 * pad;
+        if (getResources().getConfiguration().isScreenRound()) {
+            float height = h - 2 * pad;
+            float small = Ui.dp(getContext(), 46);
+            float fade = Ui.clamp(1 - height / small);
+            float ellipse = Ui.dp(getContext(), 58) + (height - small) * 1.42f;
+            float ry = (ellipse + (height - ellipse) * fade) / 2;
+            float radius = w / 2f - pad;
+            float rx = Math.min(radius, (float) Math.sqrt(ry * radius));
+            contentWidth = widthFor(w, height, ry);
+            double angle = fade * Math.PI / 2;
+            float sin = (float) Math.sin(angle), cos = (float) Math.cos(angle);
+            float norm = (float) Math.hypot(rx * sin, ry * cos);
+            float tx = rx * sin / norm, ty = -ry * cos / norm;
+            float r = (height - ry + ry * sin) / (1 + tx);
+            float right = w / 2f + rx * cos + ty * r;
+            float sweep = 90 + (float) Math.toDegrees(Math.atan2(tx, -ty));
+            mask.arcTo(right-r, pad, right+r, pad+2*r, 270, sweep, true);
+            mask.arcTo(w/2f-rx, h-pad-2*ry, w/2f+rx, h-pad, fade*90, 180*(1-fade), false);
+            mask.arcTo(w-right-r, pad, w-right+r, pad+2*r, 270-sweep, sweep, false);
+            mask.close();
+        } else {
+            mask.addRoundRect(pad, pad, w-pad, h-pad, h/2f, h/2f, Path.Direction.CW);
+        }
+        mask.offset(0, hidden);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN &&
+                (textAlpha <= 0 || event.getY() < hidden)) return false;
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override public boolean performClick() {
+        return isEnabled() && textAlpha > 0 && super.performClick();
+    }
+
+    @Override protected void onDraw(Canvas canvas) {
+        if (textAlpha <= 0) return;
+        int save = canvas.saveLayerAlpha(0, hidden, getWidth(), getHeight(), Math.round(255 * textAlpha));
+        int inner = canvas.save();
+        float centerX = getWidth()/2f;
+        float centerY = (getHeight() + hidden + getPaddingTop() - getPaddingBottom()) / 2f;
+        if (icon != null) {
+            int extent = Math.min(Math.round(contentWidth), Ui.dp(getContext(), iconSizeDp > 0 ? iconSizeDp : size.icon));
+            int x = Math.round(centerX - extent/2f);
+            int y = Math.round(Math.max(hidden + pad + getPaddingTop(), centerY - extent/2f));
+            icon.setBounds(x, y, x + extent, y + extent);
+            icon.draw(canvas);
+        } else {
+            float width = 0;
+            for (int i = 0; getLayout() != null && i < getLayout().getLineCount(); i++) {
+                width = Math.max(width, getLayout().getLineWidth(i));
+            }
+            float scale = width > contentWidth ? contentWidth / width : 1;
+            float textHeight = getLayout() == null ? 0 : getLayout().getHeight();
+            float baselineCenter = (getHeight() + getPaddingTop() - getPaddingBottom()) / 2f;
+            float actualCenter = Math.max(centerY, hidden + pad + getPaddingTop() + textHeight * scale / 2);
+            canvas.translate(0, actualCenter - baselineCenter);
+            canvas.scale(scale, scale, centerX, baselineCenter);
+            super.onDraw(canvas);
+        }
+        canvas.restoreToCount(inner);
+        if (falloff.getShader() != null) canvas.drawRect(0, hidden, getWidth(), getHeight(), falloff);
+        canvas.restoreToCount(save);
+    }
+
+    @Override public void draw(Canvas canvas) {
+        int save = canvas.save();
+        if (containerAlpha > 0 && containerAlpha < 1)
+            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * containerAlpha));
+        canvas.clipPath(mask);
+        super.draw(canvas);
+        canvas.restoreToCount(save);
+    }
+}

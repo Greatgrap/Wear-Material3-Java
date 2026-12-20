@@ -1,0 +1,59 @@
+Java Wear MD3
+
+AndroidX Wear Compose Material 3 design tokens
+Copyright 2022 The Android Open Source Project
+Copyright 2023 The Android Open Source Project
+Copyright 2024 The Android Open Source Project
+Copyright 2025 The Android Open Source Project
+Copyright 2026 The Android Open Source Project
+Licensed under the Apache License, Version 2.0.
+
+The palette, color mappings, dimensions and typography in wear.xml and
+the Java widgets are a modified subset of the AndroidX Wear Material 3
+tokens, converted to Android resources and Java View measurements.
+Source: https://github.com/androidx/androidx/tree/androidx-main/wear/compose/compose-material3/src/main/java/androidx/wear/compose/material3/tokens
+
+ResponsiveTransform.java adapts the default interpolation and transition
+areas from lazy/ResponsiveTransformationSpec.kt and lazy/TransitionAreaProgress.kt
+to Android View coordinates. IconButton uses the fast spatial spring
+parameters from MotionScheme.kt.
+
+Reference release: androidx.wear.compose 1.8.0-beta01 (Google Maven).
+WearSlider, WearProgress, Ui, WearList, WearButton and EdgeButton adapt the
+track, arc, selection and outline calculations to Android Canvas. The source
+artifact checksums are recorded in wear-reference.properties.
+
+WearSplitButton and WearButton adapt the split layout, selection controls and
+colors from SwitchButton.kt, CheckboxButton.kt and RadioButton.kt.
+WearTheme, WearPicker, WearList and WearButton adapt DynamicColorScheme,
+Picker, ScalingLazyColumnMeasure, TransformingLazyColumnContentPaddingMeasurementStrategy
+and MotionScheme to Java View and ListView.
+WearNavigator adapts the squeeze/slide transform and scrims from Wear
+Foundation BasicSwipeToDismissBox. SwipeToReveal uses the Material 3
+single-action anchor ratio with a custom elastic limit for tap-only mode.
+WearDialog, WearAlertDialog and WearConfirmationDialog adapt the layout,
+shapes and timeout behavior of Dialog, AlertDialog and ConfirmationDialog.
+WearConfirmationDialog adapts the path, viewport transform and trim timing of
+res/drawable/wear_m3c_check_animation.xml from the compose-material3 AAR.
+WearScreen and EdgeButton adapt the dynamic bottom spacing, outline and
+opacity ranges from ScreenScaffold.kt and EdgeButton.kt.
+WearNavigator adapts the enter timeline and overlay from BasicSwipeToDismissBoxNavHost.
+WearPickerGroup, WearTimePicker, WearDatePicker and WearDurationPicker adapt
+PickerGroup, TimePicker, DatePicker and DurationPicker. WearPager adapts PagerScaffold
+and PageIndicator. WearProgress adapts CircularProgressIndicator,
+SegmentedCircularProgressIndicator and ArcProgressIndicator. WearStepper adapts
+Stepper and the repeat timings from material-core RepeatableClickable.
+WearLevelIndicator and IndicatorMotion adapt LevelIndicator and ScrollIndicator.
+WearMotion and RotaryInput adapt Wear Foundation CompositionLocals, RotaryScrollable
+and Haptics. SwipeToReveal uses the Material 3 action colors, double-action anchors
+and undo slot. WearDialog uses the Dialog.kt effects spring parameters.
+
+WearSlider adapts the timing of material-core RepeatableClickable and colors
+from SliderTokens. Test-only star and thumb_up vectors are adapted from
+Google Material Icons (Apache License 2.0).
+Source: https://github.com/google/material-design-icons/tree/master/src
+
+Roboto Flex (Latin subset, wght and wdth axes retained)
+Copyright 2017 The Roboto Flex Project Authors (https://github.com/TypeNetwork/Roboto-Flex)
+Licensed under the SIL Open Font License 1.1. See assets/javawear/OFL.txt.
+Source: https://github.com/google/fonts/tree/main/ofl/robotoflex

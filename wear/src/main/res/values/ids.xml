@@ -1,0 +1,6 @@
+<resources>
+    <item name="wear_reveal_action" type="id"/>
+    <item name="wear_route" type="id"/>
+    <item name="wear_reveal_secondary" type="id"/>
+    <item name="wear_reveal_undo" type="id"/>
+</resources>

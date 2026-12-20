@@ -1,0 +1,356 @@
+package dev.javawear.md3;
+
+import android.animation.ValueAnimator;
+import android.content.Context;
+import android.content.res.ColorStateList;
+import android.content.res.TypedArray;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
+import android.util.AttributeSet;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.Checkable;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+/** A Wear action or selection row. Label and icon children share one touch target. */
+public class WearButton extends LinearLayout implements Checkable {
+    public enum Variant { FILLED, TONAL, OUTLINED, CHILD, CARD, SWITCH, CHECKBOX, RADIO, COMPACT }
+
+    private final TextView title, detail;
+    private final ImageView icon;
+    private final LinearLayout labels;
+    private final Mark mark;
+    private final GradientDrawable shape = new GradientDrawable();
+    private Variant variant;
+    private boolean checked;
+    private boolean splitLabel, splitControl;
+    private ValueAnimator containerMotion;
+    private int containerColor;
+
+    public WearButton(Context c) { this(c, null); }
+
+    public WearButton(Context c, AttributeSet attrs) {
+        super(c, attrs);
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER);
+        setClickable(true);
+        setFocusable(true);
+        icon = new ImageView(c);
+        int size = Ui.dp(c, 26);
+        addView(icon, size, size);
+        labels = new LinearLayout(c);
+        labels.setOrientation(VERTICAL);
+        title = Ui.text(c, 15, R.color.wear_on_surface);
+        detail = Ui.text(c, 13, R.color.wear_on_surface_variant);
+        detail.setPadding(0, Ui.dp(c, 1), 0, 0);
+        labels.addView(title, LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        labels.addView(detail, LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        addView(labels, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        mark = new Mark(c);
+        addView(mark, Ui.dp(c, 32), Ui.dp(c, 24));
+        TypedArray a = c.obtainStyledAttributes(attrs, R.styleable.WearButton);
+        checked = a.getBoolean(R.styleable.WearButton_android_checked, false);
+        mark.progress = checked ? 1 : 0;
+        setVariant(Variant.values()[a.getInt(R.styleable.WearButton_wearVariant, 0)]);
+        setLabel(a.getText(R.styleable.WearButton_wearLabel));
+        setSecondaryLabel(a.getText(R.styleable.WearButton_wearSecondaryLabel));
+        setIcon(a.getResourceId(R.styleable.WearButton_wearIcon, 0));
+        a.recycle();
+    }
+
+    public WearButton setLabel(CharSequence text) {
+        title.setText(text);
+        align();
+        return this;
+    }
+
+    public WearButton setSecondaryLabel(CharSequence text) {
+        detail.setText(text);
+        align();
+        return this;
+    }
+
+    public WearButton setIcon(int resource) {
+        icon.setImageResource(resource);
+        icon.setVisibility(resource == 0 ? GONE : VISIBLE);
+        align();
+        return this;
+    }
+
+    private void align() {
+        boolean hasIcon = icon.getVisibility() == VISIBLE;
+        boolean hasDetail = variant != Variant.COMPACT && !TextUtils.isEmpty(detail.getText());
+        detail.setVisibility(hasDetail ? VISIBLE : GONE);
+        if (variant == Variant.COMPACT) {
+            int size = Ui.dp(getContext(), TextUtils.isEmpty(title.getText()) ? 24 : 20);
+            icon.getLayoutParams().width = icon.getLayoutParams().height = size;
+            setMinimumWidth(Ui.dp(getContext(), 52));
+        }
+        labels.setVisibility(TextUtils.isEmpty(title.getText()) && !hasDetail ? GONE : VISIBLE);
+        int gravity = hasIcon || hasDetail || selectable() || splitLabel || variant == Variant.CARD
+                ? Gravity.START : Gravity.CENTER_HORIZONTAL;
+        title.setGravity(gravity);
+        detail.setGravity(gravity);
+        int alignment = gravity == Gravity.START ? TEXT_ALIGNMENT_VIEW_START : TEXT_ALIGNMENT_CENTER;
+        title.setTextAlignment(alignment);
+        detail.setTextAlignment(alignment);
+        int gap = Ui.dp(getContext(), 6);
+        labels.setPaddingRelative(hasIcon ? gap : 0, 0, selectable() ? gap : 0, 0);
+    }
+
+    public WearButton setVariant(Variant style) {
+        variant = style;
+        boolean card = style == Variant.CARD;
+        boolean compact = style == Variant.COMPACT;
+        shape.setCornerRadius(compact ? Ui.dp(getContext(), 18)
+                : getResources().getDimension(R.dimen.wear_corner_large));
+        int inset = Ui.dp(getContext(), 8);
+        RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x35ffffff), shape, null);
+        setBackground(compact ? new android.graphics.drawable.InsetDrawable(ripple, 0, inset, 0, inset) : ripple);
+        setMinimumWidth(0);
+        title.setMaxLines(compact ? 1 : selectable() || splitLabel ? 3 : Integer.MAX_VALUE);
+        title.setEllipsize(compact || selectable() || splitLabel ? TextUtils.TruncateAt.END : null);
+        detail.setMaxLines(selectable() || splitLabel ? 2 : Integer.MAX_VALUE);
+        detail.setEllipsize(selectable() || splitLabel ? TextUtils.TruncateAt.END : null);
+        title.setLetterSpacing(.4f / (compact ? 13 : card ? 16 : 15));
+        (card ? WearTheme.Font.TITLE : WearTheme.Font.LABEL).apply(title);
+        (card ? WearTheme.Font.BODY : WearTheme.Font.LABEL).apply(detail);
+        int x = Ui.dp(getContext(), card || compact ? 12 : 14);
+        int y = Ui.dp(getContext(), card || compact ? 12 : selectable() || splitLabel ? 8 : 6);
+        setPaddingRelative(x, y, x, y);
+        detail.setPadding(0, Ui.dp(getContext(), card || selectable() || splitLabel ? 2 : 1), 0, 0);
+        int iconSize = Ui.dp(getContext(), style == Variant.FILLED ? 26 : 24);
+        icon.getLayoutParams().width = icon.getLayoutParams().height = iconSize;
+        mark.getLayoutParams().width = Ui.dp(getContext(),
+                style == Variant.CHECKBOX || (style == Variant.RADIO && splitControl) ? 24 : 32);
+        updateSplitCorners();
+        requestLayout();
+        setMinimumHeight(compact ? Ui.dp(getContext(), 48) : getResources().getDimensionPixelSize(card
+                ? R.dimen.wear_card_height : R.dimen.wear_button_height));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(card
+                ? R.dimen.wear_title_medium : compact ? R.dimen.wear_label_small : R.dimen.wear_label_medium));
+        detail.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(card
+                ? R.dimen.wear_title_medium : R.dimen.wear_label_small));
+        mark.setVisibility(selectable() ? VISIBLE : GONE);
+        align();
+        colors(false);
+        return this;
+    }
+
+    private boolean selectable() {
+        return variant == Variant.SWITCH || variant == Variant.CHECKBOX || variant == Variant.RADIO;
+    }
+
+    void configureSplit(boolean label, Variant style) {
+        splitLabel = label;
+        splitControl = !label;
+        setVariant(label ? Variant.TONAL : style);
+    }
+
+    @Override public void onRtlPropertiesChanged(int direction) {
+        super.onRtlPropertiesChanged(direction);
+        updateSplitCorners();
+    }
+
+    private void updateSplitCorners() {
+        if (!splitLabel && !splitControl) return;
+        boolean outsideLeft = splitLabel != (getLayoutDirection() == LAYOUT_DIRECTION_RTL);
+        float outer = getResources().getDimension(R.dimen.wear_corner_large);
+        float inner = Ui.dp(getContext(), 4);
+        float l = outsideLeft ? outer : inner, r = outsideLeft ? inner : outer;
+        shape.setCornerRadii(new float[]{l,l,r,r,r,r,l,l});
+    }
+
+    private int alphaColor(int id, int alpha) { return (color(id) & 0xffffff) | (alpha << 24); }
+
+    private static int overlay(int base, int tint, float amount) {
+        return Color.rgb(Math.round(Color.red(base) * (1-amount) + Color.red(tint) * amount),
+                Math.round(Color.green(base) * (1-amount) + Color.green(tint) * amount),
+                Math.round(Color.blue(base) * (1-amount) + Color.blue(tint) * amount));
+    }
+
+    private int color(int id) { return WearTheme.color(getContext(), id); }
+
+    private void colors(boolean animate) {
+        boolean filled = variant == Variant.FILLED || variant == Variant.COMPACT;
+        boolean active = (selectable() || splitLabel) && checked;
+        boolean clear = variant == Variant.OUTLINED || variant == Variant.CHILD;
+        int bg = color(filled ? R.color.wear_primary : active
+                ? R.color.wear_primary_container : R.color.wear_surface_container);
+        int fg = color(filled ? R.color.wear_on_primary : active ? R.color.wear_on_primary_container
+                : R.color.wear_on_surface);
+        int onSurface = color(R.color.wear_on_surface);
+        int disabled = (onSurface & 0xffffff) | 0x1f000000;
+        int target = clear ? Color.TRANSPARENT : isEnabled() ? bg : disabled;
+        if (splitControl) target = !isEnabled() ? alphaColor(R.color.wear_on_surface, 41)
+                : active ? overlay(bg, fg, .12f) : color(R.color.wear_surface_container_high);
+        if (containerMotion != null) containerMotion.cancel();
+        if (animate && isShown() && target != containerColor) {
+            containerMotion = ValueAnimator.ofArgb(containerColor, target);
+            containerMotion.setDuration(420);
+            containerMotion.setInterpolator(t -> effects(t, 260, .42f));
+            containerMotion.addUpdateListener(a -> setContainerColor((int) a.getAnimatedValue()));
+            containerMotion.start();
+        } else setContainerColor(target);
+        shape.setStroke(variant == Variant.OUTLINED ? Math.max(1, Ui.dp(getContext(), 1)) : 0,
+                isEnabled() ? color(R.color.wear_outline) : (onSurface & 0xffffff) | 0x33000000);
+        title.setTextColor(isEnabled() ? fg : onSurface);
+        detail.setTextColor(!isEnabled() ? onSurface
+                : filled || active ? fg : color(R.color.wear_on_surface_variant));
+        icon.setColorFilter(!isEnabled() ? onSurface : filled ? fg : color(R.color.wear_primary));
+        labels.setAlpha(isEnabled() ? 1 : .38f);
+        detail.setAlpha(!isEnabled() ? 1 : filled ? .8f : active ? .9f : 1);
+        icon.setAlpha(labels.getAlpha());
+        mark.setEnabled(isEnabled());
+        mark.invalidate();
+    }
+
+    private void setContainerColor(int value) {
+        containerColor = value;
+        shape.setColor(value);
+    }
+
+    // Critically damped MotionScheme slow/fast effects, with finite settle times.
+    private static float effects(float fraction, int stiffness, float duration) {
+        if (fraction >= 1) return 1;
+        double t = fraction * duration * Math.sqrt(stiffness);
+        return (float) (1 - (1 + t) * Math.exp(-t));
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (containerMotion != null && containerMotion.isStarted()) containerMotion.end();
+        super.onDetachedFromWindow();
+    }
+
+    @Override public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        if (variant != null) colors(false);
+    }
+
+    @Override public boolean isChecked() { return checked; }
+    @Override public void toggle() { setChecked(!checked); }
+
+    @Override public void setChecked(boolean value) {
+        if (checked == value) return;
+        checked = value;
+        colors(selectable() || splitLabel);
+        if (selectable()) mark.move(value ? 1 : 0);
+        if (isShown()) sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+    }
+
+    @Override public boolean performClick() {
+        if (!isEnabled()) return false;
+        if (selectable() && (variant != Variant.RADIO || !checked)) {
+            setChecked(!checked);
+            if (android.os.Build.VERSION.SDK_INT >= 34)
+                performHapticFeedback(checked ? android.view.HapticFeedbackConstants.TOGGLE_ON
+                        : android.view.HapticFeedbackConstants.TOGGLE_OFF);
+            else performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+        }
+        return super.performClick() || selectable();
+    }
+
+    @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.setClassName(variant == Variant.SWITCH ? "android.widget.Switch"
+                : variant == Variant.CHECKBOX ? "android.widget.CheckBox"
+                : variant == Variant.RADIO ? "android.widget.RadioButton" : "android.widget.Button");
+        info.setCheckable(selectable());
+        info.setChecked(selectable() && checked);
+    }
+
+    private final class Mark extends View {
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        float progress;
+        ValueAnimator motion;
+        Mark(Context c) { super(c); }
+
+        void move(float target) {
+            if (motion != null) motion.cancel();
+            if (!isShown()) { progress = target; invalidate(); return; }
+            motion = ValueAnimator.ofFloat(progress, target).setDuration(190);
+            motion.setInterpolator(t -> effects(t, 1400, .19f));
+            motion.addUpdateListener(a -> {
+                progress = (float) a.getAnimatedValue();
+                invalidate();
+            });
+            motion.start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (motion != null) motion.cancel();
+            progress = checked ? 1 : 0;
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            float width = variant == Variant.CHECKBOX || (splitControl && variant == Variant.RADIO) ? 24 : 32;
+            canvas.scale(getWidth() / width, getHeight() / 24f);
+            int primary = color(R.color.wear_primary);
+            int muted = alphaColor(R.color.wear_on_surface, 31);
+            int outline = color(R.color.wear_outline);
+            int control = isEnabled() ? overlay(outline, primary, progress) : muted;
+            int cutout = isEnabled() ? color(R.color.wear_primary_container)
+                    : alphaColor(R.color.wear_background, 97);
+            paint.setStrokeWidth(2);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setColor(control);
+            if (variant == Variant.RADIO) {
+                float cx = rtl ? 12 : width - 12;
+                canvas.drawCircle(cx, 12, 9, paint);
+                paint.setStyle(Paint.Style.FILL);
+                if (progress > 0) canvas.drawCircle(cx, 12, 5 * progress, paint);
+                return;
+            }
+            float x = 12;
+            if (variant == Variant.SWITCH) {
+                if (isEnabled() || checked) {
+                    paint.setStyle(Paint.Style.FILL);
+                    int track = color(splitControl ? R.color.wear_surface_container_high : R.color.wear_surface_container);
+                    paint.setColor(isEnabled() ? overlay(track, primary, progress) : muted);
+                    canvas.drawRoundRect(0, 1, 32, 23, 11, 11, paint);
+                }
+                if (progress < 1 && (isEnabled() || !checked)) {
+                    paint.setStyle(Paint.Style.STROKE);
+                    paint.setColor(control);
+                    canvas.drawRoundRect(1, 2, 31, 22, 10, 10, paint);
+                }
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(isEnabled() ? overlay(outline, cutout, progress) : checked ? cutout : muted);
+                x = 11 + 10 * progress + 6 * progress * (1 - progress);
+                if (rtl) x = 32 - x;
+                canvas.drawCircle(x, 12, 6 + 3 * progress, paint);
+                paint.setColor(isEnabled() ? primary : muted);
+            } else {
+                if (progress >= 1) {
+                    paint.setStyle(Paint.Style.FILL);
+                    canvas.drawRoundRect(3, 3, 21, 21, 2, 2, paint);
+                } else {
+                    canvas.drawRoundRect(4, 4, 20, 20, 1, 1, paint);
+                    if (progress > 0) {
+                        paint.setStyle(Paint.Style.FILL);
+                        paint.setAlpha(Math.round(Color.alpha(control) * progress));
+                        canvas.drawRect(5, 5, 19, 19, paint);
+                    }
+                }
+                paint.setColor(cutout);
+            }
+            if (progress == 0) return;
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            float base = Math.min(3, progress * 12);
+            canvas.drawLine(x - 4.5f, 12.5f, x - 4.5f + base, 12.5f + base, paint);
+            float stick = Math.min(7, Math.max(0, progress * 12 - 3));
+            if (stick > 0) canvas.drawLine(x - 1.5f, 15.5f, x - 1.5f + stick, 15.5f - stick, paint);
+        }
+    }
+}

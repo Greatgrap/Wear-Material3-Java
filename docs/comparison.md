@@ -1,0 +1,243 @@
+# Wear Material 3 视觉对照
+
+每张图片**上方是 AndroidX 参考图，下方是 Java View 绘制结果**，中间隔 4 像素，原图未拉伸。参考图来自 [AndroidX support-golden 固定提交](https://android.googlesource.com/platform/frameworks/support-golden/+/44c0d53172424ac5dd21d15ad36e011feb8f638a/wear/compose/compose-material3/)，不是在模拟器上运行 Compose 生成的。它和 Google Maven 1.8.0-beta01 源码基准分别锁定，不保证来自同一个构建。
+
+Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas。按参考图宽高约束 View，底部按钮裁掉上下各 8px 的外边距。数字是原图 RGB 三通道绝对差的平均值，范围 0–255，越低越好。背景面积也计入均值，不代表总体还原度。该测试不衡量固有尺寸、手势、动画或其他字体环境。
+
+| 场景 | 尺寸 | RGB 平均绝对误差 |
+| --- | --- | ---: |
+| 填充按钮 | 307 × 137 | 2.981 |
+| 禁用填充按钮 | 307 × 137 | 1.239 |
+| 描边按钮 | 375 × 137 | 5.596 |
+| 分段滑块（1/3） | 1080 × 137 | 0.164 |
+| 底部按钮 | 504 × 147 | 2.509 |
+| 底部按钮（可用高度 40dp） | 504 × 89 | 2.071 |
+| 底部按钮（可用高度 30dp） | 504 × 63 | 0.334 |
+| 底部按钮（可用高度 10dp，完全淡出） | 504 × 10 | 0.000 |
+| 特小底部按钮 | 504 × 121 | 2.989 |
+| 中底部按钮 | 504 × 184 | 2.092 |
+| 大底部按钮 | 504 × 252 | 1.502 |
+| 24 小时时间选择器 | 504 × 504 | 0.959 |
+| 12 小时及 AM/PM | 504 × 504 | 1.301 |
+| 24 小时含秒 | 504 × 504 | 1.048 |
+| 日期（月、日、年） | 504 × 504 | 1.494 |
+| 时长（时、分、秒） | 504 × 504 | 1.449 |
+| 步进器（无中央内容） | 504 × 504 | 0.113 |
+| 步进器（整体禁用） | 504 × 504 | 0.317 |
+| 步进器（146dp 中央按钮） | 504 × 504 | 0.567 |
+| 步进器（减号禁用） | 504 × 504 | 0.181 |
+| 步进器（加号禁用） | 504 × 504 | 0.248 |
+| 短标题确认对话框 | 504 × 504 | 1.682 |
+| 成功反馈 | 504 × 504 | 1.286 |
+| 通用失败反馈 | 504 × 504 | 0.966 |
+
+![填充按钮](comparisons/button_enabled.png)
+![禁用填充按钮](comparisons/button_disabled.png)
+![描边按钮](comparisons/button_outlined_enabled.png)
+
+![分段滑块](comparisons/slider_segmented.png)
+
+![底部按钮](comparisons/edge_button_default.png)
+
+![40dp](comparisons/edge_button_small_slightly_limited.png)
+![30dp](comparisons/edge_button_small_space_limited.png)
+
+<img src="comparisons/edge_button_large.png" width="320" alt="大底部按钮"> <img src="comparisons/timePicker24h_withoutSeconds_SMALL.png" width="240" alt="24 小时时间选择器">
+
+<img src="comparisons/timePicker12h_SMALL.png" width="210" alt="12 小时制"> <img src="comparisons/timePicker24h_withSeconds_SMALL.png" width="210" alt="时分秒"> <img src="comparisons/datePicker_monthDayYear_SMALL.png" width="210" alt="日期"> <img src="comparisons/durationPicker_hoursMinutesSeconds_SMALL.png" width="210" alt="时长">
+
+<img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
+
+0.16.0 共对照 155 个场景，包含上表的 24 项、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+
+## 进度指示器
+
+点击数值查看原图。直线用 599 × 599 画布，圆环按 192dp 和 228dp 屏宽分别绘制。80dp 紧凑分段环使用白底。静态图只检查加载弧的起始帧。
+
+| 直线 | RGB 平均绝对误差 |
+|---|---:|
+| 1% | [0.006](comparisons/linear_progress_indicator_1_percent.png) |
+| 50% 禁用 | [0.006](comparisons/linear_progress_indicator_50_percent_disabled.png) |
+| 50% | [0.006](comparisons/linear_progress_indicator_50_percent.png) |
+| 95% | [0.005](comparisons/linear_progress_indicator_95_percent.png) |
+| 自定义颜色 | [0.003](comparisons/linear_progress_indicator_custom_color.png) |
+| 空进度 | [0.004](comparisons/linear_progress_indicator_empty.png) |
+| 满进度 | [0.004](comparisons/linear_progress_indicator_full.png) |
+| 从右向左 | [0.006](comparisons/linear_progress_indicator_rtl.png) |
+
+| 圆环和弧线 | 小屏 | 大屏 |
+|---|---:|---:|
+| 自定义颜色 | [0.048](comparisons/progress_indicator_custom_color_SMALL.png) | [0.056](comparisons/progress_indicator_custom_color_LARGE.png) |
+| 禁用 | [0.050](comparisons/progress_indicator_disabled_SMALL.png) | [0.059](comparisons/progress_indicator_disabled_LARGE.png) |
+| 全屏 | [0.085](comparisons/progress_indicator_fullscreen_SMALL.png) | [0.066](comparisons/progress_indicator_fullscreen_LARGE.png) |
+| 120% | [0.132](comparisons/progress_indicator_overflow_SMALL.png) | [0.118](comparisons/progress_indicator_overflow_LARGE.png) |
+| 120% 禁用 | [0.047](comparisons/progress_indicator_overflow_disabled_SMALL.png) | [0.050](comparisons/progress_indicator_overflow_disabled_LARGE.png) |
+| 1% | [0.035](comparisons/progress_indicator_small_value_SMALL.png) | [0.028](comparisons/progress_indicator_small_value_LARGE.png) |
+| 独立分段 | [0.588](comparisons/segmented_progress_indicator_on_off_SMALL.png) | [0.511](comparisons/segmented_progress_indicator_on_off_LARGE.png) |
+| 独立分段禁用 | [0.235](comparisons/segmented_progress_indicator_on_off_disabled_SMALL.png) | [0.204](comparisons/segmented_progress_indicator_on_off_disabled_LARGE.png) |
+| 分段 120% | [0.339](comparisons/segmented_progress_indicator_overflow_SMALL.png) | [0.291](comparisons/segmented_progress_indicator_overflow_LARGE.png) |
+| 分段 120% 禁用 | [0.129](comparisons/segmented_progress_indicator_overflow_disabled_SMALL.png) | [0.118](comparisons/segmented_progress_indicator_overflow_disabled_LARGE.png) |
+| 紧凑分段 | [0.491](comparisons/segmented_progress_indicator_small_size_SMALL.png) | [0.373](comparisons/segmented_progress_indicator_small_size_LARGE.png) |
+| 紧凑独立分段 | [0.563](comparisons/segmented_progress_indicator_small_size_binary_SMALL.png) | [0.432](comparisons/segmented_progress_indicator_small_size_binary_LARGE.png) |
+| 分段 50% | [0.817](comparisons/segmented_progress_indicator_with_progress_SMALL.png) | [0.822](comparisons/segmented_progress_indicator_with_progress_LARGE.png) |
+| 分段 50% 禁用 | [0.337](comparisons/segmented_progress_indicator_with_progress_disabled_SMALL.png) | [0.344](comparisons/segmented_progress_indicator_with_progress_disabled_LARGE.png) |
+| 加载弧起始帧 | [0.011](comparisons/arc_progress_indicator_starts_empty_SMALL.png) | [0.005](comparisons/arc_progress_indicator_starts_empty_LARGE.png) |
+
+分段 50% 的差异最明显。Java 版沿用 1.8.0-beta01 源码中已完成段增加 1px 描边的处理，参考图的描边较细，半段终点也有偏移。跨圈动画另在 API 27 方屏和 API 30 圆屏模拟器检查整圈、反向、中断和减少动态效果。未做逐帧对照。
+
+下面是圆屏演示应用切换到 220% 和点亮第二段后的画面。
+
+<img src="screenshots/progress-overflow.png" width="210" alt="跨圈进度"> <img src="screenshots/progress-segments.png" width="210" alt="独立分段">
+
+## 滑块补充对照
+
+加上上表的分段滑块，共 18 张 1080 × 137 滑块对照图。点击场景名可查看原图。内嵌焦点环的描边和半透明刻度仍有差异。整数与小数示例使用整数位置映射到对应的值域。
+
+| 场景 | RGB 平均绝对误差 |
+|---|---:|
+| [连续轨道](comparisons/slider_not_segmented.png) | 0.107 |
+| [连续轨道禁用](comparisons/slider_not_segmented_disabled.png) | 0.050 |
+| [从右到左](comparisons/slider_rtl.png) | 0.165 |
+| [分段禁用](comparisons/slider_segmented_disabled.png) | 0.073 |
+| [下限减号禁用](comparisons/slider_with_decrease_button_disabled.png) | 0.249 |
+| [上限加号禁用](comparisons/slider_with_increase_button_disabled.png) | 0.103 |
+| [按总档数设置，最大值](comparisons/slider_steps_overload_max_value.png) | 0.076 |
+| [按总档数设置，最小值](comparisons/slider_steps_overload_min_value.png) | 0.196 |
+| [整数首段常显，最大值](comparisons/slider_int_show_minimum_segment_max_value.png) | 0.076 |
+| [整数首段常显，最小值](comparisons/slider_int_show_minimum_segment_min_value.png) | 0.196 |
+| [小数首段常显，最大值](comparisons/slider_float_show_minimum_segment_max_value.png) | 0.078 |
+| [小数首段常显，最小值](comparisons/slider_float_show_minimum_segment_min_value.png) | 0.251 |
+| [自定义图标](comparisons/slider_custom_icons.png) | 0.104 |
+| [自定义图标禁用](comparisons/slider_custom_icons_disabled.png) | 0.059 |
+| [内嵌焦点环](comparisons/slider_inset_focus_ring.png) | 0.696 |
+| [自定义颜色禁用](comparisons/slider_segmented_with_custom_colors_disabled.png) | 0.096 |
+| [自定义颜色](comparisons/slider_segmented_with_custom_colors.png) | 0.107 |
+
+![自定义按钮图标](comparisons/slider_custom_icons.png)
+![从右到左](comparisons/slider_rtl.png)
+![焦点环](comparisons/slider_inset_focus_ring.png)
+
+`SliderChecks` 在 API 27 和 API 30 的测试窗口中验证短按、重复触发、长按释放、边界停止、移出按钮、取消手势、禁用后重新启用、中间拖动、RTL 按钮和方向键、带负数的小数范围以及无障碍调节动作。测试使用合成事件，未验证真表触觉或 TalkBack 朗读。
+
+在圆屏演示应用中，长按加号将主进度从 40% 调至 80%，点按一次将播放速度从 1.00× 调至 1.25×。下图为演示应用截图。
+
+<img src="screenshots/slider-speed.png" width="232" alt="滑块示例页面">
+
+## 日期、时间和时长的补充对照
+
+小屏使用 192dp，大屏使用 228dp。点击场景名查看上下对照。时间选择器按系统格式排列时段，选中时段时标题留空，读屏描述保留。中日文字重与官方参考图仍有差别。
+
+| 场景 | 尺寸 | RGB 平均绝对误差 |
+|---|---:|---:|
+| [日月年，选中日](comparisons/datePicker_dayMonthYear_SMALL.png) | 504 × 504 | 1.030 |
+| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_SMALL.png) | 504 × 504 | 2.339 |
+| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_SMALL.png) | 504 × 504 | 2.387 |
+| [年月日，选中年](comparisons/datePicker_yearMonthDay_SMALL.png) | 504 × 504 | 2.024 |
+| [日期上限](comparisons/datePicker_dayMonthYear_maxDate.png) | 504 × 504 | 0.994 |
+| [日期下限](comparisons/datePicker_dayMonthYear_minDate.png) | 504 × 504 | 0.985 |
+| [仅一天可选](comparisons/datePicker_dayMonthYear_single_day_valid.png) | 504 × 504 | 1.271 |
+| [仅一年可选](comparisons/datePicker_yearMonthDay_single_year_option.png) | 504 × 504 | 1.564 |
+| [日月年，选中日](comparisons/datePicker_dayMonthYear_LARGE.png) | 599 × 599 | 1.036 |
+| [月日年，选中月](comparisons/datePicker_monthDayYear_LARGE.png) | 599 × 599 | 1.420 |
+| [年月日，选中年](comparisons/datePicker_yearMonthDay_LARGE.png) | 599 × 599 | 2.811 |
+| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_LARGE.png) | 599 × 599 | 2.104 |
+| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_LARGE.png) | 599 × 599 | 2.655 |
+| [12 小时制](comparisons/timePicker12h_LARGE.png) | 599 × 599 | 1.704 |
+| [时分秒](comparisons/timePicker24h_withSeconds_LARGE.png) | 599 × 599 | 1.921 |
+| [时分](comparisons/timePicker24h_withoutSeconds_LARGE.png) | 599 × 599 | 1.347 |
+| [中文下午](comparisons/timePicker12h_chinese_SMALL.png) | 504 × 504 | 2.444 |
+| [中文下午](comparisons/timePicker12h_chinese_LARGE.png) | 599 × 599 | 2.239 |
+| [日文下午](comparisons/timePicker12h_japanese_SMALL.png) | 504 × 504 | 3.013 |
+| [日文下午](comparisons/timePicker12h_japanese_LARGE.png) | 599 × 599 | 2.914 |
+| [午夜 12 时](comparisons/timePicker12h_displays12_SMALL.png) | 504 × 504 | 1.016 |
+| [午夜 12 时](comparisons/timePicker12h_displays12_LARGE.png) | 599 × 599 | 1.422 |
+| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_SMALL.png) | 504 × 504 | 1.224 |
+| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_LARGE.png) | 599 × 599 | 2.569 |
+| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_SMALL.png) | 504 × 504 | 1.435 |
+| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_LARGE.png) | 599 × 599 | 2.490 |
+| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_SMALL.png) | 504 × 504 | 1.145 |
+| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_LARGE.png) | 599 × 599 | 1.720 |
+
+## 日期边界与窄屏测试
+
+在测试窗口中从 2024 年 1 月 31 日连续滚到 3 月，确认选中日期仍为 31 日。另将可选范围限制为 2 月 20 日至 3 月 10 日，检查月份越界回正、3 月 11 日禁止确认、回到 3 月 10 日后确认回调的值。还覆盖单日范围、拒绝反向范围、恢复到新的范围和字段顺序。
+
+在 180dp 宽度下检查「下午」两个字能完整放入同一行。下列图片是 Java View 测试截图，未计入官方对照场景。
+
+| 测试环境 | 180dp 时段文字 | 日期上限 |
+|---|---|---|
+| API 30 | ![时段](screenshots/narrowPeriod-5554.png) | ![日期](screenshots/boundedMarch-5554.png) |
+| API 27 | ![时段](screenshots/narrowPeriod-5556.png) | ![日期](screenshots/boundedMarch-5556.png) |
+
+## 选择控件
+
+每种组合包含选中和未选中、启用和禁用、从左到右和从右到左共 8 个场景。文字宽度、字形位置和开关图标仍有差异。[全部对照图](comparisons/)按 AndroidX 场景名保存。
+
+| 类型 | 场景数 | 最小误差 | 最大误差 |
+|---|---:|---:|---:|
+| 整行开关 | 8 | 3.284 | 7.860 |
+| 分区开关 | 8 | 4.062 | 9.853 |
+| 整行复选 | 8 | 3.153 | 6.919 |
+| 分区复选 | 8 | 4.142 | 10.015 |
+| 整行单选 | 8 | 2.271 | 6.299 |
+| 分区单选 | 8 | 3.304 | 9.281 |
+
+<img src="comparisons/split_toggle_button_checked_switch.png" width="320" alt="分区开关"> <img src="comparisons/split_toggle_button_unchecked_checkbox_rtl.png" width="320" alt="从右到左的分区复选框">
+<img src="comparisons/radio_button_selected.png" width="320" alt="单选"> <img src="comparisons/disabled_split_radio_button_selected.png" width="320" alt="禁用分区单选">
+
+## 中文滚轮和确认动画
+
+下列单帧取自 Java View。测试 Activity 在 API 30 圆屏和 API 27 方屏上使用简体中文，先从上午 8 点滚到下午 8 点再切换到小时。日期从 2024 年 1 月 31 日滚到 2 月，检查日数限制为 29，切到下一列，再点回月份。年/月/日、月/日/年、日/月/年三种顺序都执行该流程。测试检查选中行的顶边、可见性、行数以及文字中心与列中心的距离，文字容差为行高的 8%。两台模拟器上未复现用户设备的整行下移，仍需在该设备的系统字体下复核。
+
+| 屏幕 | 切到小时 | 选中月份 | 切到日期 | 返回月份 |
+|---|---|---|---|---|
+| 圆屏 | ![下午](screenshots/periodAfterSwitch-5554.png) | ![二月](screenshots/monthBeforeSwitchYEAR_MONTH_DAY-5554.png) | ![二十九日](screenshots/monthAfterSwitchYEAR_MONTH_DAY-5554.png) | ![回到二月](screenshots/monthReturnYEAR_MONTH_DAY-5554.png) |
+| 方屏 | ![下午](screenshots/periodAfterSwitch-5556.png) | ![二月](screenshots/monthBeforeSwitchYEAR_MONTH_DAY-5556.png) | ![二十九日](screenshots/monthAfterSwitchYEAR_MONTH_DAY-5556.png) | ![回到二月](screenshots/monthReturnYEAR_MONTH_DAY-5556.png) |
+
+成功勾使用官方 AAR 中 `wear_m3c_check_animation.xml` 的路径、变换和插值曲线。延迟 100 毫秒后，沿同一路径在 267 毫秒内完成绘制。背景保留自身的 470 毫秒时间轴。对背景时间轴均匀取 61 个位置，检查初始帧为空，后续勾的前景像素在水平方向连续。下图依次为约 16、55、110、235 毫秒处的采样。这里只检查软件绘制结果，未测量硬件帧率或逐帧匹配官方动画。
+
+<img src="screenshots/checkFrame2-5554.png" width="155" alt="采样 2"> <img src="screenshots/checkFrame7-5554.png" width="155" alt="采样 7"> <img src="screenshots/checkFrame14-5554.png" width="155" alt="采样 14"> <img src="screenshots/checkFrame30-5554.png" width="155" alt="采样 30">
+
+限时训练覆盖初始越界、跨过 00 选择最近有效秒数、回正中切列、恢复选中值。另检查时分模式的取整、99 小时上限与等距时的方向。
+
+## 滚轮跨界与切列
+
+在 API 27 方屏和 API 30 圆屏的测试 Activity 中启动惯性滚动，先后切换到分钟和秒，在切列当帧及延迟后检查旧列的数值和行位置。另从 23:59:59 开始，用触摸事件双向跨过秒的 59 和 00，验证分钟和小时保持原值。中断手势后检查三列中央都有对应数字，距预期位置为 0 像素。
+
+下面是圆屏演示应用上的实际滑动结果。秒从 59 变为 00，分钟仍为 30。
+
+<img src="screenshots/seconds-59.png" width="210" alt="14 时 30 分 59 秒"> <img src="screenshots/seconds-00.png" width="210" alt="14 时 30 分 00 秒">
+
+`GoldenCapture` 还检查进场首帧、横纵分页半程缩放和取消、步进器边界、闰日、日期逐列确认、时长范围及滚轮文字可见性。这些检查不评价动画流畅性。测试使用模拟的圆屏资源配置，方形设备原生布局另用示例应用检查。
+
+对话框对照使用静止的内容布局，不包含窗口过渡和触觉反馈。
+
+<img src="comparisons/alertContent_shortTitle_confirmDismissButtons_SMALL_TLC.png" width="220" alt="确认对话框"> <img src="comparisons/successConfirmation_icon_text_SMALL.png" width="220" alt="成功反馈"> <img src="comparisons/failureConfirmation_generic_icon_text_SMALL.png" width="220" alt="失败反馈">
+
+仍可见文字宽度和边缘抗锯齿差异。上游 `EdgeButtonScreenshotTest` 使用 `BasicText("Text")`；Java 使用控件默认的 LabelMedium，文字比参考图更宽。
+
+## 交互回归
+
+两个模拟器都通过了以下检查。
+
+- 页面栈经过 Parcel 序列化再创建，验证列表偏移、当前页、闰日、时分秒和活动列。未命名的临时页不恢复。
+- 双操作滑动、整行触发、取消手势、无障碍次操作及一次性撤销。
+- 合成 AXIS_SCROLL 事件，检查列表方向、分页边界以及小幅输入累积。
+- 环境模式下检查内容隐藏、低位色抗锯齿关闭、分钟位移和退出恢复。
+
+API 30 圆屏另做了进程回收检查。长列表选中第 13 项进入确认页，将应用切到后台，结束示例进程后重新打开原任务。确认页仍是第 13 项，返回后第 10–15 项保留原位置。环境模式使用手动预览，未在真实硬件上验证系统调度。
+
+## 复现
+
+需要 JDK 17+、Android SDK、adb 和 curl。将设备序列号改为本机值。测试进程只使用独立测试包，无需改模拟器分辨率或密度。
+
+```sh
+./gradlew :wear:assembleDebugAndroidTest
+adb -s emulator-5554 install -r wear/build/outputs/apk/androidTest/debug/wear-debug-androidTest.apk
+adb -s emulator-5554 shell am instrument -w dev.javawear.md3.test/dev.javawear.md3.GoldenCapture
+java tools/CompareGoldens.java emulator-5554
+```
+
+`GoldenCapture` 同时检查循环滚轮的 60 → 1 → 60、吸附修正方向和最终中心误差。成功时输出 `INSTRUMENTATION_CODE: -1`。桌面工具首次联网获取固定参考图并按提交号缓存到 `build/reference-images/`，从测试包读取实际截图，写入 `build/comparisons/` 并输出误差。
+
+参考截图：The Android Open Source Project，Apache License 2.0。修改：与本项目的 Java 渲染结果拼接。见 [LICENSE](../LICENSE)。

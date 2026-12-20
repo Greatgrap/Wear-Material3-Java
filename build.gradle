@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.library' version '9.5.3' apply false
+    id 'com.android.application' version '9.5.3' apply false
+}
+
+// Reference only. These archives never enter an Android configuration or classpath.
+tasks.register('wearReference') {
+    def lock = file('wear-reference.properties')
+    def output = layout.buildDirectory.dir('wear-reference')
+    inputs.file(lock)
+    outputs.dir(output)
+    doLast {
+        def refs = new Properties()
+        lock.withInputStream { refs.load(it) }
+        def version = refs.remove('version')
+        def dest = new File(output.get().asFile, version)
+        dest.mkdirs()
+        refs.each { key, expected ->
+            def binary = key.endsWith('-aar')
+            def artifact = binary ? key.dropRight(4) : key
+            def name = "${artifact}-${version}" + (binary ? '.aar' : '-sources.jar')
+            def archive = new File(dest, name)
+            if (!archive.exists()) {
+                def base = 'https://dl.google.com/dl/android/maven2/androidx/wear/compose'
+                def remote = new URI("${base}/${artifact}/${version}/${name}").toURL()
+                remote.withInputStream { stream -> archive.withOutputStream { it << stream } }
+            }
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            if (digest.digest(archive.bytes).encodeHex().toString() != expected) {
+                archive.delete()
+                throw new GradleException("SHA-256 mismatch: ${name}")
+            }
+            logger.lifecycle("Verified ${name}")
+        }
+    }
+}

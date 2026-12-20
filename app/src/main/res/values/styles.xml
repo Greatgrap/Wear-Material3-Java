@@ -1,0 +1,8 @@
+<resources>
+    <style name="DemoTheme" parent="android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSwipeToDismiss">false</item>
+    </style>
+    <string name="speed_label">播放速度 %1$.2f×</string>
+    <string name="progress_label">进度 %1$d%%</string>
+</resources>

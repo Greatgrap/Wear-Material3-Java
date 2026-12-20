@@ -1,0 +1,99 @@
+<resources>
+    <!-- Adapted from AndroidX Wear Material3 PaletteTokens / ColorTokens (Apache-2.0). -->
+    <color name="wear_primary">#E9DDFF</color>
+    <color name="wear_primary_dim">#D0BCFF</color>
+    <color name="wear_secondary_dim">#BAC3FF</color>
+    <string name="wear_hour">Hour</string>
+    <string name="wear_next">Next</string>
+    <string name="wear_hours">Hours</string>
+    <string name="wear_minutes">Minutes</string>
+    <string name="wear_seconds">Seconds</string>
+    <string name="wear_second">Second</string>
+    <string name="wear_period">AM/PM</string>
+    <string name="wear_year">Year</string>
+    <string name="wear_month">Month</string>
+    <string name="wear_day">Day</string>
+    <string name="wear_minute">Minute</string>
+    <color name="wear_background">#000000</color>
+    <color name="wear_on_background">#FFFFFF</color>
+    <color name="wear_neutral_80">#C6C6C6</color>
+    <color name="wear_neutral_20">#303030</color>
+    <color name="wear_on_primary">#210F48</color>
+    <color name="wear_primary_container">#4D3D76</color>
+    <color name="wear_on_primary_container">#F6EDFF</color>
+    <color name="wear_surface_container">#332E3C</color>
+    <color name="wear_surface_container_high">#494453</color>
+    <color name="wear_on_surface">#F6EDFF</color>
+    <color name="wear_on_surface_variant">#CAC4D0</color>
+    <color name="wear_outline">#948F9A</color>
+    <color name="wear_outline_variant">#615D67</color>
+    <color name="wear_tertiary">#FFDCC2</color>
+    <color name="wear_error_dim">#EC928E</color>
+    <color name="wear_error">#F2B8B5</color>
+    <color name="wear_on_error">#410E0B</color>
+    <style name="WearDialogTheme" parent="android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowSwipeToDismiss">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+    <dimen name="wear_corner_large">26dp</dimen>
+    <dimen name="wear_button_height">52dp</dimen>
+    <dimen name="wear_card_height">64dp</dimen>
+    <dimen name="wear_label_medium">15sp</dimen>
+    <dimen name="wear_label_small">13sp</dimen>
+    <dimen name="wear_title_medium">16sp</dimen>
+    <declare-styleable name="WearProgress">
+        <attr name="wearCircular" format="boolean" />
+        <attr name="wearAllowProgressOverflow" format="boolean" />
+        <attr name="wearLoadingArc" format="boolean" />
+        <attr name="wearLoadingClockwise" format="boolean" />
+        <attr name="wearStrokeWidth" format="dimension" />
+        <attr name="wearGapSize" format="dimension" />
+        <attr name="wearSegmentCount" format="integer" />
+        <attr name="wearStartAngle" format="float" />
+        <attr name="wearEndAngle" format="float" />
+    </declare-styleable>
+    <declare-styleable name="WearSlider">
+        <attr name="wearSegments" format="enum">
+            <enum name="auto" value="0"/>
+            <enum name="on" value="1"/>
+            <enum name="off" value="2"/>
+        </attr>
+        <attr name="wearShowMinimumSegment" format="boolean"/>
+        <attr name="wearTrackDraggable" format="boolean"/>
+        <attr name="wearInsetFocusRing" format="boolean"/>
+        <attr name="wearIncreaseIcon" format="reference"/>
+        <attr name="wearDecreaseIcon" format="reference"/>
+    </declare-styleable>
+    <declare-styleable name="WearSplitButton">
+        <attr name="wearSplitControl" format="enum">
+            <enum name="switchButton" value="0"/>
+            <enum name="checkboxButton" value="1"/>
+            <enum name="radioButton" value="2"/>
+        </attr>
+        <attr name="wearLabel"/>
+        <attr name="wearSecondaryLabel"/>
+        <attr name="wearControlDescription" format="string"/>
+        <attr name="android:checked"/>
+    </declare-styleable>
+    <declare-styleable name="WearButton">
+        <attr name="wearLabel" format="string"/>
+        <attr name="wearSecondaryLabel" format="string"/>
+        <attr name="wearIcon" format="reference"/>
+        <attr name="wearVariant">
+            <enum name="filled" value="0"/>
+            <enum name="tonal" value="1"/>
+            <enum name="outlined" value="2"/>
+            <enum name="child" value="3"/>
+            <enum name="card" value="4"/>
+            <enum name="switchButton" value="5"/>
+            <enum name="checkboxButton" value="6"/>
+            <enum name="radioButton" value="7"/>
+            <enum name="compact" value="8"/>
+        </attr>
+        <attr name="android:checked"/>
+    </declare-styleable>
+</resources>

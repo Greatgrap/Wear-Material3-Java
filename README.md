@@ -1,0 +1,287 @@
+# Java Wear MD3 0.16.0
+
+面向 Android 6.0（API 23）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
+
+<img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
+
+## 进度指示器
+
+0.16.0 在「滑块与进度」页增加了跨圈进度与独立分段。点击百分比按钮可在 75% 和 220% 之间往返，动画中再次点击会从当前画面反向。系统或控件开启减少动态效果时直接显示目标值。
+
+```java
+WearProgress ring = new WearProgress(context);
+ring.setAngles(120, 60);              // 从三点钟方向顺时针量角，保留底部 60° 开口
+ring.setAllowProgressOverflow(true);
+ring.setProgressFraction(1.2f);       // 第二圈的 20%
+ring.setProgressFraction(2f, false);  // 两整圈，立即显示满环
+
+WearProgress tasks = new WearProgress(context);
+tasks.setSegmentStates(true, false, true, false, true, false);
+tasks.setSegmentCount(6);             // 切回连续进度
+tasks.setProgress(50);
+```
+
+- `getProgressFraction()` 返回设定的非负比例，`getProgress()` 返回当前圈在原生整数范围中的位置。直线和未开启跨圈的圆环在 100% 封顶。
+- `setStrokeWidthDp`、`setGapSizeDp` 可调整描边与间隙。`setColors` 与 `setDisabledColors` 依次接收进度、轨道、跨圈轨道三种 ARGB 颜色。
+- XML 可设置 `app:wearStartAngle`、`app:wearEndAngle`、`app:wearAllowProgressOverflow` 和 `app:wearSegmentCount`。加载弧线使用独立的 `setLoadingArcAngles(start, end, clockwise)`。
+- [查看 38 张进度指示器对照图和误差](docs/comparison.md#进度指示器)
+
+## 滑块
+
+0.15.0 起，`WearSlider` 默认使用两端按钮调节。点按一步，按住 500 毫秒后开始连调，间隔 60 毫秒。达到边界、手指移出按钮、系统取消或控件禁用时停止。右到左布局会交换两端的方向。
+
+**从旧版本升级**时，需要保留中间拖动的滑块请调用 `setTrackDraggable(true)`，或在 XML 中设置 `app:wearTrackDraggable="true"`。演示页「滑块与进度」中的主进度滑块保留拖动，分段和播放速度示例使用按钮。
+
+```java
+WearSlider speed = new WearSlider(this);
+speed.setValueRange(0.5f, 2f, 5);
+speed.setValue(1.25f);
+speed.setInsetFocusRing(true);
+```
+
+- `setValueRange(start, end, steps)` 的第三个参数是两端之间的可选值数量。上例有 7 个值，间隔 0.25。`setValue` 会吸附到最近一步，超界值取边界。`getValue()` 返回换算后的数值，`getProgress()` 和原生 `OnSeekBarChangeListener` 的参数仍为整数位置。未设置映射时直接使用原生整数范围。
+- `setStepCount(4)` 对应 1 至 4，最小时显示第一段。使用 `setShowMinimumSegment` 单独控制首段可见性，`setSegments(WearSlider.Segments.AUTO)` 恢复自动分段。也可选择 `ON` 或 `OFF`。
+- `setIcons(increase, decrease)` 分别设置增减图标，传 0 恢复默认。`setColors(enabled, disabled)` 使用两组 `WearSlider.Colors`，顺序为容器、图标、选中轨道、未选轨道、选中刻度和未选刻度。
+- XML 支持 `wearSegments`、`wearShowMinimumSegment`、`wearTrackDraggable`、`wearInsetFocusRing`、`wearIncreaseIcon` 和 `wearDecreaseIcon`。
+
+[查看滑块对照与测试](docs/comparison.md#滑块补充对照)
+
+## 页面恢复、表冠与环境模式
+
+<img src="docs/screenshots/level-011.png" width="210" alt="步进器和边缘数值指示器"> <img src="docs/screenshots/ambient-011.png" width="210" alt="低位色环境模式预览">
+
+在 Activity 创建时先注册页面工厂，再恢复页面栈。工厂负责重新绑定监听器，遇到已移除的路由返回 `null`。恢复会停在最后一个可识别的页面。只有通过 `navigate` 进入的连续页面参与恢复，`push(View)` 适合临时页面。
+
+```java
+@Override protected void onCreate(Bundle state) {
+    super.onCreate(state);
+    navigator = new WearNavigator(this);
+    navigator.setPageFactory((route, args) -> {
+        if ("home".equals(route)) {
+            WearButton open = new WearButton(this).setLabel("选择日期");
+            open.setOnClickListener(v -> navigator.navigate("date"));
+            return new WearScreen(this).header("首页").add(open);
+        }
+        if ("date".equals(route)) {
+            WearDatePicker date = new WearDatePicker(this);
+            date.setOnDatePickedListener((y, m, d) -> navigator.pop());
+            return date;
+        }
+        return null;
+    });
+    if (!navigator.restoreStack(state == null ? null : state.getBundle("nav")))
+        navigator.navigate("home");
+    WearAmbientLayout host = new WearAmbientLayout(this);
+    host.setContent(navigator);
+    setContentView(host);
+}
+
+@Override protected void onSaveInstanceState(Bundle out) {
+    out.putBundle("nav", navigator.saveStack());
+    super.onSaveInstanceState(out);
+}
+```
+
+页面根节点为 `WearScreen`、`WearPager`、`WearPicker` 或 `WearPickerGroup` 时会保存列表位置、页码或选中值及活动列。其他控件可以在回调中更新页面工厂收到的 `args`。其中只存少量可序列化数据，避免把 View、图片或整个列表写入 Bundle。对话框、侧滑撤销和进行中的动画不参与恢复。
+
+`WearAmbientLayout` 在屏幕进入 DOZE 或 DOZE_SUSPEND 时隐藏交互内容，显示黑底分钟时钟。已接入 Wear OS 环境生命周期的宿主也可直接调用 `enterAmbient(lowBitDisplay, burnInProtection)`、`updateAmbient()`、`exitAmbient()`。低位色模式关闭文字抗锯齿，防烧屏模式每分钟偏移时钟。这个容器不主动申请常亮，也不能保证应用在息屏后仍由系统保留。示例菜单提供“环境模式预览”，点按退出。
+
+API 26 起，列表按设备滚动系数处理表冠输入；连续转动保留弹簧速度，触摸时停止。滚轮和纵向分页按速度调整吸附阈值，低分辨率表圈逐格移动。横向分页通过 `setRotaryEnabled(true)` 开启。导航、列表、分页及对话框读取 Wear OS 的 `reduce_motion` 偏好。手动设置 `setReduceMotion(true)` 可进一步减少导航与分页动效。
+
+## 进场与时间选择
+
+`WearNavigator` 等待新页面完成布局后开始进场，保留上一页直到新页覆盖。采用 Wear Navigation 的 400ms 时间轴，前 100ms 调整透明度、前 300ms 从 75% 放大至全屏。白色叠层从第 100ms 起由 7% 淡出，圆屏使用圆形裁切。`setReduceMotion(true)` 可关闭进场并缩短返回过渡。
+
+<img src="docs/screenshots/time-hour.png" width="200" alt="小时列"> <img src="docs/screenshots/time-minute.png" width="200" alt="分钟列">
+
+`WearTimePicker` 默认显示 24 小时制。点按非活动列可切换焦点，点按活动列前进，旋转表冠调节当前列。切列时上一列立即停在最近的数字，松手后当前列自动居中。分、秒独立循环，59 后回到 00，不向前一列进位。三参数构造函数可选择 `Type.HOURS_MINUTES_SECONDS` 或 `Type.HOURS_MINUTES_AM_PM`。回调一律返回 0–23 时，带秒时使用 `setOnTimeWithSecondsPickedListener`。
+
+日期与时长也使用 `WearPickerGroup`。日期默认按系统格式排列年月日，依次居中，最后一列显示确认按钮。可用三参数构造函数指定 `WearDatePicker.Type.YEAR_MONTH_DAY`、`MONTH_DAY_YEAR` 或 `DAY_MONTH_YEAR`。年份默认范围为 1900–2100，月份从 1 开始。
+
+```java
+WearDatePicker date = new WearDatePicker(this, null, WearDatePicker.Type.YEAR_MONTH_DAY);
+date.setRange(2028, 2, 20, 2028, 3, 10);
+date.setDate(2028, 2, 29);
+```
+
+日期范围包含两端，支持公历 1–9999 年。收窄范围时，当前日期若超界就移到对应边界。直接调用 `setDate` 设置非法日期或超界值会抛出 `IllegalArgumentException`。滚动中越界的选项会变暗，`isDateValid()` 返回当前有效性。滚轮停稳后先修正月份，再按月长和起止日修正日期。演示入口为「日期与时间 → 训练日期」。
+
+12 小时制按系统格式确定时段位置和小时起点。API 28 及以上会用数字和本地文字共同测量行高和基线。较旧系统使用固定行高和文字边界校正。时段列保留读屏描述，选中时顶部标题留空。
+
+时长以整秒计，默认可选 1–86399 秒，可用 `setRange` 限制。另有 `Type.HOURS_MINUTES` 和 `Type.MINUTES_SECONDS`。
+
+时分秒模式的上限可扩展到 99:59:59。时分模式把范围向内取整到整分钟，分秒模式最大 59:59。首列只有一个或两个选项时不循环。范围外的数字以降低的透明度显示。初始值可以越界，此时不能确认。第一次滚动结束后，按小时、分钟、秒依次修正越界的列。循环列走较短方向，距离相等时取同侧边界。
+
+```java
+WearDurationPicker timer = new WearDurationPicker(this, null, WearDurationPicker.Type.MINUTES_SECONDS);
+timer.setRange(90, 330);
+timer.setInitialDuration(0);
+timer.setOnDurationPickedListener(seconds -> saveTimer(seconds));
+```
+
+`setDuration` 仍要求传入合法值，`isDurationValid()` 可读取当前状态。演示入口为「日期与时间 → 限时训练」。中文日期切列截图和成功提示动画采样见[交互检查](docs/comparison.md#中文滚轮和确认动画)。
+
+```java
+WearDatePicker date = new WearDatePicker(this);
+date.setDate(2028, 2, 29);
+date.setOnDatePickedListener((year, month, day) -> navigator.pop());
+navigator.push(date);
+```
+
+以下示例演示原有的两列时间选择。
+
+```java
+WearTimePicker time = new WearTimePicker(this);
+time.setTime(8, 30);
+time.setOnTimePickedListener((hour, minute) -> {
+    getPreferences(0).edit().putInt("time", 60 * hour + minute).apply();
+    navigator.pop();
+});
+navigator.push(time);
+```
+
+## 动态 EdgeButton
+
+<img src="docs/screenshots/edge-hidden.png" width="190" alt="隐藏"> <img src="docs/screenshots/edge-partial.png" width="190" alt="部分展开"> <img src="docs/screenshots/edge-full.png" width="190" alt="完全展开">
+
+```java
+WearScreen screen = new WearScreen(this).header("设置");
+// 使用 add(...) 或 setAdapter(...) 添加列表内容
+EdgeButton save = new EdgeButton(this);
+save.setSize(EdgeButton.Size.SMALL);
+save.setText("完成");
+save.setOnClickListener(v -> finish());
+setContentView(screen.setEdgeButton(save));
+```
+
+`WearScreen.setEdgeButton()` 根据最后一行变换后的底边实时更新按钮轮廓。内高 4–30dp 淡入背景，30–38dp 淡入文字；文字完全隐藏时不接收点击。`EXTRA_SMALL`、`SMALL`、`MEDIUM`、`LARGE` 的最大内高为 46、56、70、96dp，另有上下各 3dp 留白。传 `null` 可移除。普通 `FrameLayout` 中仍能使用固定按钮。
+
+默认仍为 `SMALL`。示例用 `setSize(EdgeButton.Size.adaptive(this))` 按屏宽选尺寸：小于 225dp 选小，225–279dp 选中，280dp 起选大。这是本项目的可选适配规则。`setCheckIcon()` 显示对勾，`setIcon(resource)` 使用自定义图标（需提供 `contentDescription`），`setIcon(0)` 恢复文字。四档分别支持 1、2、2、3 行文字。滚动时高度跟手，较大的非滚动布局变化用弹簧过渡。
+
+## 0.7.0 对话框
+
+<img src="docs/screenshots/alert.png" width="200" alt="确认对话框"> <img src="docs/screenshots/success.png" width="200" alt="成功"> <img src="docs/screenshots/failure.png" width="200" alt="失败">
+
+在 Activity 中调用，使用原生 Dialog 窗口，不需要把页面推入 `WearNavigator`：
+
+```java
+new WearAlertDialog(this, "保存设置？", "下次打开时使用此设置。", () -> {
+    getPreferences(0).edit().putBoolean("saved", true).apply();
+    new WearConfirmationDialog(this, WearConfirmationDialog.Result.SUCCESS, "设置已保存").show();
+}).show();
+```
+
+- `WearAlertDialog` 只有点击确认才执行回调。取消键、系统返回和右滑走 `OnCancelListener`。传入第 4 个参数作为按钮文字，例如 `new WearAlertDialog(this, title, message, "知道了", null)`，即可使用单个动态底部按钮。长消息滚动到末尾时按钮展开。
+- `WearConfirmationDialog.Result.SUCCESS` 和 `FAILURE` 分别展示成功、通用错误动画。默认显示 4000ms，`setDurationMillis()` 可在显示前调整。API 29 及以上根据无障碍设置延长超时。圆屏底部文案沿弧线显示，建议使用简短文本。
+- 原有 `ConfirmationScreen` 是手动关闭的普通页面。示例里的“保存运动记录”只在本地偏好中记下确认时间。
+
+## 视觉校准
+
+见 [AndroidX 官方截图与 Java 版并排对照、复现步骤](docs/comparison.md)。测试 APK 独立于示例应用。
+
+`WearTheme.applyDynamicColorsIfAvailable(this)` 在 Activity 创建控件之前调用。按上游 `DynamicColorScheme.kt` 检查 API 35 和 `dynamic_color_theme_enabled`，符合条件时读取当前组件用到的系统色，否则保留 `wear.xml`。改变表盘配色后重建 Activity 并重新调用。时钟和滚动条使用固定中性灰。当前 API 30 模拟器只验证了回退路径。
+
+API 26 以上使用随库分发的 Roboto Flex 字体子集，保留 `wght` 和 `wdth` 两轴，覆盖基本拉丁字符和数字；其他字符由系统字体补齐。API 23–25 使用系统字体。字体依据 SIL OFL 1.1 发布，许可在 `wear/src/main/assets/javawear/OFL.txt`。
+
+## 上游源码基准
+
+自 0.4.0 起锁定 Google Maven 的 **AndroidX Wear Compose 1.8.0-beta01**，不再以浮动的 `androidx-main` 作为版本标记。此前版本只参考过部分开发分支文件。`wear-reference.properties` 记录四个源码包和 Material 3 AAR 的版本与 SHA-256，AAR 用于核对确认勾动画，`./gradlew wearReference` 可单独下载并校验至 `build/wear-reference/1.8.0-beta01/`。常规编译不执行该任务，也不打包上游代码或引入 Kotlin 依赖。
+
+- [compose-material3 源码](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)：令牌、列表标题、时钟、按钮、滑块、进度指示器、边缘轮廓与滚动指示器。
+- [compose-material-core 源码](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material-core/1.8.0-beta01/compose-material-core-1.8.0-beta01-sources.jar)：选择控件绘制和屏幕尺寸分界。
+- [compose-foundation 源码](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-foundation/1.8.0-beta01/compose-foundation-1.8.0-beta01-sources.jar)：列表、分页和手势的参考实现。
+- [compose-navigation 源码](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-navigation/1.8.0-beta01/compose-navigation-1.8.0-beta01-sources.jar)：`BasicSwipeToDismissBoxNavHost` 的进场曲线和时间轴。
+
+0.4.0 对齐了 48dp 标题、15sp 时间、选择控件尺寸、圆弧和椭圆拼接的底部按钮、12/4dp 双轨滑块及进度条末端圆点。`WearSlider` 的中间步数不超过 8 时显示圆点刻度。截图为 Java 版模拟器画面。
+
+## 直接试用
+
+从仓库根目录编译并安装中文示例，环境要求见[从源码构建](#从源码构建)。
+
+```sh
+./gradlew :app:assembleDebug :wear:assembleRelease
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n dev.javawear.demo/.MainActivity
+```
+
+在首页上下滑动，点击进入各组件页面。右滑或系统返回键返回上一级。长列表有 1,000 行，点击任意行可核对选中的编号。
+
+## 在自己的应用中使用
+
+将 `wear/build/outputs/aar/wear-release.aar` 重命名为 `javawear-md3.aar`，复制到 `app/libs`，在 `app/build.gradle` 中加入：
+
+```groovy
+dependencies {
+    implementation files('libs/javawear-md3.aar')
+}
+```
+
+本仓库示例直接用 `implementation project(':wear')`。两种方式任选其一。
+
+```java
+import android.app.Activity;
+import android.os.Bundle;
+import dev.javawear.md3.*;
+
+public class SettingsActivity extends Activity {
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        WearButton notify = new WearButton(this)
+                .setVariant(WearButton.Variant.SWITCH)
+                .setLabel("消息通知");
+        notify.setChecked(getPreferences(0).getBoolean("notify", true));
+        notify.setOnClickListener(v -> getPreferences(0).edit()
+                .putBoolean("notify", notify.isChecked()).apply());
+        setContentView(new WearScreen(this).header("设置").add(notify));
+    }
+}
+```
+
+按钮也支持 XML：
+
+```xml
+<dev.javawear.md3.WearButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:wearLabel="蓝牙"
+    app:wearVariant="switchButton"
+    android:checked="true" />
+```
+
+## 组件与行为
+
+- `WearPager` 使用 `addPage(View)` 添加常驻页面，`setCurrentPage(index, true)` 动画切换。横向分页在底部显示页码，`setVertical(true)` 改用纵向分页和侧边页码。拖动时围绕相邻边缩放，叠加暗色遮罩，选中圆点在两页间伸缩。`setReduceMotion(true)` 关闭缩放。屏幕最左侧 12% 区域保留给 `WearNavigator`。
+- `SwipeToReveal` 默认左滑展开、点按执行，右滑收起。单操作与双操作锚点分别按 64dp、130dp 占屏宽的比例换算。通过 `setSecondaryAction` 添加次操作，通过 `setUndoAction` 和 `setSecondaryUndoAction` 分别注册撤销回调。启用 `setFullSwipeEnabled(true)` 后，越过屏宽 75% 减去单侧留白的阈值再松开，会触发主操作。示例使用“常用”和“收藏”，只改变本地偏好。
+
+- `WearScreen` 组合 `TimeText`、`WearList` 和滚动指示器。短菜单用 `header()`、`add()`；长列表用 `setAdapter()` 和 `convertView`，不要预创建所有行。后者会替换固定菜单。列表额外含顶部和底部留白，使用 ListView 原始位置时注意 header 偏移。
+- `WearList` 在圆屏按屏宽（192–240dp 插值）、行高和可见位置调整缩放与透明度。`WearScreen` 预留上下屏外区域，缩小的行把空出的高度让给相邻行。`setTransformEnabled(false)` 可关闭。API 26 起处理旋转表冠的 `AXIS_SCROLL` 事件。
+- `WearNavigator.push/pop` 管理页面栈。使用它时在 Activity 主题设置 `android:windowSwipeToDismiss=false`，避免 Wear OS 抢先关闭整个 Activity。系统返回、根页退出处理见 [MainActivity](app/src/main/java/dev/javawear/demo/MainActivity.java)。
+- `WearNavigator` 右滑时固定前景页右缘，按进度从 100% 缩小到 70%，圆屏裁成圆形，方屏保留矩形。慢拖过半或达到 800dp/s 的右滑速度才返回。确认后再滑出，否则恢复原页。已展开的操作行可先右滑收起。
+- `WearButton` 支持填充、色调、描边、文字、卡片、开关、复选、单选。点击回调执行前更新选中状态；互斥单选由调用方管理。`IconButton` 按下时从圆形变为 8dp 圆角，松开后弹回。`setShapeAnimationEnabled(false)` 可禁用，示例见步进器。
+- `WearSplitButton` 将说明和选择控件分为两个点击区域。用 `setOnLabelClickListener` 打开详情，`setOnCheckedChangeListener` 接收开关、复选框或单选按钮的变化，`setControlDescription` 设置读屏描述。演示路径为「选择控件 → 分区按钮」。
+- `WearButton.Variant.COMPACT` 在 48dp 触控区内显示 32dp 高的单行按钮。`IconButton` 提供四档尺寸和填充、色调、描边、无底色及变体填充样式。默认容器由 48dp 改为 52dp，原尺寸可用 `setSize(IconButton.Size.SMALL)`。
+- `WearProgress` 支持直线、圆环、分段圆环（`setSegmentCount(8)`）。`setIndeterminate(true)` 开启 5 秒周期的加载圆环，配合 `setLoadingArc(true)` 改为 2 秒周期的底部弧线。
+- `WearPicker` 默认有界，`setRepeatOptions(true)` 开启循环滚动。支持边缘缩放、渐隐、中心吸附与表冠步进。`WearStepper` 长按 500ms 后每 60ms 调节一步，到达边界自动停止。`setCenterContent` 可替换中央数字，`showNumericValue()` 恢复数字。全屏叠放 `WearLevelIndicator` 并调用 `setLevel(0.75f)` 可显示边缘数值弧线，支持反向和 RTL。
+- `CurvedLayout` 沿圆周排列子 View，`TimeText` 在圆屏沿弧线绘制时钟。`EdgeButton` 放到全屏 `FrameLayout` 底部并占满宽度；`ConfirmationScreen` 提供带底部操作的确认页面。
+- 颜色与主要尺寸资源位于 [wear.xml](wear/src/main/res/values/wear.xml)，可在应用资源中定义同名 `wear_*` 项来覆盖。
+
+## 从源码构建
+
+使用 Gradle Wrapper 9.6.0、Android Gradle Plugin 9.5.3、Android SDK 36 和 Build Tools 36.0.0。本地构建使用 JDK 25。将 `ANDROID_HOME` 指向 SDK，或在 `local.properties` 配置 `sdk.dir`。
+
+```sh
+./gradlew :app:assembleDebug :wear:assembleRelease :app:lintDebug :wear:lintDebug
+./gradlew :app:dependencies --configuration debugRuntimeClasspath
+```
+
+构建产物：`app/build/outputs/apk/debug/app-debug.apk` 和 `wear/build/outputs/aar/wear-release.aar`。仓库不跟踪本地 `dist/` 快照。
+
+## 验证范围与差异
+
+已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。API 23 是声明的最低版本，尚未实机验证。未测量与 Compose 的帧耗时、启动速度或功耗差异。
+
+这是独立的 View 实现。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
+
+许可证见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
