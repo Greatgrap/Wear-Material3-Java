@@ -48,7 +48,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.16.0 共对照 155 个场景，包含上表的 24 项、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.17.0 共对照 155 个场景，包含上表的 24 项、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 ## 进度指示器
 
@@ -171,16 +171,16 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 ## 选择控件
 
-每种组合包含选中和未选中、启用和禁用、从左到右和从右到左共 8 个场景。文字宽度、字形位置和开关图标仍有差异。[全部对照图](comparisons/)按 AndroidX 场景名保存。
+每种组合包含选中和未选中、启用和禁用、从左到右和从右到左共 8 个场景。0.17.0 校准了选择控件的文字宽度和分区内边距，并拆分了开关与复选框的勾选动效。48 张图的 RGB 平均绝对误差均值从 5.608 降至 1.624。文字边缘、开关轮廓和禁用图标仍有差异。[全部对照图](comparisons/)按 AndroidX 场景名保存。
 
 | 类型 | 场景数 | 最小误差 | 最大误差 |
 |---|---:|---:|---:|
-| 整行开关 | 8 | 3.284 | 7.860 |
-| 分区开关 | 8 | 4.062 | 9.853 |
-| 整行复选 | 8 | 3.153 | 6.919 |
-| 分区复选 | 8 | 4.142 | 10.015 |
-| 整行单选 | 8 | 2.271 | 6.299 |
-| 分区单选 | 8 | 3.304 | 9.281 |
+| 整行开关 | 8 | 0.919 | 3.093 |
+| 分区开关 | 8 | 1.042 | 3.162 |
+| 整行复选 | 8 | 0.720 | 1.922 |
+| 分区复选 | 8 | 1.006 | 3.012 |
+| 整行单选 | 8 | 0.549 | 1.849 |
+| 分区单选 | 8 | 0.984 | 2.623 |
 
 <img src="comparisons/split_toggle_button_checked_switch.png" width="320" alt="分区开关"> <img src="comparisons/split_toggle_button_unchecked_checkbox_rtl.png" width="320" alt="从右到左的分区复选框">
 <img src="comparisons/radio_button_selected.png" width="320" alt="单选"> <img src="comparisons/disabled_split_radio_button_selected.png" width="320" alt="禁用分区单选">

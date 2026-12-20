@@ -74,6 +74,11 @@ public final class WearSplitButton extends LinearLayout implements Checkable {
         return this;
     }
 
+    public void setReduceMotion(boolean enabled) {
+        label.setReduceMotion(enabled);
+        control.setReduceMotion(enabled);
+    }
+
     public void setControlDescription(CharSequence text) {
         description = text;
         control.setContentDescription(text == null ? title : text);

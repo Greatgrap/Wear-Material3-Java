@@ -893,7 +893,17 @@ public final class GoldenCapture extends Instrumentation {
     }
 
     private void checkButtons(Context c) {
+        WearButton choice = new WearButton(c).setVariant(WearButton.Variant.CHECKBOX);
+        choice.setReduceMotion(true);
+        choice.setChecked(true);
+        android.os.Parcelable savedChoice = choice.onSaveInstanceState();
+        choice.setChecked(false);
+        choice.onRestoreInstanceState(savedChoice);
+        if (!choice.isChecked()) throw new AssertionError("Checkbox restore");
+        choice.setEnabled(false);
+        if (choice.performClick() || !choice.isChecked()) throw new AssertionError("Disabled checkbox");
         WearSplitButton row = new WearSplitButton(c).setLabel("Alert");
+        row.setReduceMotion(true);
         int[] events = new int[2];
         row.setOnLabelClickListener(v -> events[0]++);
         row.setOnCheckedChangeListener((v, on) -> events[1]++);

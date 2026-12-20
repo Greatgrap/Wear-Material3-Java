@@ -30,7 +30,8 @@ public class WearButton extends LinearLayout implements Checkable {
     private final Mark mark;
     private final GradientDrawable shape = new GradientDrawable();
     private Variant variant;
-    private boolean checked;
+    private boolean checked, reduced, systemReduced;
+    private WearMotion motionPreference;
     private boolean splitLabel, splitControl;
     private ValueAnimator containerMotion;
     private int containerColor;
@@ -108,6 +109,21 @@ public class WearButton extends LinearLayout implements Checkable {
 
     public WearButton setVariant(Variant style) {
         variant = style;
+        if ((selectable() || splitLabel) && motionPreference == null) {
+            motionPreference = new WearMotion(this, value -> {
+                systemReduced = value;
+                finishReducedMotion();
+            });
+        }
+        boolean selection = selectable() || splitLabel;
+        title.getPaint().setSubpixelText(selection);
+        detail.getPaint().setSubpixelText(selection);
+        title.getPaint().setHinting(selection ? Paint.HINTING_OFF : Paint.HINTING_ON);
+        detail.getPaint().setHinting(selection ? Paint.HINTING_OFF : Paint.HINTING_ON);
+        // Match the fractional advances of Compose labels using the bundled Flex subset.
+        boolean flex = selection && android.os.Build.VERSION.SDK_INT >= 26;
+        title.setTextScaleX(flex ? 1.007f : 1);
+        detail.setTextScaleX(flex ? 1.004f : 1);
         boolean card = style == Variant.CARD;
         boolean compact = style == Variant.COMPACT;
         shape.setCornerRadius(compact ? Ui.dp(getContext(), 18)
@@ -125,7 +141,9 @@ public class WearButton extends LinearLayout implements Checkable {
         (card ? WearTheme.Font.BODY : WearTheme.Font.LABEL).apply(detail);
         int x = Ui.dp(getContext(), card || compact ? 12 : 14);
         int y = Ui.dp(getContext(), card || compact ? 12 : selectable() || splitLabel ? 8 : 6);
-        setPaddingRelative(x, y, x, y);
+        // Round the combined insets once so the split label retains its full line width.
+        int end = splitLabel ? Ui.dp(getContext(), 28) - x : x;
+        setPaddingRelative(x, y, end, y);
         detail.setPadding(0, Ui.dp(getContext(), card || selectable() || splitLabel ? 2 : 1), 0, 0);
         int iconSize = Ui.dp(getContext(), style == Variant.FILLED ? 26 : 24);
         icon.getLayoutParams().width = icon.getLayoutParams().height = iconSize;
@@ -143,6 +161,17 @@ public class WearButton extends LinearLayout implements Checkable {
         align();
         colors(false);
         return this;
+    }
+
+    public void setReduceMotion(boolean enabled) {
+        reduced = enabled;
+        finishReducedMotion();
+    }
+
+    private void finishReducedMotion() {
+        if (!reduced && !systemReduced) return;
+        if (containerMotion != null && containerMotion.isStarted()) containerMotion.end();
+        if (mark.motion != null && mark.motion.isStarted()) mark.motion.end();
     }
 
     private boolean selectable() {
@@ -193,7 +222,7 @@ public class WearButton extends LinearLayout implements Checkable {
         if (splitControl) target = !isEnabled() ? alphaColor(R.color.wear_on_surface, 41)
                 : active ? overlay(bg, fg, .12f) : color(R.color.wear_surface_container_high);
         if (containerMotion != null) containerMotion.cancel();
-        if (animate && isShown() && target != containerColor) {
+        if (animate && !systemReduced && !reduced && isShown() && target != containerColor) {
             containerMotion = ValueAnimator.ofArgb(containerColor, target);
             containerMotion.setDuration(420);
             containerMotion.setInterpolator(t -> effects(t, 260, .42f));
@@ -246,6 +275,28 @@ public class WearButton extends LinearLayout implements Checkable {
         if (isShown()) sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
     }
 
+    @Override protected android.os.Parcelable onSaveInstanceState() {
+        if (!selectable()) return super.onSaveInstanceState();
+        android.os.Bundle saved = new android.os.Bundle();
+        saved.putParcelable("parent", super.onSaveInstanceState());
+        saved.putBoolean("checked", checked);
+        return saved;
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override protected void onRestoreInstanceState(android.os.Parcelable state) {
+        if (!(state instanceof android.os.Bundle)) {
+            super.onRestoreInstanceState(state);
+            return;
+        }
+        android.os.Bundle saved = (android.os.Bundle) state;
+        super.onRestoreInstanceState(saved.getParcelable("parent"));
+        checked = saved.getBoolean("checked");
+        if (mark.motion != null) mark.motion.cancel();
+        mark.progress = checked ? 1 : 0;
+        colors(false);
+    }
+
     @Override public boolean performClick() {
         if (!isEnabled()) return false;
         if (selectable() && (variant != Variant.RADIO || !checked)) {
@@ -269,13 +320,14 @@ public class WearButton extends LinearLayout implements Checkable {
 
     private final class Mark extends View {
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final android.graphics.Path tick = new android.graphics.Path();
         float progress;
         ValueAnimator motion;
         Mark(Context c) { super(c); }
 
         void move(float target) {
             if (motion != null) motion.cancel();
-            if (!isShown()) { progress = target; invalidate(); return; }
+            if (reduced || systemReduced || !isShown()) { progress = target; invalidate(); return; }
             motion = ValueAnimator.ofFloat(progress, target).setDuration(190);
             motion.setInterpolator(t -> effects(t, 1400, .19f));
             motion.addUpdateListener(a -> {
@@ -332,25 +384,57 @@ public class WearButton extends LinearLayout implements Checkable {
                 canvas.drawCircle(x, 12, 6 + 3 * progress, paint);
                 paint.setColor(isEnabled() ? primary : muted);
             } else {
-                if (progress >= 1) {
-                    paint.setStyle(Paint.Style.FILL);
-                    canvas.drawRoundRect(3, 3, 21, 21, 2, 2, paint);
-                } else {
+                if (progress < 1) {
+                    paint.setAlpha(Math.round(Color.alpha(control) * (1 - progress)));
                     canvas.drawRoundRect(4, 4, 20, 20, 1, 1, paint);
-                    if (progress > 0) {
-                        paint.setStyle(Paint.Style.FILL);
-                        paint.setAlpha(Math.round(Color.alpha(control) * progress));
-                        canvas.drawRect(5, 5, 19, 19, paint);
-                    }
+                }
+                if (progress > 0) {
+                    paint.setStyle(Paint.Style.FILL);
+                    paint.setAlpha(Math.round(Color.alpha(control) * progress));
+                    canvas.drawRoundRect(3, 3, 21, 21, 2, 2, paint);
                 }
                 paint.setColor(cutout);
             }
-            if (progress == 0) return;
+            if (progress <= 0) return;
+            paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
-            float base = Math.min(3, progress * 12);
-            canvas.drawLine(x - 4.5f, 12.5f, x - 4.5f + base, 12.5f + base, paint);
-            float stick = Math.min(7, Math.max(0, progress * 12 - 3));
-            if (stick > 0) canvas.drawLine(x - 1.5f, 15.5f, x - 1.5f + stick, 15.5f - stick, paint);
+            canvas.save();
+            canvas.translate(x - 12, 0);
+            // Wear material3 AnimateTick.kt uses different motion for the switch and box.
+            tick.rewind();
+            if (variant == Variant.SWITCH) {
+                float remaining = 1 - progress;
+                float scale = 1 - remaining * remaining * remaining;
+                canvas.scale(scale, scale, 12, 12);
+                paint.setAlpha(Math.round(paint.getAlpha() * progress));
+                addTick(8.5f);
+            } else if (checked) {
+                canvas.rotate(15 * (1 - progress * progress * progress), 12, 12);
+                addTick(progress * 8.5f);
+            } else {
+                float length = progress * 8.5f;
+                float arm = Math.min(6, length);
+                tick.moveTo(16.5f, 9);
+                tick.lineTo(16.5f - arm, 9 + arm);
+                if (length > 6) {
+                    float base = length - 6;
+                    tick.moveTo(10, 15.6f);
+                    tick.lineTo(10 - base, 15.6f - base);
+                }
+            }
+            canvas.drawPath(tick, paint);
+            canvas.restore();
+        }
+
+        private void addTick(float length) {
+            float base = Math.min(2.5f, length);
+            tick.moveTo(7.4f, 13);
+            tick.lineTo(7.4f + base, 13 + base);
+            if (length > 2.5f) {
+                float arm = length - 2.5f;
+                tick.moveTo(10.5f, 15.1f);
+                tick.lineTo(10.5f + arm, 15.1f - arm);
+            }
         }
     }
 }

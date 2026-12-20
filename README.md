@@ -1,8 +1,18 @@
-# Java Wear MD3 0.16.0
+# Wear Material3 Java
+
+[![Android build](https://github.com/Greatgrap/Wear-Material3-Java/actions/workflows/android.yml/badge.svg?branch=main)](https://github.com/Greatgrap/Wear-Material3-Java/actions/workflows/android.yml)
+[![Release](https://img.shields.io/github/v/release/Greatgrap/Wear-Material3-Java)](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
+[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/javawear-md3.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/javawear-demo.apk) · [155 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
 
 面向 Android 6.0（API 23）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
+
+## 0.17.0 选择控件
+
+开关的勾随滑块缩放，复选框的勾在选中时旋转绘入，取消时反向收起。两类按钮均响应系统减少动态效果设置，也可以调用 `setReduceMotion(true)`。为整行选择按钮设置唯一的 View ID 后，Android 可以自动恢复选中状态。
 
 ## 进度指示器
 
@@ -277,6 +287,14 @@ public class SettingsActivity extends Activity {
 ```
 
 构建产物：`app/build/outputs/apk/debug/app-debug.apk` 和 `wear/build/outputs/aar/wear-release.aar`。仓库不跟踪本地 `dist/` 快照。
+
+## 自动构建与发布
+
+[GitHub Actions](.github/workflows/android.yml) 在推送至 `main` 或提交 PR 时构建 AAR 和 APK、编译设备测试并运行 Lint。模拟器交互与截图对照在本地运行，详见[复现步骤](docs/comparison.md#复现)。
+
+维护者将 `app/build.gradle` 的版本号更新并提交后，推送对应的 `v主版本.次版本.修订号` 标签即可发布。工作流检查标签和 `versionName`，在独立的 `release` 环境签名 APK，验签后发布 AAR、APK 和 `SHA256SUMS`。可在下载目录运行 `sha256sum -c SHA256SUMS` 检查文件。
+
+自行部署时，将 `release` 环境的部署来源限制为 `v*` 标签，设置环境密钥 `ANDROID_KEYSTORE_BASE64`、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS` 和 `ANDROID_KEY_PASSWORD`。密钥库使用单行 Base64 编码。请勿将签名文件或密码提交到仓库。
 
 ## 验证范围与差异
 

@@ -24,7 +24,8 @@ track, arc, selection and outline calculations to Android Canvas. The source
 artifact checksums are recorded in wear-reference.properties.
 
 WearSplitButton and WearButton adapt the split layout, selection controls and
-colors from SwitchButton.kt, CheckboxButton.kt and RadioButton.kt.
+colors from SwitchButton.kt, CheckboxButton.kt and RadioButton.kt. The tick
+geometry, scaling and rotation are adapted from AnimateTick.kt.
 WearTheme, WearPicker, WearList and WearButton adapt DynamicColorScheme,
 Picker, ScalingLazyColumnMeasure, TransformingLazyColumnContentPaddingMeasurementStrategy
 and MotionScheme to Java View and ListView.
