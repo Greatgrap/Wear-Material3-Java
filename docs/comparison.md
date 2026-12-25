@@ -48,7 +48,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.23.2 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.23.3 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 ## 列表标题
 
@@ -267,16 +267,18 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 
 ## 选择控件
 
-每种组合包含选中和未选中、启用和禁用、从左到右和从右到左共 8 个场景。0.17.0 校准了选择控件的文字宽度和分区内边距，并拆分了开关与复选框的勾选动效。48 张图的 RGB 平均绝对误差均值从 5.608 降至 1.624。文字边缘、开关轮廓和禁用图标仍有差异。[全部对照图](comparisons/)按 AndroidX 场景名保存。
+每种组合包含选中和未选中、启用和禁用、从左到右和从右到左共 8 个场景。0.23.3 调整了开关轨道和两行文字的位置。48 张图的 RGB 平均绝对误差均值从 1.624 降至 0.576。文字边缘、开关轮廓和禁用图标仍有差异。[全部对照图](comparisons/)按 AndroidX 场景名保存。
+
+交互测试检查两种布局方向下分隔空隙和两侧边界的触摸分发、无操作标签的焦点、单选状态保持及按钮切换类型后选中标记的显示。
 
 | 类型 | 场景数 | 最小误差 | 最大误差 |
 |---|---:|---:|---:|
-| 整行开关 | 8 | 0.919 | 3.093 |
-| 分区开关 | 8 | 1.042 | 3.162 |
-| 整行复选 | 8 | 0.720 | 1.922 |
-| 分区复选 | 8 | 1.006 | 3.012 |
-| 整行单选 | 8 | 0.549 | 1.849 |
-| 分区单选 | 8 | 0.984 | 2.623 |
+| 整行开关 | 8 | 0.290 | 0.893 |
+| 分区开关 | 8 | 0.294 | 1.691 |
+| 整行复选 | 8 | 0.251 | 0.584 |
+| 分区复选 | 8 | 0.260 | 1.414 |
+| 整行单选 | 8 | 0.221 | 0.571 |
+| 分区单选 | 8 | 0.262 | 1.157 |
 
 <img src="comparisons/split_toggle_button_checked_switch.png" width="320" alt="分区开关"> <img src="comparisons/split_toggle_button_unchecked_checkbox_rtl.png" width="320" alt="从右到左的分区复选框">
 <img src="comparisons/radio_button_selected.png" width="320" alt="单选"> <img src="comparisons/disabled_split_radio_button_selected.png" width="320" alt="禁用分区单选">
@@ -330,6 +332,10 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 在同一台 Android 4.4.2 模拟器上打开「对话框」中的成功反馈，约 1.25 秒后截取屏幕。旧版在软件画布测试中可以画出勾号，但实际窗口没有显示。API 20 及以下现在按 [PathMeasure.getSegment 文档](https://developer.android.com/reference/android/graphics/PathMeasure#getSegment(float,%20float,%20android.graphics.Path,%20boolean)) 的建议给截取的路径追加零长度线段。回归时还应确认保存时间后的成功提示也显示完整的勾号。
 
 ## 列表时钟、弹窗与选择器
+
+0.23.3 移除了列表和弹窗滚动条的位置补间。旧实现在每帧重新启动 500 毫秒的动画，滚动位置从 0 变为 25% 后，滑块中心在圆屏测试中仍停在第 203 像素。现在只保留停滚后的淡出。单独的数值指示器仍使用原有动画。
+
+`GoldenCapture` 在可见的 Activity 中，连续给滚动条传入 0%、25%、50%、75%、100%、50%、0%，中途不等待下一帧。逐次读取亮色滑块的像素中心，检查每次移动方向以及首尾位置。测试覆盖绘制同步，不测量设备触屏输入延迟。
 
 <img src="screenshots/picker-values-023.png" width="205" alt="保存后的菜单"> <img src="screenshots/picker-second-023.png" width="205" alt="重新打开后秒列保持 01">
 

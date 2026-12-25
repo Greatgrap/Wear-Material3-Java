@@ -258,7 +258,7 @@ public class WearList extends ListView {
         float first = itemAt(extra), last = itemAt(getHeight() - extra);
         float remaining = Math.max(0, getCount() - last);
         indicator.draw(c, first / Math.max(.001f, first + remaining),
-                (last - first) / Math.max(1, getCount()), transform && !systemReduced);
+                (last - first) / Math.max(1, getCount()));
     }
 
     private float itemAt(float y) {

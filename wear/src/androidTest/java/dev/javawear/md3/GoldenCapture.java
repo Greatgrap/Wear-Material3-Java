@@ -620,12 +620,50 @@ public final class GoldenCapture extends Instrumentation {
         }
     }
 
+    // Draw consecutive positions in one UI callback. Waiting for an animation
+    // frame between samples would hide a thumb that trails the viewport.
+    private void checkScrollTracking(View owner) {
+        if (!owner.isShown()) throw new AssertionError("Scrollbar test requires a visible view");
+        ScrollIndicator indicator = new ScrollIndicator(owner);
+        Bitmap frame = Bitmap.createBitmap(owner.getWidth(), owner.getHeight(), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(frame);
+        int[] pixels = new int[frame.getWidth() * frame.getHeight()];
+        try {
+            float previous = -1;
+            float lastPosition = -1;
+            for (float position : new float[]{0, .25f, .5f, .75f, 1, .5f, 0}) {
+                frame.eraseColor(Color.BLACK);
+                indicator.show();
+                indicator.draw(canvas, position, .35f);
+                long sum = 0;
+                int count = 0;
+                int width = frame.getWidth();
+                frame.getPixels(pixels, 0, width, 0, 0, width, frame.getHeight());
+                for (int i = 0; i < pixels.length; i++) {
+                    if (Color.red(pixels[i]) > 120) { sum += i / width; count++; }
+                }
+                if (count == 0) throw new AssertionError("Missing scroll thumb");
+                float center = sum / (float) count;
+                if ((center - previous) * (position - lastPosition) <= 0
+                        || (position == 0 && center >= owner.getHeight()/2f)
+                        || (position == 1 && center <= owner.getHeight()/2f))
+                    throw new AssertionError("Stale thumb at " + position + ": " + previous + " -> " + center);
+                previous = center;
+                lastPosition = position;
+            }
+        } finally {
+            indicator.reset();
+            frame.recycle();
+        }
+    }
+
     private void checkWheelHandoff() {
         PickerTestActivity host = (PickerTestActivity) startActivitySync(
                 new android.content.Intent(getTargetContext(), PickerTestActivity.class)
                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         waitForIdleSync();
         WearTimePicker time = host.time;
+        runOnMainSync(() -> checkScrollTracking(time));
         android.view.ViewGroup fields = (android.view.ViewGroup) time.getChildAt(1);
         WearPicker hour = (WearPicker) fields.getChildAt(0);
         WearPicker minute = (WearPicker) fields.getChildAt(2);
@@ -908,10 +946,49 @@ public final class GoldenCapture extends Instrumentation {
                     + " got " + wheel.getValue() + " offset " + wheel.centerError());
     }
 
+    private void checkSplitTargets(WearSplitButton row, boolean rtl) {
+        View label = row.getChildAt(0), control = row.getChildAt(1);
+        if (label.getWidth() <= 0 || (control.getLeft() < label.getLeft()) != rtl)
+            throw new AssertionError("Split target direction");
+        int left = rtl ? control.getRight() : label.getRight();
+        int right = rtl ? label.getLeft() : control.getLeft();
+        if (right - left != Ui.dp(row.getContext(), 2)) throw new AssertionError("Split gap");
+        int[] hit = new int[1];
+        label.setOnTouchListener((v, event) -> { hit[0] = 1; return true; });
+        control.setOnTouchListener((v, event) -> { hit[0] = 2; return true; });
+        for (int x : new int[]{left - 1, (left + right) / 2, right}) {
+            hit[0] = 0;
+            long now = android.os.SystemClock.uptimeMillis();
+            for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_CANCEL}) {
+                MotionEvent event = MotionEvent.obtain(now, now, action, x, row.getHeight() / 2f, 0);
+                try { row.dispatchTouchEvent(event); }
+                finally { event.recycle(); }
+            }
+            int expected = x == left - 1 ? (rtl ? 2 : 1) : x == right ? (rtl ? 1 : 2) : 0;
+            if (hit[0] != expected) throw new AssertionError("Split hit target at " + x);
+        }
+        label.setOnTouchListener(null);
+        control.setOnTouchListener(null);
+    }
+
+    private Bitmap renderChoice(WearButton choice) {
+        choice.measure(View.MeasureSpec.makeMeasureSpec(420, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(137, View.MeasureSpec.EXACTLY));
+        choice.layout(0, 0, 420, 137);
+        Bitmap result = Bitmap.createBitmap(420, 137, Bitmap.Config.ARGB_8888);
+        choice.draw(new Canvas(result));
+        return result;
+    }
+
     private void checkButtons(Context c) {
         WearButton choice = new WearButton(c).setVariant(WearButton.Variant.CHECKBOX);
         choice.setReduceMotion(true);
         choice.setChecked(true);
+        WearButton reused = new WearButton(c);
+        reused.setChecked(true);
+        reused.setVariant(WearButton.Variant.CHECKBOX);
+        if (!renderChoice(choice).sameAs(renderChoice(reused)))
+            throw new AssertionError("Changing variant lost the checked mark");
         android.os.Parcelable savedChoice = choice.onSaveInstanceState();
         choice.setChecked(false);
         choice.onRestoreInstanceState(savedChoice);
@@ -919,9 +996,11 @@ public final class GoldenCapture extends Instrumentation {
         choice.setEnabled(false);
         if (choice.performClick() || !choice.isChecked()) throw new AssertionError("Disabled checkbox");
         WearSplitButton row = new WearSplitButton(c).setLabel("Alert");
+        if (row.getChildAt(0).isFocusable()) throw new AssertionError("Inactive label takes focus");
         row.setReduceMotion(true);
         int[] events = new int[2];
         row.setOnLabelClickListener(v -> events[0]++);
+        if (!row.getChildAt(0).isFocusable()) throw new AssertionError("Label action missing focus");
         row.setOnCheckedChangeListener((v, on) -> events[1]++);
         row.getChildAt(0).performClick();
         if (row.isChecked() || events[0] != 1 || events[1] != 0) throw new AssertionError("Label click");
@@ -952,6 +1031,7 @@ public final class GoldenCapture extends Instrumentation {
                 button.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
                 int width = split ? (radio ? 540 : toggle ? 581 : 560) : (radio || toggle ? 523 : 502);
                 capture(name, button, width, 137, 0);
+                if (split && !disabled) checkSplitTargets((WearSplitButton) button, rtl);
             }
         }
     }

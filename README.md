@@ -10,7 +10,13 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
-## 0.23.2 列表、弹窗和选择器
+## 0.23.3 滚动条与选择控件
+
+- 列表和长消息弹窗的滚动条直接跟随当前画面的滚动位置，停止后仍会淡出。修复快速滑动或反向滑动时滑块滞后的问题。
+- 校准整行开关和分区开关的轨道位置、选择控件的文字起点及从右向左排列的标签。没有点击操作的分区文字不再单独占用键盘焦点。
+- 修复先设置选中状态、再切换为选择控件时标记与状态不一致的问题。
+
+### 0.23.2 列表、弹窗和选择器
 
 <img src="docs/screenshots/home-idle-023.png" width="200" alt="停止滚动后显示时钟"> <img src="docs/screenshots/picker-values-023.png" width="200" alt="选择器菜单中的已保存值"> <img src="docs/screenshots/alert-scroll-023.png" width="200" alt="长消息滚动到底部">
 

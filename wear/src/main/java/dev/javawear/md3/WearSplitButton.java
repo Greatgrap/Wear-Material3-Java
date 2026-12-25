@@ -88,6 +88,7 @@ public final class WearSplitButton extends LinearLayout implements Checkable {
     public void setOnLabelClickListener(View.OnClickListener callback) {
         label.setOnClickListener(callback == null ? null : v -> callback.onClick(this));
         label.setClickable(callback != null);
+        label.setFocusable(callback != null);
     }
 
     public void setOnCheckedChangeListener(OnCheckedChangeListener callback) { listener = callback; }

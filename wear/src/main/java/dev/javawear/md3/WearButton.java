@@ -110,6 +110,7 @@ public class WearButton extends LinearLayout implements Checkable {
     }
 
     public WearButton setVariant(Variant style) {
+        if (variant != style) mark.snapToChecked();
         variant = style;
         if ((selectable() || splitLabel) && motionPreference == null) {
             motionPreference = new WearMotion(this, value -> {
@@ -159,6 +160,12 @@ public class WearButton extends LinearLayout implements Checkable {
                 ? R.dimen.wear_title_medium : compact ? R.dimen.wear_label_small : R.dimen.wear_label_medium));
         detail.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(card
                 ? R.dimen.wear_title_medium : R.dimen.wear_label_small));
+        if (flex && (selectable() || splitLabel)) {
+            // Preserve the fractional advance of a 15sp label on a whole-pixel raster.
+            float size = title.getTextSize();
+            title.setTextScaleX(size / Math.max(1, Math.round(size)));
+        }
+        updateLabelOffsets();
         mark.setVisibility(selectable() ? VISIBLE : GONE);
         align();
         colors(false);
@@ -189,6 +196,18 @@ public class WearButton extends LinearLayout implements Checkable {
     @Override public void onRtlPropertiesChanged(int direction) {
         if (android.os.Build.VERSION.SDK_INT >= 17) super.onRtlPropertiesChanged(direction);
         updateSplitCorners();
+        updateLabelOffsets();
+    }
+
+    private void updateLabelOffsets() {
+        if (title == null || android.os.Build.VERSION.SDK_INT < 26) return;
+        // TextView includes half the tracking before the first glyph. At
+        // the opposite edge the split label already accounts for end rounding.
+        boolean selection = selectable() || splitLabel;
+        boolean rtl = Compat.rtl(this);
+        float shift = !selection ? 0 : !rtl ? -.5f : splitLabel ? 0 : .25f;
+        title.setTranslationX(shift * title.getTextSize() * title.getLetterSpacing());
+        detail.setTranslationX(selection && !rtl ? -detail.getTextSize() * detail.getLetterSpacing() / 2 : 0);
     }
 
     private void updateSplitCorners() {
@@ -294,8 +313,7 @@ public class WearButton extends LinearLayout implements Checkable {
         android.os.Bundle saved = (android.os.Bundle) state;
         super.onRestoreInstanceState(saved.getParcelable("parent"));
         checked = saved.getBoolean("checked");
-        if (mark.motion != null) mark.motion.cancel();
-        mark.progress = checked ? 1 : 0;
+        mark.snapToChecked();
         colors(false);
     }
 
@@ -339,15 +357,27 @@ public class WearButton extends LinearLayout implements Checkable {
             motion.start();
         }
 
-        @Override protected void onDetachedFromWindow() {
+        void snapToChecked() {
             if (motion != null) motion.cancel();
             progress = checked ? 1 : 0;
+            invalidate();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            snapToChecked();
             super.onDetachedFromWindow();
         }
 
         @Override protected void onDraw(Canvas canvas) {
             boolean rtl = Compat.rtl(this);
             float width = variant == Variant.CHECKBOX || (splitControl && variant == Variant.RADIO) ? 24 : 32;
+            // A standalone switch starts at the top of the 24dp slot. The
+            // split control centers the 22dp track in its own touch target.
+            if (variant == Variant.SWITCH) {
+                int track = Ui.dp(getContext(), 22);
+                float top = splitControl ? Math.round((WearButton.this.getHeight() - track) / 2f) - getTop() : 0;
+                canvas.translate(0, top + (track - getHeight()) / 2f);
+            }
             canvas.scale(getWidth() / width, getHeight() / 24f);
             int primary = color(R.color.wear_primary);
             int muted = alphaColor(R.color.wear_on_surface, 31);

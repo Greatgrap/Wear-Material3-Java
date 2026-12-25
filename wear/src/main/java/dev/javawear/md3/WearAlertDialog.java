@@ -47,13 +47,11 @@ public final class WearAlertDialog extends WearDialog {
         private final RotaryInput rotary = new RotaryInput(this);
         private float remainder;
         private final ScrollIndicator indicator = new ScrollIndicator(this);
-        private boolean reduced;
 
         Content(Context c, CharSequence heading, CharSequence message, CharSequence edgeLabel) {
             super(c);
             setOrientation(VERTICAL);
             setBackgroundColor(WearTheme.color(c, R.color.wear_background));
-            new WearMotion(this, value -> reduced = value);
             scroll = new ScrollView(c) {
                 @Override protected void onScrollChanged(int x, int y, int oldX, int oldY) {
                     super.onScrollChanged(x, y, oldX, oldY);
@@ -146,7 +144,7 @@ public final class WearAlertDialog extends WearDialog {
             int content = scroll.getChildAt(0).getHeight();
             int range = content - scroll.getHeight();
             if (range > 0 && indicator.visible()) indicator.draw(c, scroll.getScrollY() / (float) range,
-                    scroll.getHeight() / (float) content, !reduced);
+                    scroll.getHeight() / (float) content);
         }
 
         @Override protected void onDetachedFromWindow() {

@@ -10,7 +10,6 @@ import android.view.View;
 final class ScrollIndicator {
     private final View owner;
     private final Paint indicator = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final IndicatorMotion indicatorMotion;
     private final int length, inset;
     private final boolean round;
     private boolean scheduled;
@@ -21,7 +20,6 @@ final class ScrollIndicator {
         this.owner = owner;
         Context c = owner.getContext();
         round = Compat.round(owner.getResources());
-        indicatorMotion = new IndicatorMotion(owner);
         length = Ui.dp(c, 50);
         inset = Ui.dp(c, 2);
         indicator.setStrokeCap(Paint.Cap.ROUND);
@@ -51,19 +49,17 @@ final class ScrollIndicator {
     void reset() {
         scheduled = false;
         owner.removeCallbacks(fade);
-        indicatorMotion.reset();
         lastScroll = -2000;
     }
 
-    void draw(Canvas c, float position, float fraction, boolean animate) {
+    void draw(Canvas c, float position, float fraction) {
         long elapsed = android.os.SystemClock.uptimeMillis() - lastScroll;
         float alpha = Ui.clamp((1550 - elapsed) / 300f);
-        if (alpha <= 0) { indicatorMotion.reset(); return; }
+        if (alpha <= 0) return;
+        // Drag, fling and rotary input already advance the viewport each frame.
+        // Restarting a second tween on each draw leaves the thumb behind.
         float size = Math.max(.3f, Math.min(.7f, fraction));
         float start = Ui.clamp(position) * (1 - size);
-        indicatorMotion.move(start, size, animate);
-        start = indicatorMotion.start;
-        size = indicatorMotion.size;
         int save = c.save();
         if (Compat.rtl(owner)) c.scale(-1, 1, owner.getWidth()/2f, 0);
         indicator.setColor(WearTheme.color(owner.getContext(), R.color.wear_neutral_20));
