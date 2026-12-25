@@ -50,7 +50,9 @@ and Haptics. SwipeToReveal uses the Material 3 action colors, double-action anch
 and undo slot. WearDialog uses the Dialog.kt effects spring parameters.
 
 WearSlider adapts the timing of material-core RepeatableClickable and colors
-from SliderTokens. RoundButtonStyle, WearTextButton and IconButton adapt the shapes,
+from SliderTokens. WearButtonGroup adapts ButtonGroup.kt width allocation, adjacent expansion
+and press/release behavior using MotionScheme.kt spring parameters.
+RoundButtonStyle, WearTextButton and IconButton adapt the shapes,
 colors and sizes of TextButton.kt and IconButton.kt.
 Test-only star, thumb_up, account_circle and home vectors are adapted from
 Google Material Icons (Apache License 2.0).

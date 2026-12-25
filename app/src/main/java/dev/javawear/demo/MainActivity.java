@@ -326,6 +326,19 @@ public class MainActivity extends Activity {
             icons.addView(icon, lp);
         }
         screen.add(icons);
+        WearButtonGroup actions = new WearButtonGroup(this);
+        actions.setPadding(0, 0, 0, 0);
+        String[] labels = {"−", "暂停", "+"};
+        for (int i = 0; i < labels.length; i++) {
+            WearTextButton action = new WearTextButton(this);
+            action.setText(labels[i]);
+            action.setVariant(i == 1 ? WearTextButton.Variant.FILLED : WearTextButton.Variant.TONAL);
+            action.setShapeAnimationEnabled(false);
+            action.setInsetFocusRing(true);
+            action.setOnClickListener(v -> feedback(true, "已选择 " + action.getText()));
+            actions.addButton(action, i == 1 ? 2 : 1, 48);
+        }
+        screen.header("按压展开").add(actions);
         android.widget.LinearLayout letters = new android.widget.LinearLayout(this);
         letters.setGravity(Gravity.CENTER);
         WearTextButton.Variant[] variants = {WearTextButton.Variant.FILLED,

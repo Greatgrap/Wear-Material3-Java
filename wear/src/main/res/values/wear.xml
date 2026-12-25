@@ -79,6 +79,15 @@
         <attr name="wearControlDescription" format="string"/>
         <attr name="android:checked"/>
     </declare-styleable>
+    <declare-styleable name="WearButtonGroup">
+        <attr name="android:padding"/>
+        <attr name="wearGroupSpacing" format="dimension"/>
+        <attr name="wearGroupExpansion" format="dimension"/>
+    </declare-styleable>
+    <declare-styleable name="WearButtonGroup_Layout">
+        <attr name="android:layout_weight"/>
+        <attr name="wearGroupMinWidth" format="dimension"/>
+    </declare-styleable>
     <declare-styleable name="WearButton">
         <attr name="wearLabel" format="string"/>
         <attr name="wearSecondaryLabel" format="string"/>

@@ -4,11 +4,37 @@
 [![Release](https://img.shields.io/github/v/release/Greatgrap/Wear-Material3-Java)](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [194 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
+[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [198 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
 
 面向 Android 6.0（API 23）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
+
+## 0.19.0 按钮组
+
+<img src="docs/screenshots/button-group-rest.png" width="210" alt="静止按钮组"> <img src="docs/screenshots/button-group-pressed.png" width="210" alt="按住中间按钮">
+
+[布局与交互测试](docs/comparison.md#按钮组)
+
+打开「按钮与卡片 → 按压展开」。按住中间按钮时，两侧对称收窄，中心位置保持不变。按住最左或最右按钮时，只有相邻按钮让出空间。快速点按也会显示展开和回弹。
+
+```java
+WearButtonGroup group = new WearButtonGroup(context);
+// WearScreen 列表已经提供屏幕两侧的留白
+group.setPadding(0, 0, 0, 0);
+for (String label : new String[]{"−", "暂停", "+"}) {
+    WearTextButton action = new WearTextButton(context);
+    action.setText(label);
+    action.setVariant(WearTextButton.Variant.TONAL);
+    action.setShapeAnimationEnabled(false);
+    group.addButton(action, "暂停".equals(label) ? 2 : 1, 48);
+}
+```
+
+- `addButton(view, weight, minWidthDp)` 按权重分配宽度，初始最小宽度默认 48dp。宽度不足时按权重缩小。权重为 0 的按钮在空间充足时保留最小宽度。
+- 全屏使用时，默认左右各留屏宽的 5.2%。`setSpacingDp` 设定间距，默认 4dp。`setExpansionWidthDp` 设定按压展开量，默认 24dp。
+- XML 中组容器使用 `app:wearGroupSpacing`、`app:wearGroupExpansion`。子项使用 `android:layout_weight` 和 `app:wearGroupMinWidth`。每个子项保留自己的点击处理和无障碍语义。
+- 系统减少动态效果或 `group.setReduceMotion(true)` 会关闭宽度动画。子按钮自己的圆角动画可单独设置。
 
 ## 0.18.0 圆形按钮
 

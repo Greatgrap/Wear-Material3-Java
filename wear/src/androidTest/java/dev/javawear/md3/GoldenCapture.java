@@ -77,6 +77,7 @@ public final class GoldenCapture extends Instrumentation {
             checkPickers(time.getContext());
             checkDateBounds(time.getContext());
             checkTimeLayouts(time.getContext());
+            GroupChecks.captureAll(this, time.getContext());
             ProgressChecks.captureAll(this, time.getContext());
             checkIndicators(context);
             checkPager(context);
@@ -683,6 +684,7 @@ public final class GoldenCapture extends Instrumentation {
         SliderChecks.exercise(this, host);
         ProgressChecks.exercise(this, host);
         ButtonChecks.exercise(this, host);
+        GroupChecks.exercise(this, host);
         runOnMainSync(host::finish);
     }
 

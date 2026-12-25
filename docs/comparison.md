@@ -48,7 +48,24 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.18.0 共对照 194 个场景，包含上表的 24 项、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.19.0 共对照 198 个场景，包含上表的 24 项、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+
+## 按钮组
+
+同一台圆屏模拟器，左图为静止，右图为按住中间按钮。按钮从 200px 增至 236px，左右各缩小 18px。放开后宽度复原。
+
+<img src="screenshots/button-group-rest.png" width="210" alt="静止按钮组"> <img src="screenshots/button-group-pressed.png" width="210" alt="按压中间按钮">
+
+对照图使用 504 × 49px 的布局，左右各留 26px，按钮之间间隔 11px。每项按权重独立取整，所以两个等宽项合计会比可分配宽度多 1px。以下四组对照只检查静止布局。标签采用系统默认字体，字形边缘仍有差异。
+
+| 场景 | 按钮宽度（px） | RGB 平均绝对误差 |
+|---|---|---:|
+| [两个等宽](comparisons/button_group_2_items.png) | 221、221 | 0.965 |
+| [两个，权重 1∶2](comparisons/button_group_2_items_different_sizes.png) | 147、294 | 0.965 |
+| [三个等宽](comparisons/button_group_3_items.png) | 143、143、143 | 0.758 |
+| [三个，权重 1∶2∶3](comparisons/button_group_3_items_different_sizes.png) | 72、143、215 | 1.393 |
+
+API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心、边缘按钮的相邻挤压、取消、快点回弹、减少动态效果、移出窗口后恢复。测量测试覆盖右到左布局、最小宽度、隐藏子项和极窄容器。
 
 ## 按钮补充对照
 

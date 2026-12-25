@@ -153,6 +153,11 @@ class CompareGoldens {
                 "text_button_disabled",
                 "text_button_enabled",
                 "text_button_inset_focus_ring"));
+        names.addAll(java.util.List.of(
+                "button_group_2_items",
+                "button_group_2_items_different_sizes",
+                "button_group_3_items",
+                "button_group_3_items_different_sizes"));
         for (String state : new String[]{"", "disabled_"})
             for (String split : new String[]{"", "split_"})
                 for (String control : new String[]{"toggle_button_checked_switch", "toggle_button_unchecked_switch",
