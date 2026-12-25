@@ -553,7 +553,31 @@ public class MainActivity extends Activity {
         boolean[] done = state.getBooleanArray("tasks");
         boolean[] completed = done == null ? new boolean[]{true, false, true, false, true, false} : done;
         tasks.setSegmentStates(completed);
-        return screen.add(circle).add(slider).add(line).subHeader("分段滑块", R.drawable.ic_tune).add(stepped)
+        android.widget.LinearLayout preview = new android.widget.LinearLayout(this);
+        preview.setOrientation(android.widget.LinearLayout.VERTICAL);
+        preview.setGravity(Gravity.CENTER_HORIZONTAL);
+        WearPlaceholder distance = new WearPlaceholder(this);
+        WearPlaceholder duration = new WearPlaceholder(this);
+        distance.addView(label("户外散步 · 3.2 公里", 15));
+        duration.addView(label("用时 42 分钟", 13));
+        preview.addView(distance, -2, -2);
+        android.widget.LinearLayout.LayoutParams second = new android.widget.LinearLayout.LayoutParams(-2, -2);
+        second.topMargin = dp(5);
+        second.bottomMargin = dp(6);
+        preview.addView(duration, second);
+        boolean pending = state.getBoolean("placeholder", true);
+        distance.setLoading(pending);
+        duration.setLoading(pending);
+        WearButton toggle = button(pending ? "显示内容" : "重新加载", TONAL, v -> {
+            boolean next = !distance.isLoading();
+            state.putBoolean("placeholder", next);
+            distance.setLoading(next);
+            duration.setLoading(next);
+            ((WearButton) v).setLabel(next ? "显示内容" : "重新加载");
+        });
+        return screen.add(circle).add(slider).add(line)
+                .subHeader("加载占位").add(preview).add(toggle)
+                .subHeader("分段滑块", R.drawable.ic_tune).add(stepped)
                 .add(speedLabel).add(speed).subHeader("分段进度").add(segmented)
                 .subHeader("跨圈进度").add(turns)
                 .add(button("75% ↔ 220%", TONAL, v -> {

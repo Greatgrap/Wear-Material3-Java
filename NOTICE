@@ -56,6 +56,7 @@ and press/release behavior using MotionScheme.kt spring parameters.
 WearListHeader adapts ListHeader.kt, ListHeaderTokens.kt and ListSubHeaderTokens.kt.
 WearCard adapts the layout and styling of Card.kt and CardTokens.kt.
 WearExpandingLabel adapts FadingExpandingLabel.kt and MotionScheme.kt.
+WearPlaceholder adapts Placeholder.kt and MotionTokens.kt.
 WearToggleButton adapts TextToggleButton.kt and IconToggleButton.kt,
 including their color, shape and sizing tokens.
 RoundButtonStyle, WearTextButton and IconButton adapt the shapes,

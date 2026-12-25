@@ -10,6 +10,28 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.25.0 加载占位与扫光
+
+在「滑块与进度 → 加载占位」中点按「显示内容」和「重新加载」，可以反复切换状态。演示数据保存在本地，无需联网。
+
+<img src="docs/screenshots/placeholder-loading.png" width="210" alt="扫光经过两行占位"> <img src="docs/screenshots/placeholder-ready.png" width="210" alt="显示散步距离和用时">
+
+`WearPlaceholder` 默认处于加载状态。每个图标或文本区域用一个容器包裹，同一窗口中的占位共享扫光时序。子视图在加载期间参与测量，建议提供接近最终尺寸的示例文字或明确的宽高。
+
+```java
+WearPlaceholder slot = new WearPlaceholder(context);
+TextView distance = new TextView(context);
+distance.setText("0.0 公里");
+slot.addView(distance, -2, -2);
+// 将 slot 加入布局，数据到达后在主线程更新
+distance.setText("3.2 公里");
+slot.setLoading(false);
+```
+
+用 `setLoading(true)` 重新加载，`setCornerRadiusDp(0)` 改为直角，`setShimmerEnabled(false)` 仅关闭扫光。开启系统减少动态效果或调用 `setReduceMotion(true)` 后，直接切换静态占位和内容。等待时不会触发子控件的点击操作。
+
+[功能覆盖清单](docs/coverage.md) · [验证范围](docs/comparison.md#加载占位)
+
 ## 0.24.1 逐行展开标签
 
 [功能覆盖清单](docs/coverage.md) 按 48 组上游功能列出对应组件和剩余缺口。

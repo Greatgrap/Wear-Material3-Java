@@ -736,7 +736,70 @@ public final class GoldenCapture extends Instrumentation {
         ButtonChecks.exercise(this, host);
         GroupChecks.exercise(this, host);
         checkExpandingLabel(host);
+        checkPlaceholder(host);
         runOnMainSync(host::finish);
+    }
+
+    private void checkPlaceholder(PickerTestActivity host) {
+        WearPlaceholder[] ref = new WearPlaceholder[1];
+        int[] presses = new int[1];
+        runOnMainSync(() -> {
+            WearPlaceholder slot = ref[0] = new WearPlaceholder(host);
+            View child = new View(host);
+            child.setBackgroundColor(Color.RED);
+            child.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+            child.setOnTouchListener((v, e) -> { presses[0]++; return true; });
+            slot.addView(child, 160, 48);
+            host.setContentView(slot, new android.view.ViewGroup.LayoutParams(-2, -2));
+        });
+        waitForIdleSync();
+        runOnMainSync(() -> {
+            WearPlaceholder slot = ref[0];
+            slot.setReduceMotion(true);
+            Bitmap frame = Bitmap.createBitmap(160, 48, Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(frame);
+            slot.draw(canvas);
+            int mask = frame.getPixel(80, 24);
+            if (mask == Color.RED || Color.alpha(mask) != 255 || Color.alpha(frame.getPixel(0, 0)) != 0)
+                throw new AssertionError("Placeholder shape or visibility");
+            tapSlot(slot);
+            if (presses[0] != 0 || slot.getDescendantFocusability() != android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS)
+                throw new AssertionError("Hidden child received input");
+            java.util.ArrayList<View> nodes = new java.util.ArrayList<>();
+            slot.addChildrenForAccessibility(nodes);
+            if (!nodes.isEmpty() || slot.performClick()) throw new AssertionError("Hidden child exposed");
+            slot.setLoading(false);
+            slot.addChildrenForAccessibility(nodes);
+            if (!nodes.contains(slot.getChildAt(0))) throw new AssertionError("Missing ready child");
+            slot.draw(canvas);
+            tapSlot(slot);
+            if (presses[0] != 2 || frame.getPixel(80, 24) != Color.RED)
+                throw new AssertionError("Placeholder did not release content");
+            slot.setLoading(true);
+            slot.draw(canvas);
+            if (frame.getPixel(80, 24) != mask) throw new AssertionError("Reduced-motion reset");
+            slot.setReduceMotion(false);
+            slot.setLoading(false);
+            slot.setLoading(true);
+            slot.setLoading(false);
+        });
+        android.os.SystemClock.sleep(500);
+        runOnMainSync(() -> {
+            WearPlaceholder slot = ref[0];
+            Bitmap frame = Bitmap.createBitmap(160, 48, Bitmap.Config.ARGB_8888);
+            slot.draw(new Canvas(frame));
+            if (slot.isLoading() || slot.getWidth() != 160 || slot.getHeight() != 48
+                    || frame.getPixel(0, 0) != Color.RED) throw new AssertionError("Stale loading state");
+        });
+    }
+
+    private void tapSlot(View slot) {
+        long now = android.os.SystemClock.uptimeMillis();
+        for (int action : new int[]{MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(now, now, action, 80, 24, 0);
+            try { slot.dispatchTouchEvent(event); }
+            finally { event.recycle(); }
+        }
     }
 
     private void checkExpandingLabel(PickerTestActivity host) {
