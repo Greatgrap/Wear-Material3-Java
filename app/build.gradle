@@ -8,8 +8,8 @@ android {
         minSdk = 14
         targetSdk = 36
         testInstrumentationRunner = 'dev.javawear.demo.LegacySmoke'
-        versionCode = 23
-        versionName = '0.21.1'
+        versionCode = 24
+        versionName = '0.22.0'
     }
 }
 dependencies { implementation project(':wear') }

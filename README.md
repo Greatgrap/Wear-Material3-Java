@@ -4,11 +4,28 @@
 [![Release](https://img.shields.io/github/v/release/Greatgrap/Wear-Material3-Java)](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [228 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
+[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [235 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
 
 面向 Android 4.0（API 14）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
+
+## 0.22.0 列表标题和分组标题
+
+<img src="docs/screenshots/list-headers-round.png" width="210" alt="圆屏列表中的分组标题"> <img src="docs/screenshots/list-headers-android-4.4.png" width="210" alt="Android 4.4 方屏分组标题">
+
+打开「按钮与卡片」，向下滚动到「按压展开」。页面标题居中，分组标题靠起始边排列，可带 24dp 图标。两种标题都最多显示三行，超长时在末尾显示省略号。API 17 起图标可随布局方向换边，API 28 起标记为无障碍标题。
+
+```java
+WearScreen screen = new WearScreen(context)
+        .header("设置")
+        .subHeader("提醒方式", R.drawable.ic_clock)
+        .add(reminderButton)
+        .subHeader("重复")
+        .add(repeatButton);
+```
+
+自定义适配器可直接使用 `new WearListHeader(context).setSubHeader(true)`，通过 `setText()` 更新文字，`setIcon(0)` 清除图标及间隔。原有 `createHeader()` 仍返回 `TextView`。查看 [7 组标题对照](docs/comparison.md#列表标题)。
 
 ## 0.21.1 滚轮多指误触修复
 
@@ -360,7 +377,7 @@ public class SettingsActivity extends Activity {
 - `WearPager` 使用 `addPage(View)` 添加常驻页面，`setCurrentPage(index, true)` 动画切换。横向分页在底部显示页码，`setVertical(true)` 改用纵向分页和侧边页码。拖动时围绕相邻边缩放，叠加暗色遮罩，选中圆点在两页间伸缩。`setReduceMotion(true)` 关闭缩放。屏幕最左侧 12% 区域保留给 `WearNavigator`。
 - `SwipeToReveal` 默认左滑展开、点按执行，右滑收起。单操作与双操作锚点分别按 64dp、130dp 占屏宽的比例换算。通过 `setSecondaryAction` 添加次操作，通过 `setUndoAction` 和 `setSecondaryUndoAction` 分别注册撤销回调。启用 `setFullSwipeEnabled(true)` 后，越过屏宽 75% 减去单侧留白的阈值再松开，会触发主操作。示例使用“常用”和“收藏”，只改变本地偏好。
 
-- `WearScreen` 组合 `TimeText`、`WearList` 和滚动指示器。短菜单用 `header()`、`add()`；长列表用 `setAdapter()` 和 `convertView`，不要预创建所有行。后者会替换固定菜单。列表额外含顶部和底部留白，使用 ListView 原始位置时注意 header 偏移。
+- `WearScreen` 组合 `TimeText`、`WearList` 和滚动指示器。短菜单用 `header()`、`subHeader()`、`add()`；长列表用 `setAdapter()` 和 `convertView`，不要预创建所有行。后者会替换固定菜单。列表额外含顶部和底部留白，使用 ListView 原始位置时注意 header 偏移。
 - `WearList` 在圆屏按屏宽（192–240dp 插值）、行高和可见位置调整缩放与透明度。`WearScreen` 预留上下屏外区域，缩小的行把空出的高度让给相邻行。`setTransformEnabled(false)` 可关闭。API 26 起处理旋转表冠的 `AXIS_SCROLL` 事件。
 - `WearNavigator.push/pop` 管理页面栈。使用它时在 Activity 主题设置 `android:windowSwipeToDismiss=false`，避免 Wear OS 抢先关闭整个 Activity。系统返回、根页退出处理见 [MainActivity](app/src/main/java/dev/javawear/demo/MainActivity.java)。
 - `WearNavigator` 右滑时固定前景页右缘，按进度从 100% 缩小到 70%，圆屏裁成圆形，方屏保留矩形。慢拖过半或达到 800dp/s 的右滑速度才返回。确认后再滑出，否则恢复原页。已展开的操作行可先右滑收起。

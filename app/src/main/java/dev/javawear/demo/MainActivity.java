@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
         });
         icon.setChecked(state.getBoolean("icon", true));
         page.add(icon);
-        page.header("按钮尺寸");
+        page.subHeader("按钮尺寸");
         String[] labels = {"特小 · 46dp", "小 · 56dp", "中 · 70dp", "大 · 96dp"};
         EdgeButton.Size[] sizes = EdgeButton.Size.values();
         WearButton[] options = new WearButton[sizes.length];
@@ -338,7 +338,7 @@ public class MainActivity extends Activity {
             action.setOnClickListener(v -> feedback(true, "已选择 " + action.getText()));
             actions.addButton(action, i == 1 ? 2 : 1, 48);
         }
-        screen.header("按压展开").add(actions);
+        screen.subHeader("按压展开", R.drawable.ic_touch).add(actions);
         android.widget.LinearLayout letters = new android.widget.LinearLayout(this);
         letters.setGravity(Gravity.CENTER);
         WearTextButton.Variant[] variants = {WearTextButton.Variant.FILLED,
@@ -354,7 +354,7 @@ public class MainActivity extends Activity {
             lp.leftMargin = lp.rightMargin = dp(2);
             letters.addView(letter, lp);
         }
-        screen.header("圆形文字按钮").add(letters);
+        screen.subHeader("圆形文字按钮").add(letters);
         android.widget.LinearLayout toggles = new android.widget.LinearLayout(this);
         toggles.setGravity(Gravity.CENTER);
         String[] toggleLabels = {"音效", "闹钟", "振动"};
@@ -375,7 +375,7 @@ public class MainActivity extends Activity {
             lp.leftMargin = lp.rightMargin = dp(2);
             toggles.addView(toggle, lp);
         }
-        screen.header("圆形切换按钮").add(toggles);
+        screen.subHeader("圆形切换按钮").add(toggles);
         WearCard reminder = new WearCard(this).setAppName("日程").setTime("刚刚")
                 .setAppIcon(dev.javawear.md3.R.drawable.wear_add)
                 .setTitle("户外散步").setBody("下午 4 点，湖边公园");
@@ -383,7 +383,7 @@ public class MainActivity extends Activity {
         WearCard activity = new WearCard(this).setTitle("每日活动").setTime("今天")
                 .setBody("已完成 6,000 步").setSubtitle("目标 8,000 步").setOutlined(true);
         activity.setOnClickListener(v -> feedback(true, "已完成 75%"));
-        screen.header("卡片").add(reminder).add(activity);
+        screen.subHeader("卡片").add(reminder).add(activity);
         WearButton disabled = button("不可用", FILLED, null);
         disabled.setEnabled(false);
         return screen.add(disabled);
@@ -395,7 +395,7 @@ public class MainActivity extends Activity {
                 .setSecondaryLabel("点文字查看，点右侧选择"));
         screen.add(preference("消息通知", SWITCH, true));
         screen.add(preference("振动提醒", CHECKBOX, false));
-        screen.header("提醒方式");
+        screen.subHeader("提醒方式", R.drawable.ic_dialog);
         WearButton a = button("仅振动", RADIO, null);
         WearButton b = button("铃声与振动", RADIO, null);
         boolean sound = getPreferences(0).getBoolean("sound", false);
@@ -440,7 +440,7 @@ public class MainActivity extends Activity {
         all.setOnCheckedChangeListener(choose);
         WearSplitButton disabled = split("同步", "设备未连接", SWITCH, false);
         disabled.setEnabled(false);
-        return screen.add(alerts).add(quiet).header("重复").add(weekdays).add(all).add(disabled);
+        return screen.add(alerts).add(quiet).subHeader("重复", R.drawable.ic_clock).add(weekdays).add(all).add(disabled);
     }
 
     private WearButton preference(String label, WearButton.Variant kind, boolean initial) {
@@ -529,15 +529,15 @@ public class MainActivity extends Activity {
         boolean[] done = state.getBooleanArray("tasks");
         boolean[] completed = done == null ? new boolean[]{true, false, true, false, true, false} : done;
         tasks.setSegmentStates(completed);
-        return screen.add(circle).add(slider).add(line).header("分段滑块").add(stepped)
-                .add(speedLabel).add(speed).header("分段进度").add(segmented)
-                .header("跨圈进度").add(turns)
+        return screen.add(circle).add(slider).add(line).subHeader("分段滑块", R.drawable.ic_tune).add(stepped)
+                .add(speedLabel).add(speed).subHeader("分段进度").add(segmented)
+                .subHeader("跨圈进度").add(turns)
                 .add(button("75% ↔ 220%", TONAL, v -> {
                     float next = turns.getProgressFraction() > 1 ? .75f : 2.2f;
                     state.putFloat("turns", next);
                     turns.setProgressFraction(next);
                 }))
-                .header("独立分段").add(tasks)
+                .subHeader("独立分段").add(tasks)
                 .add(button("切换第二段", TONAL, v -> {
                     completed[1] = !completed[1];
                     state.putBooleanArray("tasks", completed);

@@ -190,6 +190,14 @@ class CompareGoldens {
                 "icon_toggle_button_animated_shapes_inset_focus_ring",
                 "text_toggle_button_inset_focus_ring",
                 "text_toggle_button_animated_shapes_inset_focus_ring"));
+        names.addAll(java.util.List.of(
+                "listheader",
+                "listheader_multiline",
+                "listsubheader_text_and_icon",
+                "listsubheader_text_and_icon_rtl",
+                "listsubheader_textonly",
+                "listsubheader_textonly_multiline",
+                "listsubheader_textonly_rtl"));
         for (String state : new String[]{"", "disabled_"})
             for (String split : new String[]{"", "split_"})
                 for (String control : new String[]{"toggle_button_checked_switch", "toggle_button_unchecked_switch",

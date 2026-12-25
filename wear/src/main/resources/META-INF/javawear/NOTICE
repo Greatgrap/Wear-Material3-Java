@@ -52,6 +52,7 @@ and undo slot. WearDialog uses the Dialog.kt effects spring parameters.
 WearSlider adapts the timing of material-core RepeatableClickable and colors
 from SliderTokens. WearButtonGroup adapts ButtonGroup.kt width allocation, adjacent expansion
 and press/release behavior using MotionScheme.kt spring parameters.
+WearListHeader adapts ListHeader.kt, ListHeaderTokens.kt and ListSubHeaderTokens.kt.
 WearCard adapts the layout and styling of Card.kt and CardTokens.kt.
 WearToggleButton adapts TextToggleButton.kt and IconToggleButton.kt,
 including their color, shape and sizing tokens.

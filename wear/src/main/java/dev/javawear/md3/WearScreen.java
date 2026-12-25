@@ -121,14 +121,16 @@ public class WearScreen extends FrameLayout {
     }
 
     public TextView createHeader(CharSequence title) {
-        TextView text = Ui.text(getContext(), 16, R.color.wear_on_background);
-        WearTheme.Font.TITLE.apply(text);
+        WearListHeader text = new WearListHeader(getContext());
         text.setText(title);
-        text.setGravity(Gravity.CENTER);
-        text.setMinHeight(Ui.dp(getContext(), 48));
-        int side = Ui.dp(getContext(), 14);
-        text.setPadding(side, Ui.dp(getContext(), 16), side, Ui.dp(getContext(), 12));
-        if (android.os.Build.VERSION.SDK_INT >= 28) text.setAccessibilityHeading(true);
         return text;
+    }
+
+    public WearScreen subHeader(CharSequence title) { return subHeader(title, 0); }
+
+    public WearScreen subHeader(CharSequence title, int icon) {
+        WearListHeader text = new WearListHeader(getContext()).setSubHeader(true).setIcon(icon);
+        text.setText(title);
+        return add(text);
     }
 }

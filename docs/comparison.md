@@ -48,7 +48,21 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.21.1 共对照 228 个场景，包含上表的 24 项、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.22.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+
+## 列表标题
+
+官方参考图只包含标题内容。对照时移除外层内边距和最小高度，保留图标及其与文字之间的 6dp 间隔。多行参考图均需恰好换成两行，且文字完整。下表链接到上下对照图。
+
+| 标题 | 从左到右 | 从右到左 |
+| --- | ---: | ---: |
+| 主标题 | [0.027](comparisons/listheader.png) | — |
+| 多行主标题 | [4.717](comparisons/listheader_multiline.png) | — |
+| 分组标题 | [1.107](comparisons/listsubheader_textonly.png) | [3.993](comparisons/listsubheader_textonly_rtl.png) |
+| 多行分组标题 | [4.190](comparisons/listsubheader_textonly_multiline.png) | — |
+| 带图标的分组标题 | [5.261](comparisons/listsubheader_text_and_icon.png) | [2.279](comparisons/listsubheader_text_and_icon_rtl.png) |
+
+另用 160dp 宽的完整控件检查最小高度、内边距、图标移除及长文字第三行的省略号。多行文字和带图标的标题仍有字形与位置偏差。
 
 ## 圆形切换按钮
 

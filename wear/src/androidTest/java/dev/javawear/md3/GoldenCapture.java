@@ -45,6 +45,7 @@ public final class GoldenCapture extends Instrumentation {
             capture("button_outlined_enabled", new WearButton(context).setVariant(WearButton.Variant.OUTLINED)
                     .setLabel("Outlined Button"), 375, 137, 0);
             ButtonChecks.captureAll(this, context);
+            HeaderChecks.captureAll(this, context);
             CardChecks.captureAll(this, context);
             SliderChecks.captureAll(this, context);
             EdgeButton edge = new EdgeButton(context);

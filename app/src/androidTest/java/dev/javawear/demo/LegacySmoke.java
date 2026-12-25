@@ -38,6 +38,27 @@ public final class LegacySmoke extends Instrumentation {
         }
         MainActivity host = activity;
         runOnMainSync(() -> {
+            float density = host.getResources().getDisplayMetrics().density;
+            dev.javawear.md3.WearListHeader title = new dev.javawear.md3.WearListHeader(host);
+            int width = View.MeasureSpec.makeMeasureSpec(Math.round(160 * density), View.MeasureSpec.EXACTLY);
+            title.setText("Title");
+            title.measure(width, 0);
+            if (title.getMeasuredHeight() < Math.round(48 * density)
+                    || title.getPaddingLeft() != Math.round(14 * density)
+                    || title.getPaddingBottom() != Math.round(12 * density))
+                throw new AssertionError("List header spacing");
+            title.setSubHeader(true).setIcon(R.drawable.ic_clock);
+            title.setText("One two three four five six seven eight nine ten eleven twelve thirteen fourteen");
+            title.measure(width, 0);
+            title.layout(0, 0, title.getMeasuredWidth(), title.getMeasuredHeight());
+            if (title.getPaddingBottom() != Math.round(8 * density)
+                    || title.getCompoundDrawablePadding() != Math.round(6 * density)
+                    || title.getLineCount() != 3 || title.getLayout().getEllipsisCount(2) == 0)
+                throw new AssertionError("Subheader wrapping: " + title.getLineCount());
+            title.setIcon(0);
+            if (title.getCompoundPaddingLeft() != title.getPaddingLeft()
+                    || title.getCompoundPaddingRight() != title.getPaddingRight())
+                throw new AssertionError("Stale header icon");
             dev.javawear.md3.WearCard card = new dev.javawear.md3.WearCard(host)
                     .setAppName("Calendar").setTitle("Walk").setBody("4 PM").setOutlined(true);
             int inset = Math.round(12 * host.getResources().getDisplayMetrics().density);
