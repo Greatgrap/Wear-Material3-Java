@@ -54,6 +54,10 @@ public class MainActivity extends Activity {
             case "duration":
             case "boundedDuration": return showDuration(route);
             case "dialogs": return dialogs();
+            case "gestures": return gestures();
+            case "gestureHorizontal": return gesturePager(false);
+            case "gestureVertical": return gesturePager(true);
+            case "gestureScroll": return gestureScroll();
             case "horizontal": return pager(false);
             case "vertical": return pager(true);
             case "reveal": return reveal();
@@ -84,6 +88,8 @@ public class MainActivity extends Activity {
         menu.add(button("对话框", TONAL, v -> navigator.navigate("dialogs")).setIcon(R.drawable.ic_dialog)
                 .setSecondaryLabel("确认、成功与失败"));
         menu.subHeader("导航与手势");
+        menu.add(button("单手手势", TONAL, v -> navigator.navigate("gestures")).setIcon(R.drawable.ic_touch)
+                .setSecondaryLabel("双捏与转腕提示"));
         menu.add(button("横向分页", TONAL, v -> navigator.navigate("horizontal")).setIcon(R.drawable.ic_pages)
                 .setSecondaryLabel("左右滑动 · 弧形页码"));
         menu.add(button("纵向分页", TONAL, v -> navigator.navigate("vertical")).setIcon(R.drawable.ic_pages)
@@ -221,6 +227,55 @@ public class MainActivity extends Activity {
         timer.setInitialDuration(PickerValues.read(getPreferences(0), key));
         timer.setOnDurationPickedListener(seconds -> picked(key, seconds));
         return timer;
+    }
+
+    private void replay(WearGestureIndicator hint, WearGestureIndicator.Action action) {
+        hint.setRightWrist(getPreferences(0).getBoolean("佩戴在右手", false));
+        hint.show(action);
+    }
+
+    private View gestures() {
+        WearScreen screen = new WearScreen(this).header("单手手势");
+        WearButton primary = button("双捏确认", FILLED, null);
+        WearButton dismiss = button("转腕关闭", TONAL, null);
+        primary.setOnClickListener(v -> {
+            dismiss.getGestureIndicator().cancel();
+            replay(primary.getGestureIndicator(), WearGestureIndicator.Action.PRIMARY);
+        });
+        dismiss.setOnClickListener(v -> {
+            primary.getGestureIndicator().cancel();
+            replay(dismiss.getGestureIndicator(), WearGestureIndicator.Action.DISMISS);
+        });
+        screen.add(primary).add(dismiss).add(preference("佩戴在右手", SWITCH, false));
+        screen.subHeader("提示预览");
+        screen.add(button("横向翻页", TONAL, v -> navigator.navigate("gestureHorizontal")));
+        screen.add(button("纵向翻页", TONAL, v -> navigator.navigate("gestureVertical")));
+        return screen.add(button("滚动列表", TONAL, v -> navigator.navigate("gestureScroll")));
+    }
+
+    private View gesturePager(boolean vertical) {
+        WearPager pager = new WearPager(this);
+        pager.setVertical(vertical);
+        WearGestureIndicator hint = pager.getGestureIndicator();
+        for (int i = 1; i <= 3; i++) {
+            TextView page = label("第 " + i + " 页\n点按重播", 16);
+            page.setGravity(Gravity.CENTER);
+            page.setOnClickListener(v -> replay(hint, WearGestureIndicator.Action.PRIMARY));
+            pager.addPage(page);
+        }
+        replay(hint, WearGestureIndicator.Action.PRIMARY);
+        return pager;
+    }
+
+    private View gestureScroll() {
+        WearScreen screen = new WearScreen(this).header("滚动列表");
+        WearGestureIndicator hint = screen.getList().getGestureIndicator();
+        for (int i = 1; i <= 10; i++) {
+            screen.add(button("第 " + i + " 项", TONAL, v -> replay(hint, WearGestureIndicator.Action.PRIMARY))
+                    .setSecondaryLabel("点按重播"));
+        }
+        replay(hint, WearGestureIndicator.Action.PRIMARY);
+        return screen;
     }
 
     private View pager(boolean vertical) {

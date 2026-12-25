@@ -76,7 +76,8 @@ public final class LegacySmoke extends Instrumentation {
         String[] routes = {"home", "edgeDemo", "pickerMenu", "timePicker", "seconds", "period",
                 "date", "boundedDate", "duration", "boundedDuration", "dialogs", "horizontal",
                 "vertical", "reveal", "buttons", "split", "selection", "progress", "longList",
-                "picker", "stepper", "ambient", "confirmation", "animatedText"};
+                "picker", "stepper", "ambient", "confirmation", "animatedText",
+                "gestures", "gestureHorizontal", "gestureVertical", "gestureScroll"};
         for (String route : routes) {
             Bundle result = new Bundle();
             result.putString("page", route);

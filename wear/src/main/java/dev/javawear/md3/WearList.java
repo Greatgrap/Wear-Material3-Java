@@ -14,6 +14,16 @@ import android.widget.Space;
 
 /** Recycling vertical list with edge transformations and a transient position indicator. */
 public class WearList extends ListView {
+
+    private WearGestureIndicator gesture;
+
+    public WearGestureIndicator getGestureIndicator() {
+        if (gesture == null) {
+            gesture = new WearGestureIndicator(this);
+        }
+        return gesture;
+    }
+
     private final ScrollIndicator indicator = new ScrollIndicator(this);
     private final boolean round;
     private final ResponsiveTransform responsive;
@@ -118,6 +128,7 @@ public class WearList extends ListView {
 
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
         if (isEnabled() && RotaryInput.matches(e)) {
+            if (gesture != null) gesture.cancel();
             float delta = rotary.pixels(e);
             if (delta == 0) return true;
             if (systemReduced) {
@@ -173,7 +184,10 @@ public class WearList extends ListView {
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) stopRotary();
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            stopRotary();
+            if (gesture != null) gesture.cancel();
+        }
         return super.dispatchTouchEvent(event);
     }
 
@@ -253,12 +267,13 @@ public class WearList extends ListView {
 
     @Override public void draw(Canvas c) {
         super.draw(c);
-        if (!indicator.visible() || getChildCount() == 0 || (!canScrollVertically(1) && !canScrollVertically(-1))) return;
+        boolean hint = gesture != null && gesture.isShowing();
+        if ((!hint && !indicator.visible()) || getChildCount() == 0 || (!canScrollVertically(1) && !canScrollVertically(-1))) return;
         // Exclude overscan rows. Count partial rows using the same transformed bounds as drawing.
         float first = itemAt(extra), last = itemAt(getHeight() - extra);
         float remaining = Math.max(0, getCount() - last);
         indicator.draw(c, first / Math.max(.001f, first + remaining),
-                (last - first) / Math.max(1, getCount()));
+                (last - first) / Math.max(1, getCount()), hint ? gesture : null);
     }
 
     private float itemAt(float y) {

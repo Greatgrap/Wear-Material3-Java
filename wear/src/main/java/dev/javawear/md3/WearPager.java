@@ -15,6 +15,17 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 /** Horizontal or vertical pager for a small set of full-screen child Views. */
 public class WearPager extends HorizontalGestureLayout {
+
+    private WearGestureIndicator gesture;
+
+    public WearGestureIndicator getGestureIndicator() {
+        if (gesture == null) {
+            gesture = new WearGestureIndicator(this);
+            gesture.setReduceMotion(reduceMotion);
+        }
+        return gesture;
+    }
+
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final int dot, pitch, inset;
     private final boolean round;
@@ -32,9 +43,15 @@ public class WearPager extends HorizontalGestureLayout {
         rotary.reset();
     }
 
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (gesture != null && event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) gesture.cancel();
+        return super.dispatchTouchEvent(event);
+    }
+
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
         if (isEnabled() && (rotaryEnabled == null ? vertical : rotaryEnabled)
                 && RotaryInput.matches(event) && getChildCount() > 0) {
+            if (gesture != null) gesture.cancel();
             int steps = rotary.steps(event, extent(), true);
             if (steps != 0) {
                 int next = Math.max(0, Math.min(page + steps, getChildCount() - 1));
@@ -76,6 +93,7 @@ public class WearPager extends HorizontalGestureLayout {
 
     public void setReduceMotion(boolean enabled) {
         reduceMotion = enabled;
+        if (gesture != null) gesture.setReduceMotion(enabled);
         display(position);
     }
 
@@ -228,6 +246,7 @@ public class WearPager extends HorizontalGestureLayout {
             canvas.drawCircle(x, y, dot * .5f * size, paint);
         }
         canvas.restoreToCount(save);
+        if (gesture != null && gesture.isShowing()) gesture.drawPointer(canvas, !vertical, inset + dot);
     }
 
     private void bar(Canvas c, float radius, float left, float right, float width) {

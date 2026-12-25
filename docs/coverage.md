@@ -1,12 +1,12 @@
 # Wear Material 3 功能覆盖清单
 
-0.27.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，31 组有可直接使用的对应控件，14 组仅提供部分功能或内置于其他控件，3 组缺失。
+0.28.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，34 组有可直接使用的对应控件，14 组仅提供部分功能或内置于其他控件。
 
 ## 统计方法
 
 运行 `./gradlew wearReference` 获取锁定版本。按源码文件合并同名重载、样式变体、内容函数和状态函数。计入声明大写开头的公开顶层组件或工厂函数的 46 个 Kotlin 文件，另列以扩展函数提供的 CurvedText 和 Placeholder。包括实验性功能。Card 和 NonClickableCard 分开计数，横纵分页合并计数。未逐项统计修饰符、主题令牌、参数和底层 Foundation、Navigation API。
 
-这里只评价入口和主要行为。各组工作量不同，45/48 表示有对应实现的范围，不能换算成剩余工时或视觉一致率。原生 ListView 的惯性和测量、逐帧动画、实体表冠、TalkBack、低功耗和厂商差异需要独立验证。[视觉对照](comparison.md)使用另一份固定的参考图集，235 张图并未覆盖表中每一项。
+这里只评价入口和主要行为。各组工作量不同，48/48 表示有对应实现的范围，不能换算成剩余工时或视觉一致率。原生 ListView 的惯性和测量、逐帧动画、实体表冠、TalkBack、低功耗和厂商差异需要独立验证。[视觉对照](comparison.md)使用另一份固定的参考图集，235 张图并未覆盖表中每一项。
 
 | 上游文件名（省略 .kt） | 范围 | Java 对应或缺口 |
 | --- | --- | --- |
@@ -41,6 +41,9 @@
 | TextToggleButton | 对应 | WearToggleButton |
 | TimePicker | 对应 | WearTimePicker |
 | TimeText | 对应 | TimeText |
+| OneHandedGestureClickIndicator | 对应 | WearButton.getGestureIndicator()，双捏或转腕 |
+| OneHandedGesturePageIndicator | 对应 | WearPager.getGestureIndicator()，横纵分页 |
+| OneHandedGestureScrollIndicator | 对应 | WearList.getGestureIndicator()，滚动条提示 |
 | AlertDialog | 部分 | WearAlertDialog，内容布局未单独开放 |
 | AppScaffold | 部分 | WearNavigator、WearScreen 分担导航和时钟，缺共享脚手架 |
 | ConfirmationDialog | 部分 | WearConfirmationDialog，主要覆盖成功和失败 |
@@ -55,6 +58,5 @@
 | ScrollIndicator | 部分 | WearList 和 WearAlertDialog 内置，缺独立组件 |
 | SwipeToDismissBox | 部分 | WearNavigator 内置返回手势 |
 | Text | 部分 | TextView 和 WearTheme，缺统一文字样式作用域 |
-| OneHandedGestureClickIndicator | 缺失 | 单手点击提示 |
-| OneHandedGesturePageIndicator | 缺失 | 单手横向和纵向翻页提示 |
-| OneHandedGestureScrollIndicator | 缺失 | 单手滚动提示 |
+
+三项单手手势只统计可见提示。应用决定播放时机，库使用内置路径，不读取厂商动画，也不提供传感器识别、系统动作注册、优先级仲裁或教学频率管理。

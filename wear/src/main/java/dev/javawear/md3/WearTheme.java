@@ -29,6 +29,7 @@ public final class WearTheme {
         colors.put(R.color.wear_primary_container, c.getColor(android.R.color.system_primary_container_dark));
         colors.put(R.color.wear_on_primary_container, c.getColor(android.R.color.system_on_primary_container_dark));
         colors.put(R.color.wear_tertiary, c.getColor(android.R.color.system_tertiary_fixed));
+        colors.put(R.color.wear_on_tertiary, c.getColor(android.R.color.system_on_tertiary_fixed));
         colors.put(R.color.wear_surface_container, c.getColor(android.R.color.system_surface_container_dark));
         colors.put(R.color.wear_surface_container_high, c.getColor(android.R.color.system_surface_container_high_dark));
         colors.put(R.color.wear_on_surface, c.getColor(android.R.color.system_on_surface_dark));

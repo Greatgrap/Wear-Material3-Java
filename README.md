@@ -10,6 +10,21 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.28.0 单手手势提示
+
+<img src="docs/screenshots/gesture-click028.png" width="210" alt="双捏确认"> <img src="docs/screenshots/gesture-page028.png" width="210" alt="横向翻页提示"> <img src="docs/screenshots/gesture-scroll028.png" width="210" alt="滚动条提示">
+
+「导航与手势 → 单手手势」可预览双捏确认、转腕关闭、横纵翻页和滚动列表。切换「佩戴在右手」后重播，手形会左右镜像。触摸列表或分页器、转动表冠时，提示会让出位置。播放滚动提示只改变滑块的绘制位置，列表内容保持原位。
+
+```java
+WearGestureIndicator hint = button.getGestureIndicator();
+hint.setRightWrist(false);
+hint.show(WearGestureIndicator.Action.PRIMARY); // 双捏
+// 关闭操作可用 WearGestureIndicator.Action.DISMISS
+```
+
+`WearPager` 和 `WearList` 同样提供 `getGestureIndicator()`。可在页面挂载前调用 `show()`，重复调用从头播放，`cancel()` 立即结束。按钮支持 `setCompact(true)` 缩小手形。系统减少动态效果或显式设置 `hint.setReduceMotion(true)` 时显示静态提示。应用负责决定何时提示和执行动作，库没有接入系统手势识别或厂商动画资源。详见[功能覆盖清单](docs/coverage.md)。
+
 ## 0.27.0 手机接续提示与字体动画
 
 <img src="docs/screenshots/phone-027.png" width="210" alt="手机接续提示和环形计时"> <img src="docs/screenshots/animated-text-027.png" width="210" alt="在滑块上预览字号、字重与字宽变化">
@@ -513,7 +528,7 @@ public class SettingsActivity extends Activity {
 
 ## 验证范围与差异
 
-已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 24 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
+已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 28 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
 
 这是独立的 View 实现。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
 

@@ -53,24 +53,30 @@ final class ScrollIndicator {
     }
 
     void draw(Canvas c, float position, float fraction) {
+        draw(c, position, fraction, null);
+    }
+
+    void draw(Canvas c, float position, float fraction, WearGestureIndicator gesture) {
         long elapsed = android.os.SystemClock.uptimeMillis() - lastScroll;
-        float alpha = Ui.clamp((1550 - elapsed) / 300f);
+        float alpha = gesture != null ? 1 : Ui.clamp((1550 - elapsed) / 300f);
         if (alpha <= 0) return;
         // Drag, fling and rotary input already advance the viewport each frame.
         // Restarting a second tween on each draw leaves the thumb behind.
         float size = Math.max(.3f, Math.min(.7f, fraction));
-        float start = Ui.clamp(position) * (1 - size);
+        float start = Ui.clamp(position + (gesture == null ? 0 : gesture.scrollOffset())) * (1 - size);
         int save = c.save();
         if (Compat.rtl(owner)) c.scale(-1, 1, owner.getWidth()/2f, 0);
         indicator.setColor(WearTheme.color(owner.getContext(), R.color.wear_neutral_20));
         indicator.setAlpha((int) (alpha * 255));
         segment(c, 0, start);
         segment(c, start + size, 1 - start - size);
-        indicator.setColor(WearTheme.color(owner.getContext(), R.color.wear_neutral_80));
-        indicator.setAlpha((int) (alpha * 255));
+        int normal = WearTheme.color(owner.getContext(), R.color.wear_neutral_80);
+        indicator.setColor(gesture == null ? normal : gesture.scrollColor(normal));
+        indicator.setAlpha((int) (alpha * indicator.getAlpha()));
         segment(c, start, size);
         c.restoreToCount(save);
-        if (elapsed >= 1250) owner.postInvalidateDelayed(16);
+        if (gesture != null) gesture.drawPointer(c, false, inset + indicator.getStrokeWidth());
+        else if (elapsed >= 1250) owner.postInvalidateDelayed(16);
     }
 
     private void segment(Canvas c, float start, float size) {

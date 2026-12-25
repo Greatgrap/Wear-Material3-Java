@@ -29,6 +29,7 @@
     <color name="wear_outline">#948F9A</color>
     <color name="wear_outline_variant">#615D67</color>
     <color name="wear_tertiary">#FFDCC2</color>
+    <color name="wear_on_tertiary">#2E1500</color>
     <color name="wear_error_dim">#EC928E</color>
     <color name="wear_error">#F2B8B5</color>
     <color name="wear_on_error">#410E0B</color>

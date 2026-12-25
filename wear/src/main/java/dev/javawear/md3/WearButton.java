@@ -23,6 +23,32 @@ import android.widget.TextView;
 public class WearButton extends LinearLayout implements Checkable {
     public enum Variant { FILLED, TONAL, OUTLINED, CHILD, CARD, SWITCH, CHECKBOX, RADIO, COMPACT }
 
+
+    @SuppressWarnings("deprecation")
+    @Override protected void dispatchDraw(Canvas canvas) {
+        if (gesture == null || !gesture.isShowing()) {
+            super.dispatchDraw(canvas);
+            return;
+        }
+        int alpha = gesture.contentAlpha();
+        if (alpha > 0) {
+            int save = canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), alpha, Canvas.ALL_SAVE_FLAG);
+            super.dispatchDraw(canvas);
+            canvas.restoreToCount(save);
+        }
+        gesture.drawClick(canvas, title.getCurrentTextColor());
+    }
+
+    private WearGestureIndicator gesture;
+
+    public WearGestureIndicator getGestureIndicator() {
+        if (gesture == null) {
+            gesture = new WearGestureIndicator(this);
+            gesture.setReduceMotion(reduced);
+        }
+        return gesture;
+    }
+
     private final TextView title, detail;
     private final ImageView icon;
     private final LinearLayout labels;
@@ -174,6 +200,7 @@ public class WearButton extends LinearLayout implements Checkable {
 
     public void setReduceMotion(boolean enabled) {
         reduced = enabled;
+        if (gesture != null) gesture.setReduceMotion(enabled);
         finishReducedMotion();
     }
 
