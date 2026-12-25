@@ -23,6 +23,10 @@ public class WearPickerGroup extends LinearLayout {
     private boolean autoCenter;
     private boolean systemReduced;
     private WearPicker touchedActive;
+    private int primaryPointer = -1;
+    private boolean ignoreRemaining;
+    private final MotionEvent.PointerProperties[] properties = {new MotionEvent.PointerProperties()};
+    private final MotionEvent.PointerCoords[] coordinates = {new MotionEvent.PointerCoords()};
 
     public WearPickerGroup(Context c) { this(c, null); }
     public WearPickerGroup(Context c, AttributeSet attrs) {
@@ -235,8 +239,13 @@ public class WearPickerGroup extends LinearLayout {
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN &&
-                event.getY() >= fields.getTop() && event.getY() < fields.getBottom()) {
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            primaryPointer = -1;
+            ignoreRemaining = false;
+            if (event.getY() < fields.getTop() || event.getY() >= fields.getBottom())
+                return super.dispatchTouchEvent(event);
+            primaryPointer = event.getPointerId(0);
             touchedActive = active;
             float best = Float.MAX_VALUE;
             WearPicker nearest = null;
@@ -250,7 +259,32 @@ public class WearPickerGroup extends LinearLayout {
             }
             if (nearest != null) select(nearest);
         }
-        return super.dispatchTouchEvent(event);
+        // Disabling event splitting alone still lets AbsListView hand a drag to another
+        // finger. Keep the first pointer's identity even when Android reorders indices.
+        if (ignoreRemaining) return true;
+        if (primaryPointer < 0) return super.dispatchTouchEvent(event);
+        if (action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP) {
+            primaryPointer = -1;
+            return super.dispatchTouchEvent(event);
+        }
+        if (event.getPointerCount() == 1) return super.dispatchTouchEvent(event);
+        int index = event.findPointerIndex(primaryPointer);
+        if (index < 0 || action == MotionEvent.ACTION_POINTER_DOWN) return true;
+        if (action == MotionEvent.ACTION_POINTER_UP) {
+            if (index != event.getActionIndex()) return true;
+            // End the drag without turning a stationary first finger into a tap on Next.
+            action = MotionEvent.ACTION_CANCEL;
+            ignoreRemaining = true;
+            primaryPointer = -1;
+        }
+        event.getPointerProperties(index, properties[0]);
+        event.getPointerCoords(index, coordinates[0]);
+        MotionEvent single = MotionEvent.obtain(event.getDownTime(), event.getEventTime(), action,
+                1, properties, coordinates, event.getMetaState(), event.getButtonState(),
+                event.getXPrecision(), event.getYPrecision(), event.getDeviceId(),
+                event.getEdgeFlags(), event.getSource(), event.getFlags());
+        try { return super.dispatchTouchEvent(single); }
+        finally { single.recycle(); }
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {

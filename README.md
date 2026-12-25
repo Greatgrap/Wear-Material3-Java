@@ -10,6 +10,12 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.21.1 滚轮多指误触修复
+
+时间、日期和时长选择器在一次手势中只跟随最先按下的手指。如果另一根手指仍在屏幕上，第一指离开时滚轮会停止并对齐，不会把滑动交给另一根手指，也不会触发点按前进。全部松开后可立即开始下一次操作。
+
+[滚轮跨界与切列测试](docs/comparison.md#滚轮跨界与切列)
+
 ## 0.21.0 圆形切换按钮
 
 <img src="docs/screenshots/toggles-android-4.4.png" width="210" alt="Android 4.4 圆形切换按钮"> <img src="docs/screenshots/cards-android-4.4.png" width="210" alt="Android 4.4 卡片内边距修复后">

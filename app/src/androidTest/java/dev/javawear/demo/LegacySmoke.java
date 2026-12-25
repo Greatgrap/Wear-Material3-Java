@@ -85,6 +85,7 @@ public final class LegacySmoke extends Instrumentation {
             });
             runOnMainSync(() -> {});
         }
+        new WheelGestures(this).run(host);
         runOnMainSync(host::finish);
         Bundle result = new Bundle();
         result.putInt("pages", routes.length);
