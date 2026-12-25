@@ -89,6 +89,32 @@ final class ButtonChecks {
             b.setEnabled(enabled);
             suite.capture(name, b, base ? 406 : outlined ? 375 : 1080, compact ? 84 : 137, compact ? 21 : 0);
         }
+        for (boolean text : new boolean[]{false, true}) {
+            for (boolean moving : new boolean[]{false, true}) {
+                String name = (text ? "text" : "icon") + "_toggle_button_"
+                        + (moving ? "animated_shapes_" : "") + "inset_focus_ring";
+                View[] buttons = new View[moving ? 4 : 2];
+                for (int i = 0; i < buttons.length; i++) {
+                    WearToggleButton toggle = new WearToggleButton(c);
+                    toggle.setChecked(i % 2 == 0);
+                    if (text) toggle.setText(toggle.isChecked() ? "ON" : "OFF");
+                    else {
+                        toggle.setIcon(dev.javawear.md3.test.R.drawable.test_star);
+                        toggle.setIconSizeDp(24);
+                    }
+                    toggle.setInsetFocusRing(true);
+                    toggle.setFocusableInTouchMode(true);
+                    if (!toggle.requestFocus()) throw new AssertionError("Toggle focus");
+                    if (moving) {
+                        toggle.setShape(i < 2 ? WearToggleButton.Shape.ANIMATED : WearToggleButton.Shape.VARIANT);
+                        toggle.setPressed(true);
+                    }
+                    buttons[i] = toggle;
+                }
+                suite.capture(name, strip(c, buttons, 137, 148, 0), moving ? 581 : 285, 137, 0);
+            }
+        }
+        checkToggle(c);
         WearTextButton button = new WearTextButton(c);
         button.setSize(WearTextButton.Size.LARGE);
         button.setText("Long text");
@@ -100,7 +126,58 @@ final class ButtonChecks {
         if (button.isEnabled()) throw new AssertionError("Disabled button");
     }
 
+    private static void checkToggle(Context c) {
+        WearToggleButton b = new WearToggleButton(c);
+        b.setSize(WearToggleButton.Size.EXTRA_LARGE);
+        b.measure(0, 0);
+        if (b.getMeasuredWidth() != 189 || b.getMeasuredHeight() != 189) throw new AssertionError("Toggle size");
+        int[] changes = {0};
+        b.setOnCheckedChangeListener((v, value) -> changes[0]++);
+        b.setOnClickListener(v -> {
+            if (b.isChecked() != (changes[0] % 2 == 1)) throw new AssertionError("Toggle click order");
+        });
+        b.setReduceMotion(true);
+        b.performClick();
+        b.performClick();
+        b.performClick();
+        b.setChecked(true);
+        b.setEnabled(false);
+        if (b.performClick() || !b.isChecked() || changes[0] != 3) throw new AssertionError("Disabled toggle");
+        b.setId(42);
+        android.util.SparseArray<android.os.Parcelable> state = new android.util.SparseArray<>();
+        b.saveHierarchyState(state);
+        WearToggleButton restored = new WearToggleButton(c);
+        restored.setId(42);
+        restored.restoreHierarchyState(state);
+        if (!restored.isChecked()) throw new AssertionError("Toggle restore");
+    }
+
     static void exercise(GoldenCapture suite, android.app.Activity host) {
+        WearToggleButton[] buttons = new WearToggleButton[1];
+        suite.runOnMainSync(() -> {
+            WearToggleButton b = new WearToggleButton(host);
+            buttons[0] = b;
+            int side = Ui.dp(host, 52);
+            host.setContentView(b, new android.view.ViewGroup.LayoutParams(side, side));
+            b.setShape(WearToggleButton.Shape.VARIANT);
+            b.setInsetFocusRing(true);
+            b.setFocusableInTouchMode(true);
+            b.requestFocus();
+        });
+        suite.waitForIdleSync();
+        suite.runOnMainSync(() -> {
+            WearToggleButton b = buttons[0];
+            b.setPressed(true);
+            b.performClick();
+            b.setPressed(false);
+            b.performClick();
+            b.performClick();
+            b.setReduceMotion(true);
+            if (!b.isChecked() || b.getCurrentTextColor() != WearTheme.color(host, R.color.wear_on_primary))
+                throw new AssertionError("Interrupted toggle animation");
+            b.setEnabled(false);
+            if (b.performClick() || !b.isChecked()) throw new AssertionError("Disabled click");
+        });
         int[] clicks = {0};
         IconButton[] view = new IconButton[1];
         suite.runOnMainSync(() -> {

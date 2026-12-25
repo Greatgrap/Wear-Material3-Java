@@ -4,11 +4,32 @@
 [![Release](https://img.shields.io/github/v/release/Greatgrap/Wear-Material3-Java)](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [224 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
+[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [228 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
 
 面向 Android 4.0（API 14）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
+
+## 0.21.0 圆形切换按钮
+
+<img src="docs/screenshots/toggles-android-4.4.png" width="210" alt="Android 4.4 圆形切换按钮"> <img src="docs/screenshots/cards-android-4.4.png" width="210" alt="Android 4.4 卡片内边距修复后">
+
+打开「按钮与卡片 → 圆形切换按钮」。从左到右依次为固定圆形、按压时改变圆角、选中后保持圆角矩形。示例会记住三项选择。它们仅演示交互，不修改系统音效、闹钟和振动。
+
+```java
+WearToggleButton toggle = new WearToggleButton(context);
+toggle.setText("振动");
+toggle.setShape(WearToggleButton.Shape.VARIANT);
+toggle.setInsetFocusRing(true);
+toggle.setChecked(true);
+toggle.setOnCheckedChangeListener((button, checked) -> {
+    // 在此保存选择
+});
+```
+
+用 `setIcon(R.drawable.ic_clock)` 切换为图标，需另设 `setContentDescription("闹钟")`。传入 `setIcon(0)` 可重新显示文字。容器直径为 48、52、60、72dp，默认 52dp。设置稳定的 View ID 后，可通过 Android 视图层级保存和恢复选中状态。
+
+[焦点和按压对照](docs/comparison.md#圆形切换按钮) · 本版也修正了旧版 Android 上卡片内边距被背景覆盖的问题。
 
 ## 0.20.0 支持 Android 4.0，新增 WearCard
 

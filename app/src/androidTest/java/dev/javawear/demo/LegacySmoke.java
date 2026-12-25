@@ -37,6 +37,20 @@ public final class LegacySmoke extends Instrumentation {
             throw new AssertionError(e);
         }
         MainActivity host = activity;
+        runOnMainSync(() -> {
+            dev.javawear.md3.WearCard card = new dev.javawear.md3.WearCard(host)
+                    .setAppName("Calendar").setTitle("Walk").setBody("4 PM").setOutlined(true);
+            int inset = Math.round(12 * host.getResources().getDisplayMetrics().density);
+            if (card.getPaddingLeft() != inset || card.getPaddingRight() != inset
+                    || card.getPaddingTop() != inset || card.getPaddingBottom() != inset)
+                throw new AssertionError("Card background changed content padding");
+            dev.javawear.md3.WearToggleButton toggle = new dev.javawear.md3.WearToggleButton(host);
+            toggle.setShape(dev.javawear.md3.WearToggleButton.Shape.VARIANT);
+            toggle.setIcon(R.drawable.ic_clock);
+            toggle.performClick();
+            toggle.setEnabled(false);
+            if (toggle.performClick() || !toggle.isChecked()) throw new AssertionError("Toggle state");
+        });
         Bitmap image = Bitmap.createBitmap(320, 320, Bitmap.Config.ARGB_8888);
         String[] routes = {"home", "edgeDemo", "pickerMenu", "timePicker", "seconds", "period",
                 "date", "boundedDate", "duration", "boundedDuration", "dialogs", "horizontal",

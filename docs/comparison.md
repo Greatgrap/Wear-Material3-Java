@@ -48,7 +48,20 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.20.0 共对照 224 个场景，包含上表的 24 项、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.21.0 共对照 228 个场景，包含上表的 24 项、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+
+## 圆形切换按钮
+
+每对控件左侧选中、右侧未选中。按压图的前一对使用 `ANIMATED`，后一对使用 `VARIANT`。每个控件单独获取焦点后并排绘制，按压截图固定在目标形状，未测量过渡时间。
+
+| 内容 | 静止 | 按压 |
+| --- | ---: | ---: |
+| 图标 | [1.407](comparisons/icon_toggle_button_inset_focus_ring.png) | [1.857](comparisons/icon_toggle_button_animated_shapes_inset_focus_ring.png) |
+| 文字 | [2.058](comparisons/text_toggle_button_inset_focus_ring.png) | [2.455](comparisons/text_toggle_button_animated_shapes_inset_focus_ring.png) |
+
+![图标切换按钮按压对照](comparisons/icon_toggle_button_animated_shapes_inset_focus_ring.png)
+
+设备测试还检查点击回调顺序、重复赋值、禁用、恢复选中状态、连续切换后开启减少动态效果。焦点环边缘、文字和按压着色仍有细微差异。
 
 ## 卡片
 
@@ -115,7 +128,7 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 | 色调 | [0.716](comparisons/filled_tonal_button_icon_and_label_start_aligned.png) | [0.533](comparisons/filled_tonal_button_label_only_center_aligned.png) |
 | 描边 | [0.962](comparisons/outlined_tonal_button_icon_and_label_start_aligned.png) | [0.723](comparisons/outlined_tonal_button_label_only_center_aligned.png) |
 
-禁用描边按钮 [0.639](comparisons/button_outlined_disabled.png)，图标按钮焦点环 [4.580](comparisons/icon_button_inset_focus_ring.png)，文字按钮焦点环 [5.087](comparisons/text_button_inset_focus_ring.png)。焦点环的圆周、间隔和描边仍有偏差。步进器中间按钮的误差由 0.567 升到 0.785，禁用步进器由 0.317 降到 0.065。
+禁用描边按钮 [0.639](comparisons/button_outlined_disabled.png)，图标按钮焦点环 [1.592](comparisons/icon_button_inset_focus_ring.png)，文字按钮焦点环 [2.095](comparisons/text_button_inset_focus_ring.png)。焦点环的圆周、间隔和描边仍有偏差。步进器中间按钮的误差由 0.567 升到 0.785，禁用步进器由 0.317 降到 0.065。
 
 <img src="comparisons/compact_button_enabled.png" width="320" alt="紧凑图文按钮"> <img src="comparisons/text_button_inset_focus_ring.png" width="360" alt="圆形文字按钮焦点环">
 
@@ -307,7 +320,7 @@ adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell am instrument -w dev.javawear.demo.test/dev.javawear.demo.LegacySmoke
 ```
 
-检查输出包含 `pages=23` 和 `INSTRUMENTATION_CODE: -1`。测试将每页挂载至 Activity，在 320 × 320 像素区域内测量和绘制，逐行定位 WearScreen 列表。此项检查不衡量手势、动画流畅度和像素差异。
+检查输出包含 `pages=23` 和 `INSTRUMENTATION_CODE: -1`。测试将每页挂载至 Activity，在 320 × 320 像素区域内测量和绘制，逐行定位 WearScreen 列表，并检查卡片四侧 12dp 内边距和切换按钮禁用行为。此项检查不衡量手势、动画流畅度和像素差异。
 
 ## 复现
 

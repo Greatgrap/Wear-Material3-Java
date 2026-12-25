@@ -185,6 +185,11 @@ class CompareGoldens {
                 "title_card_Disabled_Rtl",
                 "card_Disabled_Ltr",
                 "card_Disabled_Rtl"));
+        names.addAll(java.util.List.of(
+                "icon_toggle_button_inset_focus_ring",
+                "icon_toggle_button_animated_shapes_inset_focus_ring",
+                "text_toggle_button_inset_focus_ring",
+                "text_toggle_button_animated_shapes_inset_focus_ring"));
         for (String state : new String[]{"", "disabled_"})
             for (String split : new String[]{"", "split_"})
                 for (String control : new String[]{"toggle_button_checked_switch", "toggle_button_unchecked_switch",

@@ -355,6 +355,27 @@ public class MainActivity extends Activity {
             letters.addView(letter, lp);
         }
         screen.header("圆形文字按钮").add(letters);
+        android.widget.LinearLayout toggles = new android.widget.LinearLayout(this);
+        toggles.setGravity(Gravity.CENTER);
+        String[] toggleLabels = {"音效", "闹钟", "振动"};
+        for (int i = 0; i < toggleLabels.length; i++) {
+            WearToggleButton toggle = new WearToggleButton(this);
+            String key = "demo_toggle_" + i;
+            toggle.setInsetFocusRing(true);
+            toggle.setSize(WearToggleButton.Size.SMALL);
+            toggle.setShape(WearToggleButton.Shape.values()[i]);
+            if (i == 1) {
+                toggle.setIcon(R.drawable.ic_clock);
+                toggle.setContentDescription(toggleLabels[i]);
+            } else toggle.setText(toggleLabels[i]);
+            toggle.setChecked(getPreferences(0).getBoolean(key, i == 0));
+            toggle.setOnCheckedChangeListener((v, checked) ->
+                    getPreferences(0).edit().putBoolean(key, checked).apply());
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(dp(48), dp(48));
+            lp.leftMargin = lp.rightMargin = dp(2);
+            toggles.addView(toggle, lp);
+        }
+        screen.header("圆形切换按钮").add(toggles);
         WearCard reminder = new WearCard(this).setAppName("日程").setTime("刚刚")
                 .setAppIcon(dev.javawear.md3.R.drawable.wear_add)
                 .setTitle("户外散步").setBody("下午 4 点，湖边公园");

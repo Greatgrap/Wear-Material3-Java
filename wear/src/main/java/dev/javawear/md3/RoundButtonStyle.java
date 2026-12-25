@@ -19,6 +19,18 @@ final class RoundButtonStyle {
     private final float density;
     private ValueAnimator corners;
     private float radius;
+    private WearToggleButton.Shape toggleShape;
+    private boolean checked;
+
+    void toggle(WearToggleButton.Shape mode, boolean selected) {
+        toggleShape = mode;
+        checked = selected;
+        pressed();
+    }
+
+    boolean shouldAnimate() {
+        return !reduced && !systemReduced && Compat.laidOut(owner) && owner.isShown();
+    }
     private int inset, innerInset;
     private boolean animated = true, reduced, systemReduced, showFocus;
 
@@ -28,7 +40,7 @@ final class RoundButtonStyle {
         mask.setColor(0xffffffff);
         ring.setColor(0xffeee59a);
         ring.setStyle(Paint.Style.STROKE);
-        ring.setStrokeWidth(2 * density);
+        ring.setStrokeWidth((float) Math.ceil(2 * density));
         new WearMotion(v, enabled -> {
             systemReduced = enabled;
             reset();
@@ -47,7 +59,9 @@ final class RoundButtonStyle {
 
     void updateBackground() {
         innerInset = inset + (focused() ? Math.round(4 * density) : 0);
-        android.graphics.drawable.Drawable ripple = Compat.ripple(ColorStateList.valueOf(0x44ffffff), shape, mask);
+        // A focused toggle uses a uniform pressed layer inside its focus ring.
+        android.graphics.drawable.Drawable ripple = toggleShape != null && focused() ? shape
+                : Compat.ripple(ColorStateList.valueOf(0x44ffffff), shape, mask);
         int l = owner.getPaddingLeft(), t = owner.getPaddingTop();
         int r = owner.getPaddingRight(), b = owner.getPaddingBottom();
         owner.setBackgroundDrawable(innerInset == 0 ? ripple : new InsetDrawable(ripple, innerInset));
@@ -55,7 +69,7 @@ final class RoundButtonStyle {
         reset();
     }
 
-    private boolean focused() { return showFocus && owner.isFocused() && owner.isEnabled(); }
+    boolean focused() { return showFocus && owner.isFocused() && owner.isEnabled(); }
 
     void focus(boolean enabled) {
         showFocus = enabled;
@@ -74,7 +88,7 @@ final class RoundButtonStyle {
 
     void drawFocus(Canvas c) {
         if (!focused()) return;
-        float edge = inset + density;
+        float edge = inset + ring.getStrokeWidth() / 2;
         float corner = Math.max(0, radius + innerInset - edge);
         c.drawRoundRect(Compat.rect(edge, edge, owner.getWidth()-edge, owner.getHeight()-edge), corner, corner, ring);
     }
@@ -100,6 +114,16 @@ final class RoundButtonStyle {
 
     private float target() {
         float full = Math.max(0, Math.min(owner.getWidth(), owner.getHeight()) / 2f - innerInset);
+        if (toggleShape != null) {
+            boolean down = owner.isPressed() && owner.isEnabled();
+            if (toggleShape == WearToggleButton.Shape.STATIC) return full;
+            float outer = full + innerInset;
+            if (toggleShape == WearToggleButton.Shape.VARIANT) {
+                if (checked) outer = Math.min(outer, 18 * density);
+                if (down) outer *= .66f;
+            } else if (down) outer = Math.min(outer, 8 * density);
+            return Math.max(0, outer - innerInset);
+        }
         return animated && owner.isPressed() && owner.isEnabled() ? Math.min(8 * density, full) : full;
     }
 
@@ -109,7 +133,7 @@ final class RoundButtonStyle {
     }
 
     void pressed() {
-        if (!animated || reduced || systemReduced || !Compat.laidOut(owner) || !owner.isShown()) {
+        if (!animated || !shouldAnimate() || radius == target()) {
             reset();
             return;
         }

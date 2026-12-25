@@ -27,12 +27,13 @@ public final class WearCard extends LinearLayout {
         super(context, attrs);
         setOrientation(VERTICAL);
         setGravity(Gravity.TOP | Gravity.START);
-        int padding = dp(12);
-        setPadding(padding, padding, padding, padding);
         setMinimumHeight(dp(64));
         shape.setCornerRadius(dp(26));
         setOutlined(false);
         setBackgroundDrawable(Compat.ripple(ColorStateList.valueOf(0x35ffffff), shape, null));
+        // Older LayerDrawable implementations overwrite padding when attached.
+        int padding = dp(12);
+        setPadding(padding, padding, padding, padding);
         header = row(Gravity.CENTER_VERTICAL);
         image = new ImageView(context);
         image.setVisibility(GONE);
