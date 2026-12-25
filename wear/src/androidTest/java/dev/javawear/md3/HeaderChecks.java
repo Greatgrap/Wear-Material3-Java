@@ -28,6 +28,13 @@ final class HeaderChecks {
             int width = multi ? 1006 : icon ? 276 : sub ? 197 : 150;
             int height = multi ? (sub ? 85 : 97) : icon ? 63 : sub ? 43 : 49;
             suite.capture(name, title, width, height, 0);
+            if (multi) {
+                int baselineStep = title.getLayout().getLineBaseline(1)
+                        - title.getLayout().getLineBaseline(0);
+                // At 420 dpi the 16sp and 18sp line heights round up to 42 and 48px.
+                if (baselineStep != (sub ? 42 : 48))
+                    throw new AssertionError(name + " baseline distance " + baselineStep);
+            }
             if (title.getLineCount() != (multi ? 2 : 1)
                     || title.getLayout().getEllipsisCount(title.getLineCount() - 1) > 0)
                 throw new AssertionError("Clipped heading " + name);

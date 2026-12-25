@@ -247,6 +247,9 @@ class CompareGoldens {
             g.dispose();
             ImageIO.write(pair, "png", output.resolve(name + ".png").toFile());
             System.out.printf("%s %dx%d RGB MAE: %.3f / 255%n", name, w, h, error / (3d*w*h));
+            if ((name.startsWith("listheader") || name.startsWith("listsubheader"))
+                    && error / (3d*w*h) > 2.5)
+                throw new AssertionError("Check heading baselines and icon alignment: " + name);
             if (name.equals("button_disabled") && error / (3d*w*h) > 5)
                 throw new AssertionError("Disabled button differs from reference; check label contrast");
         }
