@@ -76,6 +76,8 @@ public class WearPickerGroup extends LinearLayout {
         picker.setRange(low, high);
         picker.setRepeatOptions(repeat);
         picker.setContentDescription(label);
+        picker.onActivate = () -> select(picker);
+        picker.onAdvance = this::advance;
         picker.setOnItemClickListener((parent, item, position, id) -> {
             if (active != picker) return;
             if (touchedActive == picker || !isInTouchMode()) advance();

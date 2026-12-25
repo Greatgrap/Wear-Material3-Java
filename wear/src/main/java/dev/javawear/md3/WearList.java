@@ -3,7 +3,6 @@ package dev.javawear.md3;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
 import android.graphics.drawable.ColorDrawable;
 import android.util.AttributeSet;
 import android.animation.ValueAnimator;
@@ -15,15 +14,33 @@ import android.widget.Space;
 
 /** Recycling vertical list with edge transformations and a transient position indicator. */
 public class WearList extends ListView {
-    private final Paint indicator = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final IndicatorMotion indicatorMotion = new IndicatorMotion(this);
+    private final ScrollIndicator indicator = new ScrollIndicator(this);
     private final boolean round;
-    private final int length, inset;
     private final ResponsiveTransform responsive;
     private final int extra;
     private final View footer;
-    private final Runnable fade = this::invalidate;
-    private long lastScroll;
+    private OnScrollListener screenListener, clientListener;
+    private final OnScrollListener listeners = new OnScrollListener() {
+        @Override public void onScrollStateChanged(android.widget.AbsListView list, int state) {
+            if (screenListener != null) screenListener.onScrollStateChanged(list, state);
+            if (clientListener != null) clientListener.onScrollStateChanged(list, state);
+        }
+
+        @Override public void onScroll(android.widget.AbsListView list, int first, int visible, int total) {
+            if (screenListener != null) screenListener.onScroll(list, first, visible, total);
+            if (clientListener != null) clientListener.onScroll(list, first, visible, total);
+        }
+    };
+
+    void setScreenListener(OnScrollListener listener) {
+        screenListener = listener;
+        super.setOnScrollListener(listeners);
+    }
+
+    @Override public void setOnScrollListener(OnScrollListener listener) {
+        clientListener = listener;
+        super.setOnScrollListener(screenListener == null ? listener : listeners);
+    }
     private boolean transform = true, systemReduced;
     private final RotaryInput rotary = new RotaryInput(this);
     private final ValueAnimator rotation = ValueAnimator.ofFloat(0, 1);
@@ -44,18 +61,13 @@ public class WearList extends ListView {
             systemReduced = reduced;
             if (reduced) {
                 finishRotary();
-                indicatorMotion.reset();
+                indicator.reset();
             }
             invalidate();
         });
         extra = overscan;
         responsive = new ResponsiveTransform(getResources().getConfiguration().screenWidthDp);
         round = Compat.round(getResources());
-        length = Ui.dp(c, 50);
-        inset = Ui.dp(c, 2);
-        indicator.setStrokeCap(Paint.Cap.ROUND);
-        indicator.setStyle(Paint.Style.STROKE);
-        indicator.setStrokeWidth(Ui.dp(c, getResources().getConfiguration().screenWidthDp >= 225 ? 6 : 5));
         setVerticalScrollBarEnabled(false);
         setDivider(new ColorDrawable(Color.TRANSPARENT));
         setDividerHeight(Ui.dp(c, 4));
@@ -172,17 +184,12 @@ public class WearList extends ListView {
 
     @Override protected void onScrollChanged(int x, int y, int oldX, int oldY) {
         super.onScrollChanged(x, y, oldX, oldY);
-        lastScroll = android.os.SystemClock.uptimeMillis();
-        if (fade != null) {
-            removeCallbacks(fade);
-            postDelayed(fade, 1250);
-        }
+        if (indicator != null) indicator.show();
     }
 
     @Override protected void onDetachedFromWindow() {
-        indicatorMotion.reset();
+        indicator.reset();
         stopRotary();
-        removeCallbacks(fade);
         super.onDetachedFromWindow();
     }
 
@@ -246,29 +253,12 @@ public class WearList extends ListView {
 
     @Override public void draw(Canvas c) {
         super.draw(c);
-        if (getChildCount() == 0 || (!canScrollVertically(1) && !canScrollVertically(-1))) return;
-        long elapsed = android.os.SystemClock.uptimeMillis() - lastScroll;
-        float alpha = Ui.clamp((1550 - elapsed) / 300f);
-        if (alpha <= 0) { indicatorMotion.reset(); return; }
+        if (!indicator.visible() || getChildCount() == 0 || (!canScrollVertically(1) && !canScrollVertically(-1))) return;
         // Exclude overscan rows. Count partial rows using the same transformed bounds as drawing.
         float first = itemAt(extra), last = itemAt(getHeight() - extra);
-        float size = Math.max(.3f, Math.min(.7f, (last - first) / Math.max(1, getCount())));
         float remaining = Math.max(0, getCount() - last);
-        float start = first / Math.max(.001f, first + remaining) * (1 - size);
-        indicatorMotion.move(start, size, transform && !systemReduced);
-        start = indicatorMotion.start;
-        size = indicatorMotion.size;
-        int save = c.save();
-        if (Compat.rtl(this)) c.scale(-1, 1, getWidth()/2f, 0);
-        indicator.setColor(WearTheme.color(getContext(), R.color.wear_neutral_20));
-        indicator.setAlpha((int) (alpha * 255));
-        segment(c, 0, start);
-        segment(c, start + size, 1 - start - size);
-        indicator.setColor(WearTheme.color(getContext(), R.color.wear_neutral_80));
-        indicator.setAlpha((int) (alpha * 255));
-        segment(c, start, size);
-        c.restoreToCount(save);
-        if (elapsed >= 1250) postInvalidateDelayed(16);
+        indicator.draw(c, first / Math.max(.001f, first + remaining),
+                (last - first) / Math.max(1, getCount()), transform && !systemReduced);
     }
 
     private float itemAt(float y) {
@@ -283,25 +273,5 @@ public class WearList extends ListView {
                 return index + Ui.clamp((y - top) / Math.max(1, height));
         }
         return getFirstVisiblePosition() + getChildCount();
-    }
-
-    private void segment(Canvas c, float start, float size) {
-        if (size <= 0) return;
-        float cy = getHeight() / 2f;
-        float margin = inset + indicator.getStrokeWidth() / 2;
-        float x = getWidth() - margin;
-        float gap = indicator.getStrokeWidth() + Ui.dp(getContext(), 3);
-        if (round) {
-            float diameter = getWidth() - 2f * inset;
-            if (diameter <= length) return;
-            float gapAngle = (float) Math.toDegrees(2 * Math.asin(gap / diameter));
-            float sweep = (float) Math.toDegrees(2 * Math.asin(length / diameter)) + gapAngle;
-            Ui.arc(c, indicator, getWidth() / 2f, cy, getWidth() / 2f - margin,
-                    (start - .5f) * sweep, size * sweep, gapAngle);
-        } else {
-            float y = cy + (start - .5f) * (length + gap) + gap / 2;
-            float span = size * (length + gap) - gap;
-            if (span > 0) c.drawLine(x, y, x, y + span, indicator);
-        }
     }
 }

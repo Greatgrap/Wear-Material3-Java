@@ -44,7 +44,8 @@ PickerGroup, TimePicker, DatePicker and DurationPicker. WearPager adapts PagerSc
 and PageIndicator. WearProgress adapts CircularProgressIndicator,
 SegmentedCircularProgressIndicator and ArcProgressIndicator. WearStepper adapts
 Stepper and the repeat timings from material-core RepeatableClickable.
-WearLevelIndicator and IndicatorMotion adapt LevelIndicator and ScrollIndicator.
+WearLevelIndicator, ScrollIndicator and IndicatorMotion adapt LevelIndicator and ScrollIndicator.
+WearScreen and TimeText adapt ScrollAway.kt, Scaffold.kt and CurvedText.kt.
 WearMotion and RotaryInput adapt Wear Foundation CompositionLocals, RotaryScrollable
 and Haptics. SwipeToReveal uses the Material 3 action colors, double-action anchors
 and undo slot. WearDialog uses the Dialog.kt effects spring parameters.

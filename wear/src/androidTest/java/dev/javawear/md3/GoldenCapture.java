@@ -142,6 +142,16 @@ public final class GoldenCapture extends Instrumentation {
                 if (step != (i == 2 ? 1 : 0)) throw new AssertionError("Accumulated rotary " + i);
             }
         }
+        WearAlertDialog.Content alert = new WearAlertDialog.Content(c, "Details",
+                "First\nSecond\nThird\nFourth\nFifth\nSixth\nSeventh\nEighth\nNinth\nTenth\nLast", "OK");
+        nav.push(alert);
+        capture("rotaryAlert", nav, 504, 504, 0);
+        if (!alert.scroll.canScrollVertically(1)) throw new AssertionError("Expected long message");
+        for (int i = 0; i < 4; i++) nav.dispatchGenericMotionEvent(down);
+        if (alert.scroll.getScrollY() <= 0 || alert.scroll.canScrollVertically(1))
+            throw new AssertionError("Crown did not reach the bottom of the dialog");
+        for (int i = 0; i < 4; i++) nav.dispatchGenericMotionEvent(up);
+        if (alert.scroll.getScrollY() != 0) throw new AssertionError("Crown did not return to title");
         down.recycle();
         up.recycle();
     }
@@ -597,7 +607,7 @@ public final class GoldenCapture extends Instrumentation {
         Bitmap frame = Bitmap.createBitmap(504, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(frame);
         edge.setOnClickListener(v -> {});
-        for (int available : new int[]{0, 79, height, 79, 0}) {
+        for (int available : new int[]{0, 79, Ui.dp(context, 38), height, Ui.dp(context, 38), 79, 0}) {
             edge.fitBottom(available);
             frame.eraseColor(Color.BLACK);
             edge.draw(canvas);

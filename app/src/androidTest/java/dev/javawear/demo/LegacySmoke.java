@@ -106,6 +106,7 @@ public final class LegacySmoke extends Instrumentation {
             });
             runOnMainSync(() -> {});
         }
+        ScreenChecks.run(this, host);
         new WheelGestures(this).run(host);
         runOnMainSync(host::finish);
         Bundle result = new Bundle();

@@ -15,6 +15,9 @@ import android.content.IntentFilter;
 /** Minute clock for square and round displays, including API 14–16. */
 public class TimeText extends TextView {
     private final Path arc = new Path();
+    private final android.graphics.Paint backdrop = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF band = new android.graphics.RectF();
+    private float sweep;
     private String display = "";
     private float offset;
     private CharSequence twelve = "h:mm", twentyFour = "HH:mm";
@@ -63,6 +66,9 @@ public class TimeText extends TextView {
     public TimeText(Context c) { this(c, null); }
     public TimeText(Context c, AttributeSet attrs) {
         super(c, attrs);
+        backdrop.setColor(WearTheme.color(c, R.color.wear_background));
+        backdrop.setAlpha(Math.round(backdrop.getAlpha() * .85f));
+        backdrop.setStrokeCap(android.graphics.Paint.Cap.ROUND);
         setTextSize(15);
         WearTheme.Font.ARC.apply(this);
         setTextColor(WearTheme.color(c, R.color.wear_neutral_80));
@@ -88,11 +94,25 @@ public class TimeText extends TextView {
         arc.reset();
         if (r <= 0) return;
         arc.addArc(Compat.rect(center-r, center-r, center+r, center+r), 235, 70);
-        offset = (float) Math.toRadians(35) * r - getPaint().measureText(display) / 2;
+        float width = getPaint().measureText(display);
+        offset = (float) Math.toRadians(35) * r - width / 2;
+        float mid = r - (getPaint().ascent() + getPaint().descent()) / 2;
+        band.set(center - mid, center - mid, center + mid, center + mid);
+        sweep = (float) Math.toDegrees(width / mid);
+        backdrop.setStrokeWidth(getPaint().descent() - getPaint().ascent() + Ui.dp(getContext(), 2));
     }
 
     @Override protected void onDraw(Canvas c) {
-        if (!Compat.round(getResources())) { super.onDraw(c); return; }
+        if (!Compat.round(getResources())) {
+            float x = getWidth() / 2f, y = getHeight() / 2f;
+            float half = getPaint().measureText(display) / 2 + Ui.dp(getContext(), 6);
+            backdrop.setStyle(android.graphics.Paint.Style.FILL);
+            c.drawRoundRect(Compat.rect(x - half, 0, x + half, getHeight()), y, y, backdrop);
+            super.onDraw(c);
+            return;
+        }
+        backdrop.setStyle(android.graphics.Paint.Style.STROKE);
+        c.drawArc(band, 270 - sweep / 2, sweep, false, backdrop);
         TextPaint paint = getPaint();
         paint.setColor(getCurrentTextColor());
         c.drawTextOnPath(display, arc, offset, 0, paint);

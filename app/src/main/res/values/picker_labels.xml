@@ -1,0 +1,14 @@
+<!-- Overrides consumed by the wear library, so the demo labels stay Chinese on English devices. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <string name="wear_hour">小时</string>
+    <string name="wear_next">下一步</string>
+    <string name="wear_hours">小时</string>
+    <string name="wear_minutes">分钟</string>
+    <string name="wear_seconds">秒</string>
+    <string name="wear_second">秒</string>
+    <string name="wear_period">时段</string>
+    <string name="wear_year">年</string>
+    <string name="wear_month">月</string>
+    <string name="wear_day">日</string>
+    <string name="wear_minute">分钟</string>
+</resources>

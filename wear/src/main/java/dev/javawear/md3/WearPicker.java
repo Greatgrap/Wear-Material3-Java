@@ -11,6 +11,8 @@ import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.util.AttributeSet;
 import android.view.Gravity;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -143,13 +145,84 @@ public class WearPicker extends ListView {
                 t.setLayoutParams(new ListView.LayoutParams(LayoutParams.MATCH_PARENT, pitch));
                 t.setGravity(Gravity.CENTER);
                 t.setMaxLines(1);
+                if (android.os.Build.VERSION.SDK_INT >= 16) t.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             }
             int value = getItem(position);
-            t.setText(formatter != null ? formatter.format(value)
-                    : timeField && value < 10 ? "0" + value : String.valueOf(value));
+            t.setText(optionLabel(value));
             return t;
         }
     };
+
+    private CharSequence optionLabel(int value) {
+        return formatter != null ? formatter.format(value)
+                : timeField && value >= 0 && value < 10 ? "0" + value : String.valueOf(value);
+    }
+
+    private boolean canStep(boolean forward) {
+        return isEnabled() && options() > 1 && (repeat || (forward ? getValue() < max : getValue() > min));
+    }
+
+    // Expose the logical choices, never the repeated adapter's millions of rows.
+    @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.setClassName("android.widget.NumberPicker");
+        CharSequence label = optionLabel(getValue());
+        info.setText(label);
+        if (android.os.Build.VERSION.SDK_INT >= 30) info.setStateDescription(label);
+        else if (!android.text.TextUtils.isEmpty(getContentDescription()))
+            info.setContentDescription(android.text.TextUtils.concat(getContentDescription(), ", ", label));
+        if (android.os.Build.VERSION.SDK_INT >= 19) {
+            info.setCollectionInfo(null);
+            if (min < max) info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
+                    AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, min, max, getValue()));
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 16 && onActivate != null) {
+            info.setSelected(active);
+            info.setClickable(isEnabled());
+            if (isEnabled()) info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        info.setScrollable(canStep(true) || canStep(false));
+        if (android.os.Build.VERSION.SDK_INT >= 16) {
+            if (canStep(true)) info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+            if (canStep(false)) info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        }
+    }
+
+    @Override public void onInitializeAccessibilityEvent(AccessibilityEvent event) {
+        super.onInitializeAccessibilityEvent(event);
+        event.setClassName("android.widget.NumberPicker");
+        event.setItemCount(options());
+        int index = getValue() - min;
+        event.setCurrentItemIndex(index);
+        event.setFromIndex(index);
+        event.setToIndex(index);
+    }
+
+    @Override public boolean performAccessibilityAction(int action, android.os.Bundle args) {
+        if (android.os.Build.VERSION.SDK_INT < 16) return false;
+        if (action == AccessibilityNodeInfo.ACTION_CLICK && onActivate != null) {
+            if (!isEnabled()) return false;
+            if (active) onAdvance.run();
+            else onActivate.run();
+            return true;
+        }
+        if (action != AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                && action != AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+            return super.performAccessibilityAction(action, args);
+        boolean forward = action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD;
+        if (!canStep(forward)) return false;
+        if (onActivate != null) onActivate.run();
+        int value = getValue();
+        int next = forward ? (value == max ? min : value + 1) : (value == min ? max : value - 1);
+        setValue(next);
+        moved = true;
+        if (listener != null) listener.onValueChanged(next);
+        notifySettled();
+        sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_SELECTED);
+        return true;
+    }
+
+    Runnable onActivate, onAdvance;
 
     public WearPicker(Context c) { this(c, null); }
     public WearPicker(Context c, AttributeSet attrs) { this(c, attrs, false); }

@@ -19,7 +19,10 @@ public class WearScreen extends FrameLayout {
     private final TimeText clock;
     private EdgeButton edge;
     private int edgeGap;
-    private boolean scrolling;
+    private boolean scrolling, reduced, clockRestored;
+    private int firstRow = -1, firstTop;
+    private float scrollProgress;
+    private final Runnable restoreClock = this::showIdleClock;
     private final ViewTreeObserver.OnPreDrawListener syncEdge = this::updateEdge;
     private final ArrayList<View> rows = new ArrayList<>();
     private final BaseAdapter fixed = new BaseAdapter() {
@@ -43,18 +46,55 @@ public class WearScreen extends FrameLayout {
         addView(list, bounds);
         clock = new TimeText(c);
         addView(clock, new LayoutParams(LayoutParams.MATCH_PARENT, Ui.dp(c, 26)));
-        list.setOnScrollListener(new AbsListView.OnScrollListener() {
+        new WearMotion(this, value -> {
+            reduced = value;
+            applyClock(clockRestored ? 0 : scrollProgress, false);
+        });
+        list.setScreenListener(new AbsListView.OnScrollListener() {
             @Override public void onScrollStateChanged(AbsListView view, int state) {
                 scrolling = state != SCROLL_STATE_IDLE;
+                scheduleClock();
             }
             @Override public void onScroll(AbsListView view, int first, int visible, int total) {
-                float offset = first > 0 ? 1 : visible == 0 ? 0 :
-                        Ui.clamp(-view.getChildAt(0).getTop() / (float) Ui.dp(c, 24));
-                clock.setTranslationY(-offset * clock.getHeight());
-                clock.setAlpha(1 - offset);
+                int top = visible == 0 ? 0 : view.getChildAt(0).getTop();
+                if (first == firstRow && top == firstTop) return;
+                firstRow = first;
+                firstTop = top;
+                float next = first > 0 ? 1 : Ui.clamp(-top / (float) Ui.dp(c, 36));
+                if (clockRestored || next != scrollProgress) {
+                    scrollProgress = next;
+                    clockRestored = false;
+                    applyClock(next, false);
+                }
+                if (!scrolling) scheduleClock();
             }
         });
         list.setAdapter(fixed);
+    }
+
+    // ScrollAway.kt and Scaffold.kt: follow the first 36dp, then return after 2s idle.
+    private void applyClock(float progress, boolean animate) {
+        clock.animate().cancel();
+        float scale = reduced ? 1 : 1 - .5f * progress;
+        clock.setScaleX(scale);
+        clock.setScaleY(scale);
+        clock.setTranslationY(reduced ? 0 : -Ui.dp(getContext(), 24) * progress);
+        float alpha = progress >= 1 ? 0 : scale;
+        if (animate && !reduced) clock.animate().alpha(alpha).setDuration(200).start();
+        else clock.setAlpha(alpha);
+    }
+
+    private void scheduleClock() {
+        removeCallbacks(restoreClock);
+        if (!scrolling && scrollProgress > .55f && Compat.attached(this))
+            postDelayed(restoreClock, 2000);
+    }
+
+    private void showIdleClock() {
+        if (!scrolling && scrollProgress > .55f) {
+            clockRestored = true;
+            applyClock(0, isShown());
+        }
     }
 
     public WearList getList() { return list; }
@@ -92,12 +132,16 @@ public class WearScreen extends FrameLayout {
     }
 
     @Override protected void onDetachedFromWindow() {
+        scrolling = false;
+        removeCallbacks(restoreClock);
+        clock.animate().cancel();
         getViewTreeObserver().removeOnPreDrawListener(syncEdge);
         super.onDetachedFromWindow();
     }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        scheduleClock();
         if (edge != null) {
             getViewTreeObserver().removeOnPreDrawListener(syncEdge);
             getViewTreeObserver().addOnPreDrawListener(syncEdge);

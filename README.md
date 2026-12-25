@@ -10,6 +10,17 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.23.0 列表、弹窗和选择器
+
+<img src="docs/screenshots/home-idle-023.png" width="200" alt="停止滚动后显示时钟"> <img src="docs/screenshots/picker-values-023.png" width="200" alt="选择器菜单中的已保存值"> <img src="docs/screenshots/alert-scroll-023.png" width="200" alt="长消息滚动到底部">
+
+- 首页按导航与手势、操作与选择、列表与显示分组。顶部时钟随列表缩小、淡出。滚动停止两秒后，已经隐藏或大部分移出的时钟会重新出现。应用可以给 `getList()` 设置自己的滚动监听器，时钟和底部按钮仍会跟随列表。
+- 「日期与时间」的七个入口分别记住最后确认的值。直接返回保留原值。第一次进入「限时训练」仍从 00:00 开始，演示范围外的值如何在滚动后修正。时间、日期和时长只保存在演示应用中。
+- 长消息弹窗支持触摸和 API 26 以上的旋转表冠。圆屏使用弧形滚动指示器，方屏使用直线。底部按钮文字淡入不足一半时不接受点击。
+- 滚轮向无障碍服务提供实际选项总数和当前值。API 16 起可逐项向前或向后调节。对非活动列执行点击可切列，对活动列执行点击可前进。
+
+[交互检查和验证范围](docs/comparison.md#列表时钟弹窗与选择器)
+
 ## 0.22.0 列表标题和分组标题
 
 <img src="docs/screenshots/list-headers-round.png" width="210" alt="圆屏列表中的分组标题"> <img src="docs/screenshots/list-headers-android-4.4.png" width="210" alt="Android 4.4 方屏分组标题">

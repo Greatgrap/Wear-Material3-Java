@@ -43,12 +43,24 @@ public final class WearAlertDialog extends WearDialog {
         private final LinearLayout actions;
         private final View spacer;
         private final TextView title, body;
+        final ScrollView scroll;
+        private final RotaryInput rotary = new RotaryInput(this);
+        private float remainder;
+        private final ScrollIndicator indicator = new ScrollIndicator(this);
+        private boolean reduced;
 
         Content(Context c, CharSequence heading, CharSequence message, CharSequence edgeLabel) {
             super(c);
             setOrientation(VERTICAL);
             setBackgroundColor(WearTheme.color(c, R.color.wear_background));
-            ScrollView scroll = new ScrollView(c);
+            new WearMotion(this, value -> reduced = value);
+            scroll = new ScrollView(c) {
+                @Override protected void onScrollChanged(int x, int y, int oldX, int oldY) {
+                    super.onScrollChanged(x, y, oldX, oldY);
+                    if (y != oldY) indicator.show();
+                }
+            };
+            scroll.setVerticalScrollBarEnabled(false);
             scroll.setFillViewport(true);
             scroll.setOverScrollMode(OVER_SCROLL_IF_CONTENT_SCROLLS);
             scroll.setVerticalFadingEdgeEnabled(true);
@@ -59,6 +71,7 @@ public final class WearAlertDialog extends WearDialog {
             title = Ui.text(c, 16, R.color.wear_on_background);
             WearTheme.Font.TITLE.apply(title);
             title.setText(heading);
+            if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
             title.setMaxLines(3);
             title.setEllipsize(TextUtils.TruncateAt.END);
             title.setGravity(Gravity.CENTER);
@@ -121,6 +134,43 @@ public final class WearAlertDialog extends WearDialog {
                 viewport.addView(edge, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
                 addView(viewport, -1, -1);
             }
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            if (changed && scroll.canScrollVertically(1)) indicator.show();
+        }
+
+        @Override protected void dispatchDraw(Canvas c) {
+            super.dispatchDraw(c);
+            int content = scroll.getChildAt(0).getHeight();
+            int range = content - scroll.getHeight();
+            if (range > 0 && indicator.visible()) indicator.draw(c, scroll.getScrollY() / (float) range,
+                    scroll.getHeight() / (float) content, !reduced);
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            indicator.reset();
+            remainder = 0;
+            super.onDetachedFromWindow();
+        }
+
+        @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
+            if (!RotaryInput.matches(event)) return super.dispatchGenericMotionEvent(event);
+            float delta = rotary.pixels(event);
+            if (delta * remainder < 0) remainder = 0;
+            float pixels = remainder + delta;
+            int step = Math.round(pixels);
+            remainder = pixels - step;
+            if (step != 0) {
+                int before = scroll.getScrollY();
+                scroll.scrollBy(0, step);
+                if (before == scroll.getScrollY()) {
+                    remainder = 0;
+                    rotary.feedback(true);
+                }
+            }
+            return true;
         }
 
         @Override protected void onMeasure(int widthSpec, int heightSpec) {

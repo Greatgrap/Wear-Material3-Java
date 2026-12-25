@@ -46,31 +46,13 @@ public class MainActivity extends Activity {
             case "home": return home();
             case "edgeDemo": return edgeDemo(state);
             case "pickerMenu": return pickerMenu();
-            case "timePicker": return timePicker();
-            case "seconds": return showTime(WearTimePicker.Type.HOURS_MINUTES_SECONDS);
-            case "period": return showTime(WearTimePicker.Type.HOURS_MINUTES_AM_PM);
+            case "timePicker": return showTime("time", WearTimePicker.Type.HOURS_MINUTES);
+            case "seconds": return showTime(route, WearTimePicker.Type.HOURS_MINUTES_SECONDS);
+            case "period": return showTime(route, WearTimePicker.Type.HOURS_MINUTES_AM_PM);
             case "date":
-                WearDatePicker date = new WearDatePicker(this);
-                date.setOnDatePickedListener((y, m, d) -> picked(y + "年" + m + "月" + d + "日"));
-                return date;
-            case "boundedDate":
-                WearDatePicker training = new WearDatePicker(this, null, WearDatePicker.Type.YEAR_MONTH_DAY);
-                training.setRange(2028, 2, 20, 2028, 3, 10);
-                training.setDate(2028, 2, 29);
-                training.setOnDatePickedListener((y, m, d) -> picked(m + " 月 " + d + " 日"));
-                return training;
-            case "boundedDuration":
-                WearDurationPicker timer = new WearDurationPicker(this, null,
-                        WearDurationPicker.Type.MINUTES_SECONDS);
-                timer.setRange(90, 330);
-                timer.setInitialDuration(0);
-                timer.setOnDurationPickedListener(s -> picked(s / 60 + " 分 " + s % 60 + " 秒"));
-                return timer;
+            case "boundedDate": return showDate(route);
             case "duration":
-                WearDurationPicker duration = new WearDurationPicker(this);
-                duration.setDuration(300);
-                duration.setOnDurationPickedListener(s -> picked(s + " 秒"));
-                return duration;
+            case "boundedDuration": return showDuration(route);
             case "dialogs": return dialogs();
             case "horizontal": return pager(false);
             case "vertical": return pager(true);
@@ -100,22 +82,25 @@ public class MainActivity extends Activity {
                 .setSecondaryLabel("时间、日期与时长"));
         menu.add(button("对话框", TONAL, v -> navigator.navigate("dialogs")).setIcon(R.drawable.ic_dialog)
                 .setSecondaryLabel("确认、成功与失败"));
+        menu.subHeader("导航与手势");
         menu.add(button("横向分页", TONAL, v -> navigator.navigate("horizontal")).setIcon(R.drawable.ic_pages)
                 .setSecondaryLabel("左右滑动 · 弧形页码"));
         menu.add(button("纵向分页", TONAL, v -> navigator.navigate("vertical")).setIcon(R.drawable.ic_pages)
                 .setSecondaryLabel("上下滑动 · 侧边页码"));
         menu.add(button("左滑操作", TONAL, v -> navigator.navigate("reveal")).setIcon(R.drawable.ic_reveal)
                 .setSecondaryLabel("常用、收藏与撤销"));
+        menu.subHeader("操作与选择");
         menu.add(button("按钮与卡片", TONAL, v -> navigator.navigate("buttons")).setIcon(R.drawable.ic_touch)
                 .setSecondaryLabel("样式与点击反馈"));
         menu.add(button("选择控件", TONAL, v -> navigator.navigate("selection")).setIcon(R.drawable.ic_select)
                 .setSecondaryLabel("开关、复选与单选"));
         menu.add(button("滑块与进度", TONAL, v -> navigator.navigate("progress")).setIcon(R.drawable.ic_tune));
-        menu.add(button("长列表", TONAL, v -> navigator.navigate("longList")).setIcon(R.drawable.ic_list)
-                .setSecondaryLabel("1,000 行 · 滚动回收"));
         menu.add(button("滚轮选择器", TONAL, v -> navigator.navigate("picker")).setIcon(R.drawable.ic_tune));
         menu.add(button("步进器", TONAL, v -> navigator.navigate("stepper")).setIcon(R.drawable.ic_tune)
                 .setSecondaryLabel("长按查看形状变化"));
+        menu.subHeader("列表与显示");
+        menu.add(button("长列表", TONAL, v -> navigator.navigate("longList")).setIcon(R.drawable.ic_list)
+                .setSecondaryLabel("1,000 行 · 滚动回收"));
         menu.add(button("环境模式预览", TONAL, v -> navigator.navigate("ambient")).setIcon(R.drawable.ic_clock)
                 .setSecondaryLabel("黑底时钟 · 点按退出"));
         return menu;
@@ -166,43 +151,73 @@ public class MainActivity extends Activity {
 
     private View pickerMenu() {
         WearScreen screen = new WearScreen(this).header("日期与时间");
-        screen.add(button("时、分", FILLED, v -> navigator.navigate("timePicker")));
-        screen.add(button("时、分、秒", TONAL, v -> navigator.navigate("seconds")));
-        screen.add(button("12 小时制", TONAL, v -> navigator.navigate("period")));
-        screen.add(button("日期", TONAL, v -> navigator.navigate("date")));
-        screen.add(button("时长", TONAL, v -> navigator.navigate("duration")));
-        screen.add(button("训练日期", TONAL, v -> navigator.navigate("boundedDate"))
-                .setSecondaryLabel("2028 年 2 月 20 日至 3 月 10 日"));
-        screen.add(button("限时训练", TONAL, v -> navigator.navigate("boundedDuration"))
-                .setSecondaryLabel("1 分 30 秒至 5 分 30 秒"));
+        screen.add(pickerRow("时、分", "time", FILLED));
+        screen.add(pickerRow("时、分、秒", "seconds", TONAL));
+        screen.add(pickerRow("12 小时制", "period", TONAL));
+        screen.subHeader("日期与时长", R.drawable.ic_clock);
+        screen.add(pickerRow("日期", "date", TONAL));
+        screen.add(pickerRow("时长", "duration", TONAL));
+        screen.subHeader("范围限制");
+        screen.add(pickerRow("训练日期", "boundedDate", TONAL));
+        screen.add(pickerRow("限时训练", "boundedDuration", TONAL));
         return screen;
     }
 
-    private void picked(String text) {
-        navigator.pop();
-        feedback(true, text);
+    private WearButton pickerRow(String label, String key, WearButton.Variant variant) {
+        WearButton row = button(label, variant, v -> navigator.navigate(key.equals("time") ? "timePicker" : key));
+        row.setTag(key);
+        return row.setSecondaryLabel(PickerValues.summary(key, PickerValues.read(getPreferences(0), key)));
     }
 
-    private View showTime(WearTimePicker.Type type) {
+    private void picked(String key, int value) {
+        getPreferences(0).edit().putInt(key, value).apply();
+        // Refresh the existing row, preserving the menu's current scroll position.
+        int depth = navigator.getChildCount();
+        View previous = depth < 2 ? null : navigator.getChildAt(depth - 2);
+        if (previous instanceof WearScreen) {
+            android.widget.ListAdapter rows = ((WearScreen) previous).getList().getAdapter();
+            for (int i = 0; i < rows.getCount(); i++) {
+                Object item = rows.getItem(i);
+                if (item instanceof WearButton && key.equals(((WearButton) item).getTag())) {
+                    ((WearButton) item).setSecondaryLabel(PickerValues.summary(key, value));
+                    break;
+                }
+            }
+        }
+        navigator.pop();
+        feedback(true, "已保存 " + PickerValues.format(key, value));
+    }
+
+    private View showTime(String key, WearTimePicker.Type type) {
         WearTimePicker time = new WearTimePicker(this, null, type);
-        time.setTime(14, 30);
-        time.setOnTimeWithSecondsPickedListener((h, m, s) -> picked(String.format(
-                java.util.Locale.ROOT, type == WearTimePicker.Type.HOURS_MINUTES_SECONDS
-                        ? "%02d:%02d:%02d" : "%02d:%02d", h, m, s)));
+        int value = PickerValues.read(getPreferences(0), key);
+        boolean seconds = type == WearTimePicker.Type.HOURS_MINUTES_SECONDS;
+        int minutes = seconds ? value / 60 : value;
+        time.setTime(minutes / 60, minutes % 60, seconds ? value % 60 : 0);
+        time.setOnTimeWithSecondsPickedListener((h, m, s) ->
+                picked(key, seconds ? h * 3600 + m * 60 + s : h * 60 + m));
         return time;
     }
 
-    private View timePicker() {
-        WearTimePicker picker = new WearTimePicker(this);
-        picker.setLabels("小时", "分钟");
-        int saved = getPreferences(0).getInt("time", 8 * 60 + 30);
-        picker.setTime(saved / 60, saved % 60);
-        picker.setOnTimePickedListener((hour, minute) -> {
-            getPreferences(0).edit().putInt("time", hour * 60 + minute).apply();
-            navigator.pop();
-            feedback(true, String.format(java.util.Locale.ROOT, "已保存 %02d:%02d", hour, minute));
-        });
-        return picker;
+    private View showDate(String key) {
+        boolean bounded = key.equals("boundedDate");
+        WearDatePicker date = bounded ? new WearDatePicker(this, null, WearDatePicker.Type.YEAR_MONTH_DAY)
+                : new WearDatePicker(this);
+        if (bounded) date.setRange(2028, 2, 20, 2028, 3, 10);
+        int value = PickerValues.read(getPreferences(0), key);
+        date.setDate(value / 10000, value / 100 % 100, value % 100);
+        date.setOnDatePickedListener((y, m, d) -> picked(key, 10000 * y + 100 * m + d));
+        return date;
+    }
+
+    private View showDuration(String key) {
+        boolean bounded = key.equals("boundedDuration");
+        WearDurationPicker timer = bounded ? new WearDurationPicker(this, null,
+                WearDurationPicker.Type.MINUTES_SECONDS) : new WearDurationPicker(this);
+        if (bounded) timer.setRange(90, 330);
+        timer.setInitialDuration(PickerValues.read(getPreferences(0), key));
+        timer.setOnDurationPickedListener(seconds -> picked(key, seconds));
+        return timer;
     }
 
     private View pager(boolean vertical) {

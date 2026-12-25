@@ -46,6 +46,9 @@ public class EdgeButton extends TextView {
     private int targetHeight = -1;
     private ValueAnimator settle;
     private int hidden;
+    private boolean reduced;
+    // The label fades in between 30 and 38dp. Keep a barely visible action out of hit testing.
+    private boolean actionable() { return textAlpha >= .5f; }
     private Size size = Size.SMALL;
     private int enabledBackground, enabledForeground;
 
@@ -86,6 +89,10 @@ public class EdgeButton extends TextView {
         setFocusable(true);
         falloff.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         setBackgroundColor(WearTheme.color(c, R.color.wear_primary));
+        new WearMotion(this, value -> {
+            reduced = value;
+            if (value && settle != null && settle.isStarted()) settle.end();
+        });
         if (android.os.Build.VERSION.SDK_INT >= 23) setForeground(Compat.ripple(ColorStateList.valueOf(0x33000000), null, null));
     }
 
@@ -151,7 +158,7 @@ public class EdgeButton extends TextView {
         if (height == targetHeight && !(scrolling && running)) return;
         targetHeight = height;
         if (running) settle.cancel();
-        if (scrolling || available == Integer.MAX_VALUE || !Compat.attached(this)
+        if (scrolling || reduced || available == Integer.MAX_VALUE || !Compat.attached(this)
                 || (!running && Math.abs(available - height) <= 16 * density)) {
             showHeight(height);
             return;
@@ -202,7 +209,7 @@ public class EdgeButton extends TextView {
         float dp = (h - 2 * pad) / density;
         containerAlpha = fade(dp, 4, 30);
         textAlpha = fade(dp, 30, 38);
-        if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(textAlpha > 0 ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(actionable() ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 : IMPORTANT_FOR_ACCESSIBILITY_NO);
         mask.reset();
         if (w <= 2 * pad || h <= 2 * pad || containerAlpha == 0) return;
@@ -235,12 +242,12 @@ public class EdgeButton extends TextView {
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN &&
-                (textAlpha <= 0 || event.getY() < hidden)) return false;
+                (!actionable() || event.getY() < hidden)) return false;
         return super.dispatchTouchEvent(event);
     }
 
     @Override public boolean performClick() {
-        return isEnabled() && textAlpha > 0 && super.performClick();
+        return isEnabled() && actionable() && super.performClick();
     }
 
     @Override protected void onDraw(Canvas canvas) {
@@ -279,6 +286,8 @@ public class EdgeButton extends TextView {
             canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * containerAlpha), Canvas.ALL_SAVE_FLAG);
         canvas.clipPath(mask);
         super.draw(canvas);
+        if (android.os.Build.VERSION.SDK_INT < 23 && isEnabled() && isPressed())
+            canvas.drawColor(0x33000000);
         canvas.restoreToCount(save);
     }
 }

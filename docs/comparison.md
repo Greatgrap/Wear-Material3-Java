@@ -48,7 +48,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.22.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.23.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 ## 列表标题
 
@@ -320,6 +320,18 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 <img src="comparisons/alertContent_shortTitle_confirmDismissButtons_SMALL_TLC.png" width="220" alt="确认对话框"> <img src="comparisons/successConfirmation_icon_text_SMALL.png" width="220" alt="成功反馈"> <img src="comparisons/failureConfirmation_generic_icon_text_SMALL.png" width="220" alt="失败反馈">
 
 仍可见文字宽度和边缘抗锯齿差异。上游 `EdgeButtonScreenshotTest` 使用 `BasicText("Text")`；Java 使用控件默认的 LabelMedium，文字比参考图更宽。
+
+## 列表时钟、弹窗与选择器
+
+<img src="screenshots/picker-values-023.png" width="205" alt="保存后的菜单"> <img src="screenshots/picker-second-023.png" width="205" alt="重新打开后秒列保持 01">
+
+演示应用检查中，将 14:30:00 的秒列改到 01，确认后检查菜单，再结束进程并重启。再次打开时仍为 14:30:01。滑动后直接返回，菜单继续保留已确认的值。
+
+- `ScreenChecks` 给列表添加外部监听器，滚到第 8 个位置。检查滚动回调、时钟隐藏及闲置后的透明度、缩放和位移。
+- 秒列循环时，无障碍事件应报告 60 个选项。API 16 起检查单步跨界、非循环边界、禁用状态和切列。另检查中午、午夜和闰日的菜单文案。
+- `GoldenCapture` 在 API 27 和 30 模拟器上将合成的表冠事件通过导航容器传给长消息弹窗，检查滚到底部和反向回顶。还检查底部按钮在收起、部分展开及完全展开时的点击行为。
+
+以上为运行和交互检查，未计入 235 组静态对照。无障碍节点和操作通过 Android API 检查，尚未在真表上听取 TalkBack 播报。
 
 ## 交互回归
 
