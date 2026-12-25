@@ -738,6 +738,7 @@ public final class GoldenCapture extends Instrumentation {
         checkExpandingLabel(host);
         checkPlaceholder(host);
         RefreshChecks.exercise(this, host);
+        PhoneAndTextChecks.exercise(this, host);
         runOnMainSync(host::finish);
     }
 

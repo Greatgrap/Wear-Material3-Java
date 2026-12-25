@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
             case "selection": return selection();
             case "progress": return progress(state);
             case "longList": return longList(state);
+            case "animatedText": return animatedText(state);
             case "picker": return picker(state);
             case "stepper": return stepper();
             case "ambient":
@@ -99,6 +100,8 @@ public class MainActivity extends Activity {
         menu.add(button("步进器", TONAL, v -> navigator.navigate("stepper")).setIcon(R.drawable.ic_tune)
                 .setSecondaryLabel("长按查看形状变化"));
         menu.subHeader("列表与显示");
+        menu.add(button("字体动画", TONAL, v -> navigator.navigate("animatedText")).setIcon(R.drawable.ic_tune)
+                .setSecondaryLabel("字号、字重与字宽"));
         menu.add(button("长列表", TONAL, v -> navigator.navigate("longList")).setIcon(R.drawable.ic_list)
                 .setSecondaryLabel("1,000 行 · 下拉刷新"));
         menu.add(button("环境模式预览", TONAL, v -> navigator.navigate("ambient")).setIcon(R.drawable.ic_clock)
@@ -238,6 +241,8 @@ public class MainActivity extends Activity {
                 }).show()));
         screen.add(button("成功反馈", TONAL, v -> feedback(true, "同步成功")));
         screen.add(button("失败反馈", TONAL, v -> feedback(false, "同步失败")));
+        screen.add(button("请查看手机", TONAL, v -> new WearOpenOnPhoneDialog(this).show())
+                .setSecondaryLabel("仅演示接续提示"));
         screen.add(button("长消息与底部按钮", TONAL, v -> new WearAlertDialog(this,
                 "无法连接手机", "请检查手机和手表的蓝牙是否打开，并将两台设备靠近。\n\n"
                 + "如果仍然无法连接，请在手机上打开配套应用，检查配对状态。"
@@ -594,6 +599,47 @@ public class MainActivity extends Activity {
                 .setEdgeButton(edge("保存", v -> {
             getPreferences(0).edit().putInt("level", level).apply();
             feedback(true, "已保存 " + level*10 + "%");
+        }));
+    }
+
+    private View animatedText(Bundle state) {
+        WearScreen screen = new WearScreen(this).header("字体动画");
+        WearAnimatedText sample = new WearAnimatedText(this);
+        sample.setText("08:31");
+        sample.setFontRange(24, 46, 250, 850, 78, 118);
+        sample.setTextColor(WearTheme.color(this, dev.javawear.md3.R.color.wear_primary));
+        sample.setPadding(0, dp(4), 0, dp(4));
+        WearSlider slider = new WearSlider(this);
+        slider.setMax(100);
+        slider.setTrackDraggable(true);
+        slider.setProgressAnimationEnabled(false);
+        slider.setContentDescription("字体动画进度");
+        slider.setProgress(state.getInt("fontProgress", 50));
+        sample.setProgressFraction(slider.getProgress() / 100f);
+        android.animation.ValueAnimator preview = new android.animation.ValueAnimator();
+        preview.addUpdateListener(a -> slider.setProgress((int) a.getAnimatedValue()));
+        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean user) {
+                if (user) preview.cancel();
+                sample.setProgressFraction(value / 100f);
+                state.putInt("fontProgress", value);
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { preview.cancel(); }
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        screen.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) { preview.cancel(); }
+        });
+        return screen.add(sample).add(slider).add(button("播放动画", TONAL, v -> {
+            preview.cancel();
+            if (sample.isMotionReduced()) {
+                slider.setProgress(100);
+                return;
+            }
+            preview.setIntValues(0, 100, 0);
+            preview.setDuration(2400);
+            preview.start();
         }));
     }
 

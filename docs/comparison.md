@@ -48,7 +48,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.26.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.27.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 ## 列表标题
 
@@ -330,6 +330,12 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 | <img src="screenshots/check-before-android44.png" width="200" alt="只有紫色背景和同步成功文字"> | <img src="screenshots/check-after-android44.png" width="200" alt="紫色背景中央显示完整勾号"> |
 
 在同一台 Android 4.4.2 模拟器上打开「对话框」中的成功反馈，约 1.25 秒后截取屏幕。旧版在软件画布测试中可以画出勾号，但实际窗口没有显示。API 20 及以下现在按 [PathMeasure.getSegment 文档](https://developer.android.com/reference/android/graphics/PathMeasure#getSegment(float,%20float,%20android.graphics.Path,%20boolean)) 的建议给截取的路径追加零长度线段。回归时还应确认保存时间后的成功提示也显示完整的勾号。
+
+## 手机接续与字体动画
+
+`PhoneAndTextChecks` 在 API 27 和 30 上采样手机提示的 0、1800、3999 毫秒三帧，检查进度与颜色变化。减少动态效果时，0 和 3000 毫秒的图像应相同。另在弹窗提前取消后重用同一实例，检查旧定时器不会关闭新窗口，每次关闭只回调一次。计时测试使用系统默认无障碍超时设置。
+
+字体测试固定字号，检查起点、中点与终点的字形变化及测量尺寸，另检查减少动态效果、恢复进度、混排和空字符串。官方 AnimatedText 从 API 31 起使用逐字形定位。本项目用 Android 文字布局绘制单行文本，API 26 起使用内置字体的字重和字宽轴，低版本近似显示。两项新功能都未计入 235 组静态对照，尚未逐帧核对官方实现。
 
 ## 下拉刷新
 

@@ -10,6 +10,29 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.27.0 手机接续提示与字体动画
+
+<img src="docs/screenshots/phone-027.png" width="210" alt="手机接续提示和环形计时"> <img src="docs/screenshots/animated-text-027.png" width="210" alt="在滑块上预览字号、字重与字宽变化">
+
+「对话框 → 请查看手机」演示 `WearOpenOnPhoneDialog`。默认显示 4 秒，可右滑或按返回键关闭。API 29 起按系统无障碍建议延长显示时间。弹窗只负责提示，宿主应用自行发起手机端操作。需要嵌入页面时可使用 `WearOpenOnPhoneDialog.Content`，由页面控制退出。
+
+```java
+new WearOpenOnPhoneDialog(context).setDurationMillis(4000).show();
+```
+
+「列表与显示 → 字体动画」支持拖动滑块和往返播放。单行文字以两个端点的较大宽高预留空间，默认居中。开启减少动态效果后直接显示结束字形。
+
+```java
+WearAnimatedText sample = new WearAnimatedText(context);
+sample.setText("08:31");
+sample.setFontRange(24, 46, 250, 850, 78, 118);
+sample.setProgressFraction(.5f);
+```
+
+`setFontRange` 依次接收起止字号（sp）、字重（100–1000）、字宽（25–151）。API 26 起使用内置可变字体，未收录的字符由系统字体回退，字重及字宽可能不变。API 14–25 使用字号、水平缩放和常规／粗体近似显示。用动画逐帧设置滑块进度时，可调用 `WearSlider.setProgressAnimationEnabled(false)` 避免重复过渡。
+
+[功能覆盖清单](docs/coverage.md) · [测试范围与限制](docs/comparison.md#手机接续与字体动画)
+
 ## 0.26.0 下拉刷新
 
 在首页「列表与显示 → 长列表」回到顶部，下拉并松手，或点按首行。演示应用模拟 1.5 秒的本地刷新，完成后显示累计次数，不请求网络。
@@ -490,7 +513,7 @@ public class SettingsActivity extends Activity {
 
 ## 验证范围与差异
 
-已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 23 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
+已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 24 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
 
 这是独立的 View 实现。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
 

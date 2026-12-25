@@ -58,6 +58,9 @@ WearCard adapts the layout and styling of Card.kt and CardTokens.kt.
 WearExpandingLabel adapts FadingExpandingLabel.kt and MotionScheme.kt.
 WearPlaceholder adapts Placeholder.kt and MotionTokens.kt.
 WearPullToRefresh adapts PullToRefresh.kt.
+WearOpenOnPhoneDialog and PhoneIcon adapt OpenOnPhoneDialog.kt and the
+contours and keyframes in res/drawable/wear_m3c_open_on_phone_animation.xml.
+WearAnimatedText adapts the sizing, motion and caching behavior of AnimatedText.kt.
 WearToggleButton adapts TextToggleButton.kt and IconToggleButton.kt,
 including their color, shape and sizing tokens.
 RoundButtonStyle, WearTextButton and IconButton adapt the shapes,

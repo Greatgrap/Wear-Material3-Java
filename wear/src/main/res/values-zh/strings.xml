@@ -1,4 +1,5 @@
 <resources>
+    <string name="wear_open_on_phone">请查看手机</string>
     <string name="wear_hour">小时</string>
     <string name="wear_next">下一步</string>
     <string name="wear_hours">小时</string>

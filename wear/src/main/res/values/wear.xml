@@ -1,4 +1,5 @@
 <resources>
+    <string name="wear_open_on_phone">Check your phone</string>
     <!-- Adapted from AndroidX Wear Material3 PaletteTokens / ColorTokens (Apache-2.0). -->
     <color name="wear_primary">#E9DDFF</color>
     <color name="wear_primary_dim">#D0BCFF</color>

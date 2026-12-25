@@ -48,6 +48,7 @@ public class WearSlider extends SeekBar {
     private float fraction, target = -1;
     private float valueStart, valueEnd;
     private boolean mapped;
+    private boolean animateProgress = true;
     private float trackY;
     private int end, pointer, focusEnd = -1;
     private boolean repeated, userStep, draggable, dragging, showMinimum, showFocus;
@@ -181,6 +182,16 @@ public class WearSlider extends SeekBar {
 
     public void setShowMinimumSegment(boolean show) { showMinimum = show; invalidate(); }
     public void setTrackDraggable(boolean enabled) { draggable = enabled; }
+
+    /** Disable the step transition when the caller already supplies animated values. */
+    public void setProgressAnimationEnabled(boolean enabled) {
+        animateProgress = enabled;
+        if (!enabled) {
+            motion.cancel();
+            target = -1;
+            invalidate();
+        }
+    }
     public void setInsetFocusRing(boolean enabled) { showFocus = enabled; invalidate(); }
     public void setFocusRingColor(int argb) { focusColor = argb; invalidate(); }
 
@@ -345,7 +356,7 @@ public class WearSlider extends SeekBar {
         float value = count == 0 ? 0 : ((long) getProgress() - min + (showMinimum ? 1 : 0)) / (float) count;
         if (value != target) {
             motion.cancel();
-            if (target < 0 || dragging || !Compat.attached(this) || WearMotion.reduced(getContext()))
+            if (!animateProgress || target < 0 || dragging || !Compat.attached(this) || WearMotion.reduced(getContext()))
                 fraction = value;
             else {
                 motion.setFloatValues(fraction, value);

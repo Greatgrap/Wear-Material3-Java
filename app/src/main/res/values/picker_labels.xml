@@ -1,6 +1,7 @@
 <!-- Overrides consumed by the wear library, so the demo labels stay Chinese on English devices. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
     <string name="wear_hour">小时</string>
+    <string name="wear_open_on_phone">请查看手机</string>
     <string name="wear_next">下一步</string>
     <string name="wear_hours">小时</string>
     <string name="wear_minutes">分钟</string>
