@@ -61,7 +61,7 @@ public class MainActivity extends Activity {
             case "split": return splitButtons();
             case "selection": return selection();
             case "progress": return progress(state);
-            case "longList": return longList();
+            case "longList": return longList(state);
             case "picker": return picker(state);
             case "stepper": return stepper();
             case "ambient":
@@ -100,7 +100,7 @@ public class MainActivity extends Activity {
                 .setSecondaryLabel("长按查看形状变化"));
         menu.subHeader("列表与显示");
         menu.add(button("长列表", TONAL, v -> navigator.navigate("longList")).setIcon(R.drawable.ic_list)
-                .setSecondaryLabel("1,000 行 · 滚动回收"));
+                .setSecondaryLabel("1,000 行 · 下拉刷新"));
         menu.add(button("环境模式预览", TONAL, v -> navigator.navigate("ambient")).setIcon(R.drawable.ic_clock)
                 .setSecondaryLabel("黑底时钟 · 点按退出"));
         return menu;
@@ -597,17 +597,46 @@ public class MainActivity extends Activity {
         }));
     }
 
-    private View longList() {
-        WearScreen screen = new WearScreen(this);
-        screen.setAdapter(new BaseAdapter() {
+    private View longList(Bundle state) {
+        WearPullToRefresh screen = new WearPullToRefresh(this);
+        class Rows extends BaseAdapter implements Runnable {
+            void refresh() {
+                if (screen.isRefreshing()) return;
+                screen.setRefreshing(true);
+                notifyDataSetChanged();
+                screen.postDelayed(this, 1500);
+            }
+            @Override public void run() {
+                state.putInt("refreshCount", state.getInt("refreshCount") + 1);
+                screen.setRefreshing(false);
+                notifyDataSetChanged();
+            }
             @Override public int getCount() { return 1000; }
             @Override public String getItem(int i) { return "项目 " + (i+1); }
             @Override public long getItemId(int i) { return i; }
             @Override public View getView(int i, View old, ViewGroup parent) {
                 WearButton row = old == null ? new WearButton(MainActivity.this).setVariant(TONAL) : (WearButton) old;
                 row.setLabel(getItem(i));
-                row.setOnClickListener(v -> confirm("已选择", getItem(i)));
+                if (i == 0) {
+                    int count = state.getInt("refreshCount");
+                    row.setSecondaryLabel(screen.isRefreshing() ? "正在刷新…" :
+                            count == 0 ? "下拉或点按刷新" : "已刷新 " + count + " 次 · 点按刷新");
+                    row.setOnClickListener(v -> refresh());
+                } else {
+                    row.setSecondaryLabel(null);
+                    row.setOnClickListener(v -> confirm("已选择", getItem(i)));
+                }
                 return row;
+            }
+        }
+        Rows rows = new Rows();
+        screen.setAdapter(rows);
+        screen.setOnRefreshListener(rows::refresh);
+        screen.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View v) {}
+            @Override public void onViewDetachedFromWindow(View v) {
+                v.removeCallbacks(rows);
+                screen.setRefreshing(false);
             }
         });
         return screen;

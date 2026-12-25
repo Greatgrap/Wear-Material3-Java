@@ -10,6 +10,26 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.26.0 下拉刷新
+
+在首页「列表与显示 → 长列表」回到顶部，下拉并松手，或点按首行。演示应用模拟 1.5 秒的本地刷新，完成后显示累计次数，不请求网络。
+
+<img src="docs/screenshots/refresh-active.png" width="210" alt="长列表刷新中"> <img src="docs/screenshots/refresh-done.png" width="210" alt="首行显示刷新次数">
+
+`WearPullToRefresh` 继承 `WearScreen`，支持原有的 `add`、`setAdapter` 和 `getList`。回调内调用 `setRefreshing(true)` 接受刷新，完成或失败后在主线程调用 `setRefreshing(false)`。直接切换状态不会触发回调。
+
+```java
+WearPullToRefresh screen = new WearPullToRefresh(context);
+screen.setAdapter(adapter);
+screen.setOnRefreshListener(() -> {
+    screen.setRefreshing(true);
+    // 此处用延时模拟异步任务
+    screen.postDelayed(() -> screen.setRefreshing(false), 1500);
+});
+```
+
+默认阈值为 34dp，扣除触摸容差后手指需下拉超过约 68dp，松手才触发。可用 `setThresholdDp` 调整，用 `getDistanceFraction()` 读取当前比例。超过阈值后继续下拉会逐渐增加阻力。此实现面向内置列表，未支持任意嵌套滚动内容或自定义指示器插槽。
+
 ## 0.25.0 加载占位与扫光
 
 在「滑块与进度 → 加载占位」中点按「显示内容」和「重新加载」，可以反复切换状态。演示数据保存在本地，无需联网。
@@ -386,7 +406,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n dev.javawear.demo/.MainActivity
 ```
 
-在首页上下滑动，点击进入各组件页面。右滑或系统返回键返回上一级。长列表有 1,000 行，点击任意行可核对选中的编号。
+在首页上下滑动，点击进入各组件页面。右滑或系统返回键返回上一级。长列表有 1,000 行，首行可点按刷新，点击其余行可核对选中的编号。
 
 ## 在自己的应用中使用
 

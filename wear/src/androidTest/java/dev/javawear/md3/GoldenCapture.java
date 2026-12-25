@@ -737,6 +737,7 @@ public final class GoldenCapture extends Instrumentation {
         GroupChecks.exercise(this, host);
         checkExpandingLabel(host);
         checkPlaceholder(host);
+        RefreshChecks.exercise(this, host);
         runOnMainSync(host::finish);
     }
 

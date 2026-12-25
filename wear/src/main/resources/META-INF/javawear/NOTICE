@@ -57,6 +57,7 @@ WearListHeader adapts ListHeader.kt, ListHeaderTokens.kt and ListSubHeaderTokens
 WearCard adapts the layout and styling of Card.kt and CardTokens.kt.
 WearExpandingLabel adapts FadingExpandingLabel.kt and MotionScheme.kt.
 WearPlaceholder adapts Placeholder.kt and MotionTokens.kt.
+WearPullToRefresh adapts PullToRefresh.kt.
 WearToggleButton adapts TextToggleButton.kt and IconToggleButton.kt,
 including their color, shape and sizing tokens.
 RoundButtonStyle, WearTextButton and IconButton adapt the shapes,
