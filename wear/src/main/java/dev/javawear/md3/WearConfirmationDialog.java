@@ -178,6 +178,9 @@ public final class WearConfirmationDialog extends WearDialog {
                 float fraction = checkTiming.getInterpolation(Math.min(1f, motion * MOTION_MS / CHECK_MS));
                 check.rewind();
                 if (checkMeasure.getSegment(0, fraction * checkMeasure.getLength(), check, true)) {
+                    // On KitKat and earlier getSegment alone may not invalidate the
+                    // hardware renderer's path cache. Preserve the single contour.
+                    if (Build.VERSION.SDK_INT < 21) check.rLineTo(0, 0);
                     c.scale(u / 10, u / 10);
                     c.translate(-8, 34);
                     c.scale(1.05507f, 1.05556f);

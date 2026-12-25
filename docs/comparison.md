@@ -48,7 +48,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.23.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.23.1 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 ## 列表标题
 
@@ -320,6 +320,14 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 <img src="comparisons/alertContent_shortTitle_confirmDismissButtons_SMALL_TLC.png" width="220" alt="确认对话框"> <img src="comparisons/successConfirmation_icon_text_SMALL.png" width="220" alt="成功反馈"> <img src="comparisons/failureConfirmation_generic_icon_text_SMALL.png" width="220" alt="失败反馈">
 
 仍可见文字宽度和边缘抗锯齿差异。上游 `EdgeButtonScreenshotTest` 使用 `BasicText("Text")`；Java 使用控件默认的 LabelMedium，文字比参考图更宽。
+
+## Android 4.4 成功提示
+
+| 0.23.0 正式版 | 0.23.1 修复版 |
+| --- | --- |
+| <img src="screenshots/check-before-android44.png" width="200" alt="只有紫色背景和同步成功文字"> | <img src="screenshots/check-after-android44.png" width="200" alt="紫色背景中央显示完整勾号"> |
+
+在同一台 Android 4.4.2 模拟器上打开「对话框」中的成功反馈，约 1.25 秒后截取屏幕。旧版在软件画布测试中可以画出勾号，但实际窗口没有显示。API 20 及以下现在按 [PathMeasure.getSegment 文档](https://developer.android.com/reference/android/graphics/PathMeasure#getSegment(float,%20float,%20android.graphics.Path,%20boolean)) 的建议给截取的路径追加零长度线段。回归时还应确认保存时间后的成功提示也显示完整的勾号。
 
 ## 列表时钟、弹窗与选择器
 
