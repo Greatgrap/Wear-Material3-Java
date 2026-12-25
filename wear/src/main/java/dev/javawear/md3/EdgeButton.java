@@ -14,11 +14,9 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.RippleDrawable;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.animation.PathInterpolator;
 import android.widget.TextView;
 
 /** Full-width bottom action for a screen-sized FrameLayout, gravity BOTTOM. */
@@ -39,7 +37,7 @@ public class EdgeButton extends TextView {
     private final Paint falloff = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Drawable icon;
     private int iconSizeDp;
-    private final PathInterpolator easing = new PathInterpolator(.25f, 0, .75f, 1);
+    private final android.view.animation.Interpolator easing = Compat.curve(.25f, 0, .75f, 1);
     private final float density;
     private final int pad;
     private float textAlpha, containerAlpha;
@@ -77,7 +75,7 @@ public class EdgeButton extends TextView {
         pad = Ui.dp(c, 3);
         setTextSize(15);
         WearTheme.Font.LABEL.apply(this);
-        setLetterSpacing(.4f / 15);
+        if (android.os.Build.VERSION.SDK_INT >= 21) setLetterSpacing(.4f / 15);
         setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 8));
         setTextColor(WearTheme.color(c, R.color.wear_on_primary));
         setGravity(Gravity.CENTER);
@@ -88,7 +86,7 @@ public class EdgeButton extends TextView {
         setFocusable(true);
         falloff.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
         setBackgroundColor(WearTheme.color(c, R.color.wear_primary));
-        setForeground(new RippleDrawable(ColorStateList.valueOf(0x33000000), null, null));
+        if (android.os.Build.VERSION.SDK_INT >= 23) setForeground(Compat.ripple(ColorStateList.valueOf(0x33000000), null, null));
     }
 
     public void setSize(Size size) {
@@ -102,15 +100,15 @@ public class EdgeButton extends TextView {
     public void setIcon(int resource) { setIcon(resource, 0); }
 
     public void setIcon(int resource, int dp) {
-        icon = resource == 0 ? null : getContext().getDrawable(resource).mutate();
-        if (icon != null) icon.setTint(getCurrentTextColor());
+        icon = resource == 0 ? null : Compat.drawable(getContext(), resource).mutate();
+        if (icon != null) Compat.tint(icon, getCurrentTextColor());
         iconSizeDp = dp;
         invalidate();
     }
 
     @Override public void setTextColor(int color) {
         super.setTextColor(color);
-        if (icon != null) icon.setTint(color);
+        if (icon != null) Compat.tint(icon, color);
     }
 
     public void setCheckIcon() {
@@ -132,7 +130,7 @@ public class EdgeButton extends TextView {
 
     @Override protected void onMeasure(int widthSpec, int heightSpec) {
         int w = MeasureSpec.getSize(widthSpec);
-        if (w > 0 && getResources().getConfiguration().isScreenRound()) {
+        if (w > 0 && Compat.round(getResources())) {
             // Wrap at the fully open width; never reflow text during a drag.
             float ry = (58 + (size.dp - 46) * 1.42f) * density / 2;
             int side = Math.max(0, Math.round((w - widthFor(w, size.dp * density, ry)) / 2));
@@ -153,7 +151,7 @@ public class EdgeButton extends TextView {
         if (height == targetHeight && !(scrolling && running)) return;
         targetHeight = height;
         if (running) settle.cancel();
-        if (scrolling || available == Integer.MAX_VALUE || !isAttachedToWindow()
+        if (scrolling || available == Integer.MAX_VALUE || !Compat.attached(this)
                 || (!running && Math.abs(available - height) <= 16 * density)) {
             showHeight(height);
             return;
@@ -190,7 +188,7 @@ public class EdgeButton extends TextView {
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (w > 0 && getResources().getConfiguration().isScreenRound()) {
+        if (w > 0 && Compat.round(getResources())) {
             falloff.setShader(new RadialGradient(w/2f, h-pad-w/2f, w/2f,
                     new int[]{Color.WHITE, Color.TRANSPARENT}, new float[]{.875f, 1},
                     Shader.TileMode.CLAMP));
@@ -204,12 +202,12 @@ public class EdgeButton extends TextView {
         float dp = (h - 2 * pad) / density;
         containerAlpha = fade(dp, 4, 30);
         textAlpha = fade(dp, 30, 38);
-        setImportantForAccessibility(textAlpha > 0 ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
+        if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(textAlpha > 0 ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 : IMPORTANT_FOR_ACCESSIBILITY_NO);
         mask.reset();
         if (w <= 2 * pad || h <= 2 * pad || containerAlpha == 0) return;
         contentWidth = w - 2 * pad;
-        if (getResources().getConfiguration().isScreenRound()) {
+        if (Compat.round(getResources())) {
             float height = h - 2 * pad;
             float small = Ui.dp(getContext(), 46);
             float fade = Ui.clamp(1 - height / small);
@@ -225,12 +223,12 @@ public class EdgeButton extends TextView {
             float r = (height - ry + ry * sin) / (1 + tx);
             float right = w / 2f + rx * cos + ty * r;
             float sweep = 90 + (float) Math.toDegrees(Math.atan2(tx, -ty));
-            mask.arcTo(right-r, pad, right+r, pad+2*r, 270, sweep, true);
-            mask.arcTo(w/2f-rx, h-pad-2*ry, w/2f+rx, h-pad, fade*90, 180*(1-fade), false);
-            mask.arcTo(w-right-r, pad, w-right+r, pad+2*r, 270-sweep, sweep, false);
+            mask.arcTo(Compat.rect(right-r, pad, right+r, pad+2*r), 270, sweep, true);
+            mask.arcTo(Compat.rect(w/2f-rx, h-pad-2*ry, w/2f+rx, h-pad), fade*90, 180*(1-fade), false);
+            mask.arcTo(Compat.rect(w-right-r, pad, w-right+r, pad+2*r), 270-sweep, sweep, false);
             mask.close();
         } else {
-            mask.addRoundRect(pad, pad, w-pad, h-pad, h/2f, h/2f, Path.Direction.CW);
+            mask.addRoundRect(Compat.rect(pad, pad, w-pad, h-pad), h/2f, h/2f, Path.Direction.CW);
         }
         mask.offset(0, hidden);
     }
@@ -247,7 +245,7 @@ public class EdgeButton extends TextView {
 
     @Override protected void onDraw(Canvas canvas) {
         if (textAlpha <= 0) return;
-        int save = canvas.saveLayerAlpha(0, hidden, getWidth(), getHeight(), Math.round(255 * textAlpha));
+        int save = canvas.saveLayerAlpha(0, hidden, getWidth(), getHeight(), Math.round(255 * textAlpha), Canvas.ALL_SAVE_FLAG);
         int inner = canvas.save();
         float centerX = getWidth()/2f;
         float centerY = (getHeight() + hidden + getPaddingTop() - getPaddingBottom()) / 2f;
@@ -278,7 +276,7 @@ public class EdgeButton extends TextView {
     @Override public void draw(Canvas canvas) {
         int save = canvas.save();
         if (containerAlpha > 0 && containerAlpha < 1)
-            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * containerAlpha));
+            canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * containerAlpha), Canvas.ALL_SAVE_FLAG);
         canvas.clipPath(mask);
         super.draw(canvas);
         canvas.restoreToCount(save);

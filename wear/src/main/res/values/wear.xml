@@ -31,10 +31,9 @@
     <color name="wear_error_dim">#EC928E</color>
     <color name="wear_error">#F2B8B5</color>
     <color name="wear_on_error">#410E0B</color>
-    <style name="WearDialogTheme" parent="android:style/Theme.Material.NoActionBar.Fullscreen">
+    <style name="WearDialogTheme" parent="android:style/Theme.Holo.NoActionBar.Fullscreen">
         <item name="android:windowIsFloating">false</item>
         <item name="android:windowIsTranslucent">true</item>
-        <item name="android:windowSwipeToDismiss">false</item>
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@null</item>
         <item name="android:backgroundDimEnabled">false</item>

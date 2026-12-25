@@ -40,13 +40,13 @@ public class WearPickerGroup extends LinearLayout {
         WearTheme.Font.TITLE.apply(heading);
         heading.setGravity(Gravity.CENTER);
         heading.setPadding(0, Ui.dp(c, 14), 0, Ui.dp(c, 5));
-        heading.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        if (android.os.Build.VERSION.SDK_INT >= 19) heading.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addView(heading, -1, Ui.dp(c, 38));
         fields = new LinearLayout(c);
         fields.setMotionEventSplittingEnabled(false);
         fields.setBaselineAligned(false);
         fields.setGravity(Gravity.CENTER);
-        fields.setLayoutDirection(LAYOUT_DIRECTION_LTR);
+        if (android.os.Build.VERSION.SDK_INT >= 17) fields.setLayoutDirection(LAYOUT_DIRECTION_LTR);
         LayoutParams bounds = new LayoutParams(-1, 0, 1);
         bounds.topMargin = bounds.bottomMargin = Ui.dp(c, large ? 6 : 4);
         addView(fields, bounds);
@@ -174,8 +174,8 @@ public class WearPickerGroup extends LinearLayout {
         if (!autoCenter || active == null || fields.getWidth() == 0) return;
         float x = (getWidth() - active.getWidth()) / 2f - fields.getLeft() - active.getLeft();
         fields.animate().cancel();
-        if (animate && isAttachedToWindow() && !systemReduced) fields.animate().translationX(x).setDuration(250)
-                .setInterpolator(new android.view.animation.PathInterpolator(.2f, 0, 0, 1)).start();
+        if (animate && Compat.attached(this) && !systemReduced) fields.animate().translationX(x).setDuration(250)
+                .setInterpolator(Compat.curve(.2f, 0, 0, 1)).start();
         else fields.setTranslationX(x);
     }
 

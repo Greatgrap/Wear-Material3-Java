@@ -18,6 +18,7 @@ final class WearMotion extends ContentObserver implements View.OnAttachStateChan
     private boolean registered;
 
     static boolean reduced(Context context) {
+        if (android.os.Build.VERSION.SDK_INT < 17) return false;
         try {
             return Settings.Global.getInt(context.getContentResolver(), KEY, 0) == 1;
         } catch (SecurityException inaccessible) {
@@ -33,6 +34,7 @@ final class WearMotion extends ContentObserver implements View.OnAttachStateChan
     }
 
     @Override public void onViewAttachedToWindow(View v) {
+        if (android.os.Build.VERSION.SDK_INT < 17) return;
         try {
             resolver.registerContentObserver(Settings.Global.getUriFor(KEY), false, this);
             registered = true;
@@ -43,6 +45,7 @@ final class WearMotion extends ContentObserver implements View.OnAttachStateChan
     }
 
     @Override public void onChange(boolean selfChange) {
+        if (android.os.Build.VERSION.SDK_INT < 17) return;
         if (!registered) return;
         try {
             listener.changed(Settings.Global.getInt(resolver, KEY, 0) == 1);

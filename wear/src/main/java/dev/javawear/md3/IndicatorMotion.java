@@ -4,7 +4,6 @@ package dev.javawear.md3;
 
 import android.animation.ValueAnimator;
 import android.view.View;
-import android.view.animation.PathInterpolator;
 
 final class IndicatorMotion {
     private final ValueAnimator animator = ValueAnimator.ofFloat(0, 1);
@@ -16,7 +15,7 @@ final class IndicatorMotion {
     IndicatorMotion(View owner) {
         this.owner = owner;
         animator.setDuration(500);
-        animator.setInterpolator(new PathInterpolator(0, 0, 0, 1));
+        animator.setInterpolator(Compat.curve(0, 0, 0, 1));
         animator.addUpdateListener(a -> {
             float progress = a.getAnimatedFraction();
             start = fromStart + progress * (toStart - fromStart);

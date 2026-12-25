@@ -52,7 +52,7 @@ public final class WearTheme {
                 if (index >= 0) return palette.valueAt(index);
             }
         }
-        return c.getColor(resource);
+        return android.os.Build.VERSION.SDK_INT >= 23 ? c.getColor(resource) : c.getResources().getColor(resource);
     }
 
     /** Cached font instances; glyphs outside the subset use Android's fallback chain. */
@@ -76,7 +76,7 @@ public final class WearTheme {
             }
             if (face == null) face = Typeface.create(weight < 500 ? "sans-serif" : "sans-serif-medium", Typeface.NORMAL);
             text.setTypeface(face);
-            if (this == NUMERAL || this == NUMERAL_SMALL) text.setLetterSpacing(0);
+            if (Build.VERSION.SDK_INT >= 21 && (this == NUMERAL || this == NUMERAL_SMALL)) text.setLetterSpacing(0);
         }
     }
 }

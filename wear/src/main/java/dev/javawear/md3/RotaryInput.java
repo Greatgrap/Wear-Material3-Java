@@ -8,10 +8,9 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
-import android.view.animation.PathInterpolator;
 
 final class RotaryInput {
-    private final PathInterpolator easing = new PathInterpolator(.5f, 0, .5f, 1);
+    private final android.view.animation.Interpolator easing = Compat.curve(.5f, 0, .5f, 1);
     private final View view;
     private final float factor;
     final boolean lowResolution;
@@ -68,6 +67,6 @@ final class RotaryInput {
         if (Build.VERSION.SDK_INT >= 34)
             view.performHapticFeedback(edge ? HapticFeedbackConstants.GESTURE_END
                     : HapticFeedbackConstants.SEGMENT_FREQUENT_TICK);
-        else view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        else view.performHapticFeedback(Compat.tick());
     }
 }

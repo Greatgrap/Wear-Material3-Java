@@ -14,7 +14,6 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.animation.PathInterpolator;
 import android.widget.BaseAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -35,7 +34,7 @@ public class WearPicker extends ListView {
     private boolean active = true;
     private final Paint fade = new Paint();
     private final android.graphics.Rect ink = new android.graphics.Rect();
-    private final PathInterpolator easing = new PathInterpolator(.25f, 0, .75f, 1);
+    private final android.view.animation.Interpolator easing = Compat.curve(.25f, 0, .75f, 1);
     private int min = 0, max = 59;
     private int pendingIndex;
     private final RotaryInput rotary = new RotaryInput(this);
@@ -199,7 +198,7 @@ public class WearPicker extends ListView {
 
     private void scheduleSettle() {
         removeCallbacks(settle);
-        if (active && !touching && !scrolling) postOnAnimation(settle);
+        if (active && !touching && !scrolling) Compat.nextFrame(this, settle);
     }
 
     private void settleIfIdle() {
@@ -210,7 +209,7 @@ public class WearPicker extends ListView {
             snap = ValueAnimator.ofInt(error, 0).setDuration(140);
             snap.addUpdateListener(animation -> {
                 int remaining = (int) animation.getAnimatedValue();
-                scrollListBy(centerError() - remaining);
+                Compat.scroll(this, centerError() - remaining);
                 if (animation.getAnimatedFraction() == 1f) {
                     snap = null;
                     alignNow();
@@ -227,7 +226,7 @@ public class WearPicker extends ListView {
     private void alignNow() {
         if (pending || getChildCount() == 0) return;
         int error = centerError();
-        if (error != 0) scrollListBy(error);
+        if (error != 0) Compat.scroll(this, error);
         if (centerError() != 0) setSelectionFromTop(centerIndex(), 0);
     }
 
@@ -244,7 +243,7 @@ public class WearPicker extends ListView {
         rotaryTarget = -1;
         stopping = true;
         try {
-            cancelPendingInputEvents();
+            if (android.os.Build.VERSION.SDK_INT >= 19) cancelPendingInputEvents();
             // A zero-distance scroll ends AbsListView's current fling synchronously.
             if (getChildCount() > 0) super.smoothScrollBy(0, 0);
             scrolling = false;

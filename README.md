@@ -4,11 +4,30 @@
 [![Release](https://img.shields.io/github/v/release/Greatgrap/Wear-Material3-Java)](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [198 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
+[下载 AAR](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java.aar) · [下载签名演示 APK](https://github.com/Greatgrap/Wear-Material3-Java/releases/latest/download/Wear-Material3-Java-demo.apk) · [224 组视觉对照](docs/comparison.md) · [快速接入](#在自己的应用中使用)
 
-面向 Android 6.0（API 23）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
+面向 Android 4.0（API 14）及以上的 Java View 组件库。参考 AndroidX Wear Compose Material 3 的默认设计令牌，适配圆屏与方屏。应用运行时只依赖 Android SDK。示例为中文组件展示，开关、计时分钟等只保存示例偏好，不操作系统设置。
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
+
+## 0.20.0 支持 Android 4.0，新增 WearCard
+
+<img src="docs/screenshots/android-4.0.png" width="210" alt="Android 4.0.2 首页"> <img src="docs/screenshots/android-4.4.png" width="210" alt="Android 4.4.2 首页">
+
+组件库和演示 APK 的最低版本均为 API 14。示例仍以 API 36 为目标。旧系统会使用相应的兼容实现。
+
+- API 14–16 按从左到右排列。API 23 以下采用方屏布局。
+- API 21 以下使用按压着色、系统字体和构建时生成的位图图标。息屏预览可手动切换。
+- `TimeText` 改为继承 `TextView`，按分钟刷新，保留 12/24 小时格式及时区设置。升级时请重新编译，原先把它当作 `TextClock` 使用的代码需调整类型。
+
+打开「按钮与卡片 → 卡片」，可试用带应用信息的日程卡片和带副标题的描边卡片。[查看 26 组卡片对照](docs/comparison.md#卡片)。
+
+```java
+WearCard card = new WearCard(context)
+        .setAppName("日程").setTime("刚刚")
+        .setTitle("户外散步").setBody("下午 4 点，湖边公园");
+screen.add(card);
+```
 
 ## 0.19.0 按钮组
 
@@ -240,7 +259,7 @@ new WearAlertDialog(this, "保存设置？", "下次打开时使用此设置。"
 
 `WearTheme.applyDynamicColorsIfAvailable(this)` 在 Activity 创建控件之前调用。按上游 `DynamicColorScheme.kt` 检查 API 35 和 `dynamic_color_theme_enabled`，符合条件时读取当前组件用到的系统色，否则保留 `wear.xml`。改变表盘配色后重建 Activity 并重新调用。时钟和滚动条使用固定中性灰。当前 API 30 模拟器只验证了回退路径。
 
-API 26 以上使用随库分发的 Roboto Flex 字体子集，保留 `wght` 和 `wdth` 两轴，覆盖基本拉丁字符和数字；其他字符由系统字体补齐。API 23–25 使用系统字体。字体依据 SIL OFL 1.1 发布，许可在 `wear/src/main/assets/javawear/OFL.txt`。
+API 26 以上使用随库分发的 Roboto Flex 字体子集，保留 `wght` 和 `wdth` 两轴，覆盖基本拉丁字符和数字；其他字符由系统字体补齐。API 14–25 使用系统字体。字体依据 SIL OFL 1.1 发布，许可在 `wear/src/main/assets/javawear/OFL.txt`。
 
 ## 上游源码基准
 
@@ -347,7 +366,7 @@ public class SettingsActivity extends Activity {
 
 ## 验证范围与差异
 
-已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。API 23 是声明的最低版本，尚未实机验证。未测量与 Compose 的帧耗时、启动速度或功耗差异。
+已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 23 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
 
 这是独立的 View 实现。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
 

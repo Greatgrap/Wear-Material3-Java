@@ -52,6 +52,7 @@ and undo slot. WearDialog uses the Dialog.kt effects spring parameters.
 WearSlider adapts the timing of material-core RepeatableClickable and colors
 from SliderTokens. WearButtonGroup adapts ButtonGroup.kt width allocation, adjacent expansion
 and press/release behavior using MotionScheme.kt spring parameters.
+WearCard adapts the layout and styling of Card.kt and CardTokens.kt.
 RoundButtonStyle, WearTextButton and IconButton adapt the shapes,
 colors and sizes of TextButton.kt and IconButton.kt.
 Test-only star, thumb_up, account_circle and home vectors are adapted from

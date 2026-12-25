@@ -163,12 +163,12 @@ public final class WearDatePicker extends WearPickerGroup {
 
     private void scheduleAdjustment() {
         removeCallbacks(adjust);
-        if (isAttachedToWindow() && (!isDateValid() || days != length(getYear(), getMonth())))
-            postOnAnimation(adjust);
+        if (Compat.attached(this) && (!isDateValid() || days != length(getYear(), getMonth())))
+            Compat.nextFrame(this, adjust);
     }
 
     private void adjustIfIdle() {
-        if (!isAttachedToWindow() || wheelsMoving()) return;
+        if (!Compat.attached(this) || wheelsMoving()) return;
         if (correctOption(month)) return;
         // Keep the original day while traversing shorter months during a single gesture.
         updateDays();

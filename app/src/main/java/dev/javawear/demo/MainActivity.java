@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(out);
     }
 
-    private View createPage(String route, Bundle state) {
+    View createPage(String route, Bundle state) {
         switch (route) {
             case "home": return home();
             case "edgeDemo": return edgeDemo(state);
@@ -355,6 +355,14 @@ public class MainActivity extends Activity {
             letters.addView(letter, lp);
         }
         screen.header("圆形文字按钮").add(letters);
+        WearCard reminder = new WearCard(this).setAppName("日程").setTime("刚刚")
+                .setAppIcon(dev.javawear.md3.R.drawable.wear_add)
+                .setTitle("户外散步").setBody("下午 4 点，湖边公园");
+        reminder.setOnClickListener(v -> feedback(true, "已添加日程"));
+        WearCard activity = new WearCard(this).setTitle("每日活动").setTime("今天")
+                .setBody("已完成 6,000 步").setSubtitle("目标 8,000 步").setOutlined(true);
+        activity.setOnClickListener(v -> feedback(true, "已完成 75%"));
+        screen.header("卡片").add(reminder).add(activity);
         WearButton disabled = button("不可用", FILLED, null);
         disabled.setEnabled(false);
         return screen.add(disabled);

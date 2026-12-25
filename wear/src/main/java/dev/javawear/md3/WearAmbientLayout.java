@@ -10,16 +10,17 @@ import android.view.Display;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.TextClock;
+import android.widget.TextView;
+import android.os.Build;
 
 /**
  * Wrap interactive content in a minute-only ambient clock. The host can forward
  * Wear OS ambient callbacks. Display state is a fallback, not a keep-alive request.
  */
-public final class WearAmbientLayout extends FrameLayout implements DisplayManager.DisplayListener {
+public final class WearAmbientLayout extends FrameLayout {
     private final FrameLayout interactive;
-    private final TextClock clock;
-    private final DisplayManager displays;
+    private final TextView clock;
+    private final DisplayObserver displays;
     private boolean ambient, explicit, lowBit, protect;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -34,13 +35,11 @@ public final class WearAmbientLayout extends FrameLayout implements DisplayManag
     public WearAmbientLayout(Context c) { this(c, null); }
     public WearAmbientLayout(Context c, AttributeSet attrs) {
         super(c, attrs);
-        displays = (DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE);
+        displays = Build.VERSION.SDK_INT >= 21 ? new DisplayObserver() : null;
         setBackgroundColor(Color.BLACK);
         interactive = new FrameLayout(c);
         addView(interactive, new LayoutParams(-1, -1));
-        clock = new TextClock(c);
-        clock.setFormat12Hour("h:mm");
-        clock.setFormat24Hour("HH:mm");
+        clock = new TextView(c);
         clock.setTextColor(Color.WHITE);
         clock.setTextSize(28);
         clock.setGravity(Gravity.CENTER);
@@ -96,6 +95,7 @@ public final class WearAmbientLayout extends FrameLayout implements DisplayManag
     }
 
     void updateAmbient(long now) {
+        clock.setText(android.text.format.DateFormat.getTimeFormat(getContext()).format(new java.util.Date(now)));
         long minute = now / 60000;
         int shift = ambient && protect ? Ui.dp(getContext(), 3) : 0;
         clock.setTranslationX((minute % 3 - 1) * shift);
@@ -105,6 +105,7 @@ public final class WearAmbientLayout extends FrameLayout implements DisplayManag
 
     private void syncDisplay() {
         if (explicit) return;
+        if (Build.VERSION.SDK_INT < 21) { setMode(false, false, false); return; }
         Display display = getDisplay();
         int state = display == null ? Display.STATE_ON : display.getState();
         boolean dozing = state == Display.STATE_DOZE || state == Display.STATE_DOZE_SUSPEND;
@@ -113,13 +114,13 @@ public final class WearAmbientLayout extends FrameLayout implements DisplayManag
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        displays.registerDisplayListener(this, new Handler(Looper.getMainLooper()));
+        if (Build.VERSION.SDK_INT >= 21) displays.register();
         syncDisplay();
         tick.run();
     }
 
     @Override protected void onDetachedFromWindow() {
-        displays.unregisterDisplayListener(this);
+        if (Build.VERSION.SDK_INT >= 21) displays.unregister();
         removeCallbacks(tick);
         super.onDetachedFromWindow();
     }
@@ -134,9 +135,15 @@ public final class WearAmbientLayout extends FrameLayout implements DisplayManag
         if (tick != null) tick.run();
     }
 
-    @Override public void onDisplayChanged(int id) {
-        if (getDisplay() != null && getDisplay().getDisplayId() == id) syncDisplay();
+    @android.annotation.TargetApi(21)
+    private final class DisplayObserver implements DisplayManager.DisplayListener {
+        private final DisplayManager manager = (DisplayManager) getContext().getSystemService(Context.DISPLAY_SERVICE);
+        void register() { manager.registerDisplayListener(this, new Handler(Looper.getMainLooper())); }
+        void unregister() { manager.unregisterDisplayListener(this); }
+        @Override public void onDisplayChanged(int id) {
+            if (getDisplay() != null && getDisplay().getDisplayId() == id) syncDisplay();
+        }
+        @Override public void onDisplayAdded(int id) {}
+        @Override public void onDisplayRemoved(int id) {}
     }
-    @Override public void onDisplayAdded(int id) {}
-    @Override public void onDisplayRemoved(int id) {}
 }

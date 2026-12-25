@@ -35,7 +35,7 @@ jobs:
       - name: Build and lint
         run: |
           ./gradlew --no-daemon :wear:assembleRelease :app:assembleDebug :app:assembleRelease \
-            :wear:assembleDebugAndroidTest :wear:lintDebug :app:lintDebug
+            :app:assembleDebugAndroidTest :wear:assembleDebugAndroidTest :wear:lintDebug :app:lintDebug
           mkdir package
           cp wear/build/outputs/aar/wear-release.aar package/Wear-Material3-Java.aar
           cp app/build/outputs/apk/release/app-release-unsigned.apk package/Wear-Material3-Java-demo-unsigned.apk
@@ -80,7 +80,7 @@ jobs:
           "$sdk/apksigner" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
             --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
             --out Wear-Material3-Java-demo.apk Wear-Material3-Java-demo-unsigned.apk
-          "$sdk/apksigner" verify Wear-Material3-Java-demo.apk
+          "$sdk/apksigner" verify --min-sdk-version 14 --verbose Wear-Material3-Java-demo.apk
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

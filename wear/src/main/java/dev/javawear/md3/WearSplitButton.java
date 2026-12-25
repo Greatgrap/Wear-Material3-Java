@@ -29,14 +29,15 @@ public final class WearSplitButton extends LinearLayout implements Checkable {
         super(c, attrs);
         setOrientation(HORIZONTAL);
         setBaselineAligned(false);
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         label = new WearButton(c);
         setOnLabelClickListener(null);
         label.configureSplit(true, WearButton.Variant.TONAL);
         control = new WearButton(c);
         addView(label, new LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
         LayoutParams end = new LayoutParams(0, LayoutParams.MATCH_PARENT);
-        end.setMarginStart(Ui.dp(c, 2));
+        if (android.os.Build.VERSION.SDK_INT >= 17) end.setMarginStart(Ui.dp(c, 2));
+        else end.leftMargin = Ui.dp(c, 2);
         addView(control, end);
         control.setOnClickListener(v -> syncChecked(control.isChecked()));
         TypedArray a = c.obtainStyledAttributes(attrs, R.styleable.WearSplitButton);

@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
@@ -103,11 +102,11 @@ public class WearButton extends LinearLayout implements Checkable {
         title.getLayoutParams().width = gravity == Gravity.START ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
         title.setGravity(Gravity.START);
         detail.setGravity(gravity);
-        int alignment = gravity == Gravity.START ? TEXT_ALIGNMENT_VIEW_START : TEXT_ALIGNMENT_CENTER;
-        title.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
-        detail.setTextAlignment(alignment);
+        if (android.os.Build.VERSION.SDK_INT >= 17) title.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+        if (android.os.Build.VERSION.SDK_INT >= 17) detail.setTextAlignment(
+                gravity == Gravity.START ? TEXT_ALIGNMENT_VIEW_START : TEXT_ALIGNMENT_CENTER);
         int gap = Ui.dp(getContext(), 6);
-        labels.setPaddingRelative(hasIcon ? gap : 0, 0, selectable() ? gap : 0, 0);
+        Compat.padding(labels, hasIcon ? gap : 0, 0, selectable() ? gap : 0, 0);
     }
 
     public WearButton setVariant(Variant style) {
@@ -132,21 +131,21 @@ public class WearButton extends LinearLayout implements Checkable {
         shape.setCornerRadius(compact ? Ui.dp(getContext(), 18)
                 : getResources().getDimension(R.dimen.wear_corner_large));
         int inset = Ui.dp(getContext(), 8);
-        RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x35ffffff), shape, null);
-        setBackground(compact ? new android.graphics.drawable.InsetDrawable(ripple, 0, inset, 0, inset) : ripple);
+        android.graphics.drawable.Drawable ripple = Compat.ripple(ColorStateList.valueOf(0x35ffffff), shape, null);
+        setBackgroundDrawable(compact ? new android.graphics.drawable.InsetDrawable(ripple, 0, inset, 0, inset) : ripple);
         setMinimumWidth(0);
         title.setMaxLines(compact ? 1 : selectable() || splitLabel ? 3 : Integer.MAX_VALUE);
         title.setEllipsize(compact || selectable() || splitLabel ? TextUtils.TruncateAt.END : null);
         detail.setMaxLines(selectable() || splitLabel ? 2 : Integer.MAX_VALUE);
         detail.setEllipsize(selectable() || splitLabel ? TextUtils.TruncateAt.END : null);
-        title.setLetterSpacing(.4f / (compact ? 13 : card ? 16 : 15));
+        if (android.os.Build.VERSION.SDK_INT >= 21) title.setLetterSpacing(.4f / (compact ? 13 : card ? 16 : 15));
         (card ? WearTheme.Font.TITLE : WearTheme.Font.LABEL).apply(title);
         (card ? WearTheme.Font.BODY : WearTheme.Font.LABEL).apply(detail);
         int x = Ui.dp(getContext(), card || compact ? 12 : 14);
         int y = Ui.dp(getContext(), card || compact ? 12 : selectable() || splitLabel ? 8 : 6);
         // Avoid losing a pixel by rounding each inset independently.
         int end = splitLabel || compact ? Ui.dp(getContext(), compact ? 24 : 28) - x : x;
-        setPaddingRelative(x, y, end, y);
+        Compat.padding(this, x, y, end, y);
         detail.setPadding(0, Ui.dp(getContext(), card || selectable() || splitLabel ? 2 : 1), 0, 0);
         int iconSize = Ui.dp(getContext(), selectable() || compact || card ? 24 : 26);
         icon.getLayoutParams().width = icon.getLayoutParams().height = iconSize;
@@ -188,13 +187,13 @@ public class WearButton extends LinearLayout implements Checkable {
     }
 
     @Override public void onRtlPropertiesChanged(int direction) {
-        super.onRtlPropertiesChanged(direction);
+        if (android.os.Build.VERSION.SDK_INT >= 17) super.onRtlPropertiesChanged(direction);
         updateSplitCorners();
     }
 
     private void updateSplitCorners() {
         if (!splitLabel && !splitControl) return;
-        boolean outsideLeft = splitLabel != (getLayoutDirection() == LAYOUT_DIRECTION_RTL);
+        boolean outsideLeft = splitLabel != (Compat.rtl(this));
         float outer = getResources().getDimension(R.dimen.wear_corner_large);
         float inner = Ui.dp(getContext(), 4);
         float l = outsideLeft ? outer : inner, r = outsideLeft ? inner : outer;
@@ -226,7 +225,7 @@ public class WearButton extends LinearLayout implements Checkable {
                 : active ? overlay(bg, fg, .12f) : color(R.color.wear_surface_container_high);
         if (containerMotion != null) containerMotion.cancel();
         if (animate && !systemReduced && !reduced && isShown() && target != containerColor) {
-            containerMotion = ValueAnimator.ofArgb(containerColor, target);
+            containerMotion = Compat.argb(containerColor, target);
             containerMotion.setDuration(420);
             containerMotion.setInterpolator(t -> effects(t, 260, .42f));
             containerMotion.addUpdateListener(a -> setContainerColor((int) a.getAnimatedValue()));
@@ -307,7 +306,7 @@ public class WearButton extends LinearLayout implements Checkable {
             if (android.os.Build.VERSION.SDK_INT >= 34)
                 performHapticFeedback(checked ? android.view.HapticFeedbackConstants.TOGGLE_ON
                         : android.view.HapticFeedbackConstants.TOGGLE_OFF);
-            else performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            else performHapticFeedback(Compat.tick());
         }
         return super.performClick() || selectable();
     }
@@ -347,7 +346,7 @@ public class WearButton extends LinearLayout implements Checkable {
         }
 
         @Override protected void onDraw(Canvas canvas) {
-            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            boolean rtl = Compat.rtl(this);
             float width = variant == Variant.CHECKBOX || (splitControl && variant == Variant.RADIO) ? 24 : 32;
             canvas.scale(getWidth() / width, getHeight() / 24f);
             int primary = color(R.color.wear_primary);
@@ -373,12 +372,12 @@ public class WearButton extends LinearLayout implements Checkable {
                     paint.setStyle(Paint.Style.FILL);
                     int track = color(splitControl ? R.color.wear_surface_container_high : R.color.wear_surface_container);
                     paint.setColor(isEnabled() ? overlay(track, primary, progress) : muted);
-                    canvas.drawRoundRect(0, 1, 32, 23, 11, 11, paint);
+                    canvas.drawRoundRect(Compat.rect(0, 1, 32, 23), 11, 11, paint);
                 }
                 if (progress < 1 && (isEnabled() || !checked)) {
                     paint.setStyle(Paint.Style.STROKE);
                     paint.setColor(control);
-                    canvas.drawRoundRect(1, 2, 31, 22, 10, 10, paint);
+                    canvas.drawRoundRect(Compat.rect(1, 2, 31, 22), 10, 10, paint);
                 }
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(isEnabled() ? overlay(outline, cutout, progress) : checked ? cutout : muted);
@@ -389,12 +388,12 @@ public class WearButton extends LinearLayout implements Checkable {
             } else {
                 if (progress < 1) {
                     paint.setAlpha(Math.round(Color.alpha(control) * (1 - progress)));
-                    canvas.drawRoundRect(4, 4, 20, 20, 1, 1, paint);
+                    canvas.drawRoundRect(Compat.rect(4, 4, 20, 20), 1, 1, paint);
                 }
                 if (progress > 0) {
                     paint.setStyle(Paint.Style.FILL);
                     paint.setAlpha(Math.round(Color.alpha(control) * progress));
-                    canvas.drawRoundRect(3, 3, 21, 21, 2, 2, paint);
+                    canvas.drawRoundRect(Compat.rect(3, 3, 21, 21), 2, 2, paint);
                 }
                 paint.setColor(cutout);
             }

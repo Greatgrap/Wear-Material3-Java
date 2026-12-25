@@ -12,7 +12,6 @@ import android.util.AttributeSet;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.view.animation.PathInterpolator;
 
 /** Horizontal or vertical pager for a small set of full-screen child Views. */
 public class WearPager extends HorizontalGestureLayout {
@@ -51,12 +50,12 @@ public class WearPager extends HorizontalGestureLayout {
     public WearPager(Context c, AttributeSet attrs) {
         super(c, attrs);
         setBackgroundColor(WearTheme.color(c, R.color.wear_background));
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         dot = Ui.dp(c, 6);
         pitch = dot + Ui.dp(c, 4);
         inset = Ui.dp(c, 8);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        round = getResources().getConfiguration().isScreenRound();
+        round = Compat.round(getResources());
         new WearMotion(this, reduced -> {
             systemReduced = reduced;
             display(position);
@@ -81,7 +80,7 @@ public class WearPager extends HorizontalGestureLayout {
     }
 
     @Override boolean verticalGesture() { return vertical; }
-    private int direction() { return !vertical && getLayoutDirection() == LAYOUT_DIRECTION_RTL ? -1 : 1; }
+    private int direction() { return !vertical && Compat.rtl(this) ? -1 : 1; }
     private int extent() { return Math.max(1, vertical ? getHeight() : getWidth()); }
 
     public void setCurrentPage(int index, boolean animated) {
@@ -89,9 +88,9 @@ public class WearPager extends HorizontalGestureLayout {
         if (motion != null) motion.cancel();
         boolean changed = index != page;
         page = index;
-        if (animated && isLaidOut() && position != index) {
+        if (animated && Compat.laidOut(this) && position != index) {
             motion = ValueAnimator.ofFloat(position, index);
-            motion.setInterpolator(new PathInterpolator(.2f, 0, 0, 1));
+            motion.setInterpolator(Compat.curve(.2f, 0, 0, 1));
             motion.setDuration(280);
             motion.addUpdateListener(a -> display((float) a.getAnimatedValue()));
             motion.start();
@@ -119,8 +118,9 @@ public class WearPager extends HorizontalGestureLayout {
             boolean visible = Math.abs(dx) < 1;
             child.setVisibility(visible ? VISIBLE : INVISIBLE);
             if (!visible) continue;
-            child.setImportantForAccessibility(i == page ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
-                    : IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            if (android.os.Build.VERSION.SDK_INT >= 16) child.setImportantForAccessibility(i == page ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                    : android.os.Build.VERSION.SDK_INT >= 19 ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    : IMPORTANT_FOR_ACCESSIBILITY_NO);
             dx *= direction();
             float scale = reduceMotion || systemReduced ? 1 : 1 - .45f * Math.abs(dx);
             child.setPivotX(child.getWidth() * (vertical ? .5f : dx < 0 ? 1 : 0));
@@ -192,7 +192,7 @@ public class WearPager extends HorizontalGestureLayout {
         float cx = getWidth() / 2f, cy = getHeight() / 2f;
         int save = canvas.save();
         canvas.translate(cx, cy);
-        if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) canvas.scale(-1, 1);
+        if (Compat.rtl(this)) canvas.scale(-1, 1);
         if (vertical) {
             canvas.rotate(-90);
             canvas.scale(-1, 1);
@@ -236,7 +236,7 @@ public class WearPager extends HorizontalGestureLayout {
         if (right <= left) right = left + .1f;
         if (round) {
             float degrees = (float) Math.toDegrees(1 / radius);
-            c.drawArc(-radius, -radius, radius, radius, 90 - right * degrees,
+            c.drawArc(Compat.rect(-radius, -radius, radius, radius), 90 - right * degrees,
                     (right - left) * degrees, false, paint);
         } else c.drawLine(left, radius, right, radius, paint);
     }
@@ -244,8 +244,9 @@ public class WearPager extends HorizontalGestureLayout {
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
         info.setScrollable(getChildCount() > 1);
-        if (page > 0) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
-        if (page + 1 < getChildCount()) info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+        if (android.os.Build.VERSION.SDK_INT < 16) return;
+        if (page > 0) info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+        if (page + 1 < getChildCount()) info.addAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
     }
 
     @Override public boolean performAccessibilityAction(int action, Bundle args) {
@@ -253,7 +254,7 @@ public class WearPager extends HorizontalGestureLayout {
             setCurrentPage(page + 1, true);
         } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD && page > 0) {
             setCurrentPage(page - 1, true);
-        } else return super.performAccessibilityAction(action, args);
+        } else return android.os.Build.VERSION.SDK_INT >= 16 && super.performAccessibilityAction(action, args);
         return true;
     }
 

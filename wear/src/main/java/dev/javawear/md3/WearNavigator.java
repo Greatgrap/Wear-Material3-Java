@@ -16,7 +16,6 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.animation.LinearInterpolator;
-import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 
 /** Page stack with interactive left-to-right dismissal and cancelled-gesture recovery. */
@@ -37,7 +36,7 @@ public class WearNavigator extends FrameLayout {
         }
     }
     private ValueAnimator transition;
-    private final PathInterpolator enterEasing = new PathInterpolator(.4f, 0, .2f, 1);
+    private final android.view.animation.Interpolator enterEasing = Compat.curve(.4f, 0, .2f, 1);
     private final Path enterCircle = new Path();
     private final ValueAnimator entrance = ValueAnimator.ofFloat(0, 1);
     private View entering;
@@ -132,7 +131,7 @@ public class WearNavigator extends FrameLayout {
         super(c, attrs);
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         flingSpeed = Ui.dp(c, 800);
-        round = getResources().getConfiguration().isScreenRound();
+        round = Compat.round(getResources());
         backgroundColor = WearTheme.color(c, R.color.wear_background);
         setBackgroundColor(backgroundColor);
         scrim.setColor(backgroundColor);
@@ -172,7 +171,7 @@ public class WearNavigator extends FrameLayout {
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
-        if (entering == null || entrance.isStarted() || !isAttachedToWindow()) return;
+        if (entering == null || entrance.isStarted() || !Compat.attached(this)) return;
         // Start only after the new screen has its real bounds, not during construction.
         entrance.start();
     }
@@ -271,7 +270,7 @@ public class WearNavigator extends FrameLayout {
         float slideStart = Math.max(.7f, start);
         transition = ValueAnimator.ofFloat(0, 1);
         transition.setDuration(reduceMotion || systemReduced ? 0 : 200);
-        transition.setInterpolator(new PathInterpolator(0, 0, .2f, 1));
+        transition.setInterpolator(Compat.curve(0, 0, .2f, 1));
         transition.addUpdateListener(a -> {
             float t = (float) a.getAnimatedValue();
             progress = start + ((dismiss ? 1 : 0) - start) * t;

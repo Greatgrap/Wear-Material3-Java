@@ -7,7 +7,6 @@ import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -106,9 +105,16 @@ public final class WearAlertDialog extends WearDialog {
                         edge.fitBottom(edge.preferredHeight() - remaining);
                     }
 
+                    private final android.view.ViewTreeObserver.OnScrollChangedListener update = this::fit;
+
+                    @Override protected void onDetachedFromWindow() {
+                        scroll.getViewTreeObserver().removeOnScrollChangedListener(update);
+                        super.onDetachedFromWindow();
+                    }
+
                     @Override protected void onAttachedToWindow() {
                         super.onAttachedToWindow();
-                        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> fit());
+                        scroll.getViewTreeObserver().addOnScrollChangedListener(update);
                     }
                 };
                 viewport.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
@@ -147,7 +153,7 @@ public final class WearAlertDialog extends WearDialog {
             GradientDrawable shape = new GradientDrawable();
             shape.setColor(WearTheme.color(c, positive ? R.color.wear_primary : R.color.wear_surface_container));
             shape.setCornerRadius(Ui.dp(c, positive ? 27 : 18));
-            setBackground(new RippleDrawable(ColorStateList.valueOf(0x40ffffff), shape, null));
+            setBackgroundDrawable(Compat.ripple(ColorStateList.valueOf(0x40ffffff), shape, null));
             if (positive) setRotation(-45);
             pen.setColor(WearTheme.color(c, positive ? R.color.wear_on_primary : R.color.wear_primary));
             pen.setStrokeCap(Paint.Cap.ROUND);

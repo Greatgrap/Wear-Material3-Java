@@ -7,10 +7,9 @@
 package dev.javawear.md3;
 
 import android.view.View;
-import android.view.animation.PathInterpolator;
 
 final class ResponsiveTransform {
-    private final PathInterpolator easing = new PathInterpolator(.3f, 0, .7f, 1);
+    private final android.view.animation.Interpolator easing = Compat.curve(.3f, 0, .7f, 1);
     private final float minHeight, heightRange, minZone, shrink;
 
     ResponsiveTransform(int widthDp) {

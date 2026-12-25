@@ -35,7 +35,7 @@ public class WearStepper extends LinearLayout {
         display = Ui.text(c, 40, R.color.wear_on_surface);
         WearTheme.Font.NUMERAL.apply(display);
         display.setGravity(Gravity.CENTER);
-        display.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
+        if (android.os.Build.VERSION.SDK_INT >= 19) display.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         addButton(plus, Gravity.TOP);
         LayoutParams center = new LayoutParams(LayoutParams.MATCH_PARENT, 0, .3f);
         center.topMargin = center.bottomMargin = Ui.dp(c, 8);
@@ -106,7 +106,7 @@ public class WearStepper extends LinearLayout {
             if (android.os.Build.VERSION.SDK_INT >= 34)
                 performHapticFeedback(boundary ? HapticFeedbackConstants.GESTURE_END
                         : HapticFeedbackConstants.SEGMENT_FREQUENT_TICK);
-            else performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+            else performHapticFeedback(Compat.tick());
         }
 
         @Override public void run() {

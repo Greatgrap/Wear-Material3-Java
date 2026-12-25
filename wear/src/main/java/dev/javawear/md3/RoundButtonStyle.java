@@ -8,7 +8,6 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.InsetDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.view.View;
 
 /** Shared container. Focus and pressed shapes leave the measured touch area unchanged. */
@@ -48,10 +47,10 @@ final class RoundButtonStyle {
 
     void updateBackground() {
         innerInset = inset + (focused() ? Math.round(4 * density) : 0);
-        RippleDrawable ripple = new RippleDrawable(ColorStateList.valueOf(0x44ffffff), shape, mask);
+        android.graphics.drawable.Drawable ripple = Compat.ripple(ColorStateList.valueOf(0x44ffffff), shape, mask);
         int l = owner.getPaddingLeft(), t = owner.getPaddingTop();
         int r = owner.getPaddingRight(), b = owner.getPaddingBottom();
-        owner.setBackground(innerInset == 0 ? ripple : new InsetDrawable(ripple, innerInset));
+        owner.setBackgroundDrawable(innerInset == 0 ? ripple : new InsetDrawable(ripple, innerInset));
         owner.setPadding(l, t, r, b);
         reset();
     }
@@ -77,7 +76,7 @@ final class RoundButtonStyle {
         if (!focused()) return;
         float edge = inset + density;
         float corner = Math.max(0, radius + innerInset - edge);
-        c.drawRoundRect(edge, edge, owner.getWidth()-edge, owner.getHeight()-edge, corner, corner, ring);
+        c.drawRoundRect(Compat.rect(edge, edge, owner.getWidth()-edge, owner.getHeight()-edge), corner, corner, ring);
     }
 
     void colors(int fill, boolean outlined) {
@@ -110,7 +109,7 @@ final class RoundButtonStyle {
     }
 
     void pressed() {
-        if (!animated || reduced || systemReduced || !owner.isLaidOut() || !owner.isShown()) {
+        if (!animated || reduced || systemReduced || !Compat.laidOut(owner) || !owner.isShown()) {
             reset();
             return;
         }

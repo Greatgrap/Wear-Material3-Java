@@ -158,6 +158,33 @@ class CompareGoldens {
                 "button_group_2_items_different_sizes",
                 "button_group_3_items",
                 "button_group_3_items_different_sizes"));
+        names.addAll(java.util.List.of(
+                "title_card_Time_Subtitle_Content_Ltr",
+                "title_card_Time_NoSubtitle_Content_Ltr",
+                "title_card_NoTime_Subtitle_Content_Ltr",
+                "title_card_NoTime_NoSubtitle_Content_Ltr",
+                "title_card_Time_Subtitle_NoContent_Ltr",
+                "title_card_Time_NoSubtitle_NoContent_Ltr",
+                "title_card_NoTime_Subtitle_NoContent_Ltr",
+                "title_card_NoTime_NoSubtitle_NoContent_Ltr",
+                "app_card_Enabled_Ltr",
+                "card_Enabled_Ltr",
+                "title_card_Time_Subtitle_Content_Rtl",
+                "title_card_Time_NoSubtitle_Content_Rtl",
+                "title_card_NoTime_Subtitle_Content_Rtl",
+                "title_card_NoTime_NoSubtitle_Content_Rtl",
+                "title_card_Time_Subtitle_NoContent_Rtl",
+                "title_card_Time_NoSubtitle_NoContent_Rtl",
+                "title_card_NoTime_Subtitle_NoContent_Rtl",
+                "title_card_NoTime_NoSubtitle_NoContent_Rtl",
+                "app_card_Enabled_Rtl",
+                "card_Enabled_Rtl",
+                "app_card_Disabled_Ltr",
+                "app_card_Disabled_Rtl",
+                "title_card_Disabled_Ltr",
+                "title_card_Disabled_Rtl",
+                "card_Disabled_Ltr",
+                "card_Disabled_Rtl"));
         for (String state : new String[]{"", "disabled_"})
             for (String split : new String[]{"", "split_"})
                 for (String control : new String[]{"toggle_button_checked_switch", "toggle_button_unchecked_switch",

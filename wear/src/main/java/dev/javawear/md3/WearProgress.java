@@ -10,15 +10,14 @@ import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.LinearInterpolator;
-import android.view.animation.PathInterpolator;
 import android.widget.ProgressBar;
 
 /** Linear, circular and segmented progress, with circular and arc loading modes. */
 public class WearProgress extends ProgressBar {
-    private static final PathInterpolator STANDARD = new PathInterpolator(.2f, 0, 0, 1);
-    private static final PathInterpolator ARC = new PathInterpolator(.3f, 0, .7f, 1);
-    private static final PathInterpolator ACCELERATE = new PathInterpolator(.3f, 0, 1, 1);
-    private static final PathInterpolator DECELERATE = new PathInterpolator(0, 0, 0, 1);
+    private static final android.view.animation.Interpolator STANDARD = Compat.curve(.2f, 0, 0, 1);
+    private static final android.view.animation.Interpolator ARC = Compat.curve(.3f, 0, .7f, 1);
+    private static final android.view.animation.Interpolator ACCELERATE = Compat.curve(.3f, 0, 1, 1);
+    private static final android.view.animation.Interpolator DECELERATE = Compat.curve(0, 0, 0, 1);
     private static final float[] SWEEPS = {0, .8f, .2f, .8f, 0};
     private final ValueAnimator clock = ValueAnimator.ofFloat(0, 1);
     private final ValueAnimator change = ValueAnimator.ofFloat(0, 1);
@@ -192,9 +191,23 @@ public class WearProgress extends ProgressBar {
         postInvalidate();
     }
 
+    // Dalvik dispatches ProgressBar.setProgress(int) back to our two-argument
+    // overload on some 4.x builds. Keep the integer position locally there.
+    private int legacyPosition = -1;
+
+    @Override public synchronized int getProgress() {
+        if (android.os.Build.VERSION.SDK_INT >= 24 || legacyPosition < 0) return super.getProgress();
+        return isIndeterminate() ? 0 : Math.min(getMax(), legacyPosition);
+    }
+
+    @Override public synchronized void setMax(int max) {
+        super.setMax(max);
+        if (legacyPosition > getMax()) legacyPosition = getMax();
+    }
+
     private void setNativeProgress(int value) {
         if (android.os.Build.VERSION.SDK_INT >= 24) super.setProgress(value, false);
-        else super.setProgress(value);
+        else legacyPosition = Math.max(0, Math.min(value, getMax()));
     }
 
     private int minimum() { return android.os.Build.VERSION.SDK_INT >= 26 ? getMin() : 0; }
@@ -254,7 +267,7 @@ public class WearProgress extends ProgressBar {
         if (!circular || !overflow) value = Ui.clamp(value);
         if (value != target || (!animate && (change.isStarted() || fade.isStarted()))) {
             change.cancel();
-            if (!animate || Float.isNaN(target) || !isAttachedToWindow() || systemReduced || reduced || states != null) {
+            if (!animate || Float.isNaN(target) || !Compat.attached(this) || systemReduced || reduced || states != null) {
                 shown = value;
                 setOverflowColor(value > 1, false);
             } else {
@@ -297,7 +310,7 @@ public class WearProgress extends ProgressBar {
 
     private void updateClock() {
         if (clock == null) return;
-        boolean visible = !reduced && !systemReduced && isAttachedToWindow() && isShown()
+        boolean visible = !reduced && !systemReduced && Compat.attached(this) && isShown()
                 && getWindowVisibility() == VISIBLE;
         if (!visible || isIndeterminate()) {
             if (change.isStarted()) change.end();
@@ -405,7 +418,7 @@ public class WearProgress extends ProgressBar {
 
     private void drawLinear(Canvas c, float cx, float cy, float stroke, float f, int base, int active) {
         c.save();
-        if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) c.scale(-1, 1, cx, cy);
+        if (Compat.rtl(this)) c.scale(-1, 1, cx, cy);
         float dot = 2 * getResources().getDisplayMetrics().density, margin = 2 * dot;
         float outer = Math.round(dot);
         float start = outer + stroke/2, end = getWidth()-start, x = start + (end-start)*f;

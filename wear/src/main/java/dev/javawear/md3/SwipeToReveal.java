@@ -46,7 +46,7 @@ public class SwipeToReveal extends HorizontalGestureLayout {
         action.setOnClickListener(v -> performAction(false));
         secondary.setOnClickListener(v -> performAction(true));
         undo.setOnClickListener(v -> undoLastAction());
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+        if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
     private TextView slot(Context c, int container, int foreground) {
@@ -57,10 +57,10 @@ public class SwipeToReveal extends HorizontalGestureLayout {
         android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
         shape.setColor(WearTheme.color(c, container));
         shape.setCornerRadius(Ui.dp(c, 26));
-        button.setBackground(new android.graphics.drawable.RippleDrawable(
+        button.setBackgroundDrawable(Compat.ripple(
                 android.content.res.ColorStateList.valueOf(0x33ffffff), shape, null));
         button.setVisibility(INVISIBLE);
-        button.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if (android.os.Build.VERSION.SDK_INT >= 16) button.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(button, new LayoutParams(preferredWidth - gap, LayoutParams.MATCH_PARENT, Gravity.RIGHT));
         return button;
     }
@@ -140,7 +140,7 @@ public class SwipeToReveal extends HorizontalGestureLayout {
 
     private void display(float pixels) {
         offset = Math.max(0, Math.min(fullSwipe ? getWidth() : anchor + stretchLimit, pixels));
-        if (isLaidOut()) layoutRow();
+        if (Compat.laidOut(this)) layoutRow();
         float screen = getResources().getDisplayMetrics().widthPixels;
         float alpha = Ui.clamp((offset / screen - .06f) / .06f);
         showSlot(action, alpha, listener != null);
@@ -260,7 +260,7 @@ public class SwipeToReveal extends HorizontalGestureLayout {
         display(raw);
         if (fullSwipe && !crossed && offset >= threshold()) {
             crossed = true;
-            performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+            performHapticFeedback(Compat.tick());
         }
     }
 
@@ -276,6 +276,7 @@ public class SwipeToReveal extends HorizontalGestureLayout {
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
         if (!isEnabled()) return;
+        if (android.os.Build.VERSION.SDK_INT < 21) return;
         if (canUndo()) info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
                 R.id.wear_reveal_undo, undo.getText()));
         else {
@@ -290,7 +291,7 @@ public class SwipeToReveal extends HorizontalGestureLayout {
         if (id == R.id.wear_reveal_action) return performAction(false);
         if (id == R.id.wear_reveal_secondary) return performAction(true);
         if (id == R.id.wear_reveal_undo) return undoLastAction();
-        return super.performAccessibilityAction(id, args);
+        return android.os.Build.VERSION.SDK_INT >= 16 && super.performAccessibilityAction(id, args);
     }
 
     @Override protected void onDetachedFromWindow() {

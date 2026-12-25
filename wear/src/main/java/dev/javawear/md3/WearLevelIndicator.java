@@ -23,7 +23,7 @@ public final class WearLevelIndicator extends View {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(6 * density);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     public void setLevel(float fraction) {
@@ -45,7 +45,7 @@ public final class WearLevelIndicator extends View {
         float sweep = gap + (float) Math.toDegrees(2 * Math.asin(Math.sin(Math.toRadians(36)) * radius / usable));
         float unfilled = sweep * (1 - motion.size);
         int save = c.save();
-        c.scale(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 1 : -1, reversed ? -1 : 1, cx, cy);
+        c.scale(Compat.rtl(this) ? 1 : -1, reversed ? -1 : 1, cx, cy);
         int surface = WearTheme.color(getContext(), R.color.wear_on_surface) & 0xffffff;
         paint.setColor(isEnabled() ? WearTheme.color(getContext(), R.color.wear_surface_container)
                 : surface | 0x1f000000);

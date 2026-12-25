@@ -66,9 +66,10 @@ public class WearSlider extends SeekBar {
     public WearSlider(Context c) { this(c, null); }
     public WearSlider(Context c, AttributeSet attrs) {
         super(c, attrs);
-        setThumb(null);
+        // ICS dereferences the replacement thumb even when null.
+        setThumb(android.os.Build.VERSION.SDK_INT >= 16 ? null : new android.graphics.drawable.ColorDrawable(0));
         setProgressDrawable(null);
-        setBackground(null);
+        setBackgroundDrawable(null);
         unit = getResources().getDisplayMetrics().density;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         int padding = Ui.dp(c, 48);
@@ -92,7 +93,7 @@ public class WearSlider extends SeekBar {
                     a.getResourceId(R.styleable.WearSlider_wearDecreaseIcon, 0));
         } finally { a.recycle(); }
         motion.setDuration(150);
-        motion.setInterpolator(new android.view.animation.PathInterpolator(0, 0, 0, 1));
+        motion.setInterpolator(Compat.curve(0, 0, 0, 1));
         motion.addUpdateListener(a1 -> {
             fraction = (float) a1.getAnimatedValue();
             invalidate();
@@ -101,7 +102,7 @@ public class WearSlider extends SeekBar {
 
     private static int alpha(int color, int value) { return (color & 0xffffff) | (value << 24); }
     private int minimum() { return Build.VERSION.SDK_INT >= 26 ? getMin() : 0; }
-    private boolean rtl() { return getLayoutDirection() == LAYOUT_DIRECTION_RTL; }
+    private boolean rtl() { return Compat.rtl(this); }
 
     /** Map SeekBar positions 0..steps+1 to a range. Steps excludes the two endpoints. */
     public void setValueRange(float start, float finish, int steps) {
@@ -149,7 +150,7 @@ public class WearSlider extends SeekBar {
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
-        if (mapped) info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
+        if (android.os.Build.VERSION.SDK_INT >= 19 && mapped) info.setRangeInfo(AccessibilityNodeInfo.RangeInfo.obtain(
                 AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_FLOAT, valueStart, valueEnd, getValue()));
     }
 
@@ -169,7 +170,7 @@ public class WearSlider extends SeekBar {
                 return true;
             }
         }
-        return super.performAccessibilityAction(action, args);
+        return android.os.Build.VERSION.SDK_INT >= 16 && super.performAccessibilityAction(action, args);
     }
 
     public void setSegments(Segments mode) {
@@ -192,8 +193,8 @@ public class WearSlider extends SeekBar {
 
     /** Use 0 to restore the built-in plus or minus. */
     public void setIcons(int increase, int decrease) {
-        increaseIcon = increase == 0 ? null : getContext().getDrawable(increase).mutate();
-        decreaseIcon = decrease == 0 ? null : getContext().getDrawable(decrease).mutate();
+        increaseIcon = increase == 0 ? null : Compat.drawable(getContext(), increase).mutate();
+        decreaseIcon = decrease == 0 ? null : Compat.drawable(getContext(), decrease).mutate();
         invalidate();
     }
 
@@ -227,7 +228,7 @@ public class WearSlider extends SeekBar {
         if (Build.VERSION.SDK_INT >= 34)
             performHapticFeedback(canStep(delta) ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
                     : HapticFeedbackConstants.GESTURE_END);
-        else performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        else performHapticFeedback(Compat.tick());
         return true;
     }
 
@@ -320,7 +321,7 @@ public class WearSlider extends SeekBar {
         trackY = Math.round((h - barHeight) / 2f) + barHeight / 2f;
         float r = barHeight / 2f;
         if (w > getPaddingLeft() + getPaddingRight())
-            track.addRoundRect(getPaddingLeft(), trackY-r, w-getPaddingRight(), trackY+r, r, r, Path.Direction.CW);
+            track.addRoundRect(Compat.rect(getPaddingLeft(), trackY-r, w-getPaddingRight(), trackY+r), r, r, Path.Direction.CW);
     }
 
     @Override protected void onDetachedFromWindow() {
@@ -335,7 +336,7 @@ public class WearSlider extends SeekBar {
         Colors colors = isEnabled() ? enabledColors : disabledColors;
         p.setStyle(Paint.Style.FILL);
         p.setColor(colors.container);
-        c.drawRoundRect(0, 0, w, h, h/2, h/2, p);
+        c.drawRoundRect(Compat.rect(0, 0, w, h), h/2, h/2, p);
         float control = Math.min(getPaddingLeft(), w / 2);
         float width = w - 2 * control;
         int min = minimum();
@@ -344,7 +345,7 @@ public class WearSlider extends SeekBar {
         float value = count == 0 ? 0 : ((long) getProgress() - min + (showMinimum ? 1 : 0)) / (float) count;
         if (value != target) {
             motion.cancel();
-            if (target < 0 || dragging || !isAttachedToWindow() || WearMotion.reduced(getContext()))
+            if (target < 0 || dragging || !Compat.attached(this) || WearMotion.reduced(getContext()))
                 fraction = value;
             else {
                 motion.setFloatValues(fraction, value);
@@ -360,9 +361,9 @@ public class WearSlider extends SeekBar {
         if (rtl()) { c.translate(w, 0); c.scale(-1, 1); }
         c.clipPath(track);
         p.setColor(colors.unselected);
-        if (active < width) c.drawRoundRect(control+active, y-dot, w-control, y+dot, dot, dot, p);
+        if (active < width) c.drawRoundRect(Compat.rect(control+active, y-dot, w-control, y+dot), dot, dot, p);
         p.setColor(colors.selected);
-        if (active > 0) c.drawRoundRect(control, y-bar, control+active, y+bar, bar, bar, p);
+        if (active > 0) c.drawRoundRect(Compat.rect(control, y-bar, control+active, y+bar), bar, bar, p);
         // Skip indistinguishable dots for ranges larger than the physical pixel width.
         if (segmented && count <= width) {
             for (int i = 1; i < count; i++) {
@@ -414,7 +415,7 @@ public class WearSlider extends SeekBar {
             int size = Math.min(Math.round(control), Math.round(24 * unit));
             int l = Math.round(x - size/2f), top = Math.round(y - size/2f);
             icon.setBounds(l, top, l + size, top + size);
-            icon.setTint(color);
+            Compat.tint(icon, color);
             icon.draw(c);
             return;
         }

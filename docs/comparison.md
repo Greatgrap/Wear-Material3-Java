@@ -48,7 +48,27 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.19.0 共对照 198 个场景，包含上表的 24 项、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.20.0 共对照 224 个场景，包含上表的 24 项、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+
+## 卡片
+
+下表数值链接到对应的对照图。标题卡片有正文时，时间与标题并排。省略正文时，时间位于标题上方。应用卡片单独显示应用图标、名称和时间。禁用卡片保留配色，停止响应点击。
+
+| 场景 | 从左到右 | 从右到左 |
+| --- | ---: | ---: |
+| title_card_Time_Subtitle_Content | [1.586](comparisons/title_card_Time_Subtitle_Content_Ltr.png) | [1.225](comparisons/title_card_Time_Subtitle_Content_Rtl.png) |
+| title_card_Time_NoSubtitle_Content | [2.026](comparisons/title_card_Time_NoSubtitle_Content_Ltr.png) | [1.264](comparisons/title_card_Time_NoSubtitle_Content_Rtl.png) |
+| title_card_NoTime_Subtitle_Content | [1.274](comparisons/title_card_NoTime_Subtitle_Content_Ltr.png) | [0.883](comparisons/title_card_NoTime_Subtitle_Content_Rtl.png) |
+| title_card_NoTime_NoSubtitle_Content | [1.596](comparisons/title_card_NoTime_NoSubtitle_Content_Ltr.png) | [0.793](comparisons/title_card_NoTime_NoSubtitle_Content_Rtl.png) |
+| title_card_Time_Subtitle_NoContent | [0.387](comparisons/title_card_Time_Subtitle_NoContent_Ltr.png) | [0.773](comparisons/title_card_Time_Subtitle_NoContent_Rtl.png) |
+| title_card_Time_NoSubtitle_NoContent | [0.377](comparisons/title_card_Time_NoSubtitle_NoContent_Ltr.png) | [0.641](comparisons/title_card_Time_NoSubtitle_NoContent_Rtl.png) |
+| title_card_NoTime_Subtitle_NoContent | [0.476](comparisons/title_card_NoTime_Subtitle_NoContent_Ltr.png) | [0.592](comparisons/title_card_NoTime_Subtitle_NoContent_Rtl.png) |
+| title_card_NoTime_NoSubtitle_NoContent | [0.320](comparisons/title_card_NoTime_NoSubtitle_NoContent_Ltr.png) | [0.171](comparisons/title_card_NoTime_NoSubtitle_NoContent_Rtl.png) |
+| app_card_Enabled | [1.890](comparisons/app_card_Enabled_Ltr.png) | [1.705](comparisons/app_card_Enabled_Rtl.png) |
+| card_Enabled | [1.591](comparisons/card_Enabled_Ltr.png) | [1.430](comparisons/card_Enabled_Rtl.png) |
+| app_card_Disabled | [1.890](comparisons/app_card_Disabled_Ltr.png) | [1.705](comparisons/app_card_Disabled_Rtl.png) |
+| title_card_Disabled | [2.062](comparisons/title_card_Disabled_Ltr.png) | [1.286](comparisons/title_card_Disabled_Rtl.png) |
+| card_Disabled | [1.591](comparisons/card_Disabled_Ltr.png) | [1.430](comparisons/card_Disabled_Rtl.png) |
 
 ## 按钮组
 
@@ -275,6 +295,19 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 - 环境模式下检查内容隐藏、低位色抗锯齿关闭、分钟位移和退出恢复。
 
 API 30 圆屏另做了进程回收检查。长列表选中第 13 项进入确认页，将应用切到后台，结束示例进程后重新打开原任务。确认页仍是第 13 项，返回后第 10–15 项保留原位置。环境模式使用手动预览，未在真实硬件上验证系统调度。
+
+## Android 4.x 页面检查
+
+在 Android 4.0.2 和 4.4.2 模拟器上安装同一构建生成的两个调试 APK。以下命令假定只连接了一台测试设备。
+
+```sh
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w dev.javawear.demo.test/dev.javawear.demo.LegacySmoke
+```
+
+检查输出包含 `pages=23` 和 `INSTRUMENTATION_CODE: -1`。测试将每页挂载至 Activity，在 320 × 320 像素区域内测量和绘制，逐行定位 WearScreen 列表。此项检查不衡量手势、动画流畅度和像素差异。
 
 ## 复现
 

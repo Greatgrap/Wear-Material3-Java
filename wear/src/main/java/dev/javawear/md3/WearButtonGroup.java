@@ -61,7 +61,7 @@ public final class WearButtonGroup extends ViewGroup {
         TypedArray a = c.obtainStyledAttributes(attrs, R.styleable.WearButtonGroup);
         try {
             if (!a.hasValue(R.styleable.WearButtonGroup_android_padding)
-                    && !isPaddingRelative() && getPaddingLeft() == 0 && getPaddingRight() == 0)
+                    && !(android.os.Build.VERSION.SDK_INT >= 17 && isPaddingRelative()) && getPaddingLeft() == 0 && getPaddingRight() == 0)
                 setPadding(side, getPaddingTop(), side, getPaddingBottom());
             spacing = Math.max(0, a.getDimensionPixelSize(R.styleable.WearButtonGroup_wearGroupSpacing, Ui.dp(c, 4)));
             expansion = Math.max(0, a.getDimension(R.styleable.WearButtonGroup_wearGroupExpansion,
@@ -206,7 +206,7 @@ public final class WearButtonGroup extends ViewGroup {
     }
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        boolean rtl = Compat.rtl(this);
         int edge = rtl ? getWidth() - getPaddingRight() : getPaddingLeft();
         int height = getHeight() - getPaddingTop() - getPaddingBottom();
         for (int i = 0; i < items.size(); i++) {
@@ -266,7 +266,7 @@ public final class WearButtonGroup extends ViewGroup {
                 requestLayout();
                 if (growing && !down && fraction >= .75f) {
                     removeCallbacks(release);
-                    postOnAnimation(release);
+                    Compat.nextFrame(WearButtonGroup.this, release);
                 }
             });
         }

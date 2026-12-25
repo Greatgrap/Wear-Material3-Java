@@ -15,14 +15,29 @@ public final class WearTimePicker extends WearPickerGroup {
     private final WearPicker hours, minutes, seconds, period;
     private final int firstHour;
 
+    private static String legacyPattern(java.util.Locale locale, boolean twelve) {
+        java.text.DateFormat format = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, locale);
+        if (format instanceof java.text.SimpleDateFormat) {
+            String pattern = ((java.text.SimpleDateFormat) format).toPattern().replaceAll("'[^']*'", "");
+            if (twelve && pattern.contains("a") && (pattern.contains("h") || pattern.contains("K")))
+                return pattern;
+            if (!twelve && (pattern.contains("H") || pattern.contains("k"))) return pattern;
+        }
+        if (!twelve) return "HH:mm";
+        String language = locale.getLanguage();
+        return "zh".equals(language) || "ja".equals(language) || "ko".equals(language) ? "a h:mm" : "h:mm a";
+    }
+
     public WearTimePicker(Context c) { this(c, null); }
     public WearTimePicker(Context c, AttributeSet attrs) { this(c, attrs, Type.HOURS_MINUTES); }
     public WearTimePicker(Context c, AttributeSet attrs, Type type) {
         super(c, attrs);
         boolean twelve = type == Type.HOURS_MINUTES_AM_PM;
         java.util.Locale locale = getResources().getConfiguration().locale;
-        String pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, twelve ? "hm" : "Hm")
-                .replaceAll("'[^']*'", "");
+        String pattern = android.os.Build.VERSION.SDK_INT >= 18
+                ? android.text.format.DateFormat.getBestDateTimePattern(locale, twelve ? "hm" : "Hm")
+                .replaceAll("'[^']*'", "")
+                : legacyPattern(locale, twelve);
         firstHour = pattern.contains("K") || pattern.contains("H") ? 0 : 1;
         int hourPosition = Math.max(pattern.indexOf('h'), pattern.indexOf('K'));
         boolean periodFirst = twelve && pattern.indexOf('a') >= 0 && pattern.indexOf('a') < hourPosition;

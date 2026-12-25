@@ -70,8 +70,8 @@ public final class WearConfirmationDialog extends WearDialog {
         private final Path arc = new Path();
         private final Path check = new Path();
         private final android.graphics.PathMeasure checkMeasure = new android.graphics.PathMeasure();
-        private final android.view.animation.PathInterpolator checkTiming =
-                new android.view.animation.PathInterpolator(.2f, 0, 0, 1);
+        private final android.view.animation.Interpolator checkTiming =
+                Compat.curve(.2f, 0, 0, 1);
         private static final int MOTION_MS = 470, CHECK_MS = 267;
         private final int container, foreground;
         private final CharSequence label;
@@ -91,10 +91,10 @@ public final class WearConfirmationDialog extends WearDialog {
                 contour.lineTo(151.5f, -127);
                 checkMeasure.setPath(contour, false);
             }
-            round = getResources().getConfiguration().isScreenRound();
+            round = Compat.round(getResources());
             label = message == null ? "" : message;
             setContentDescription(label);
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
+            if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
             setBackgroundColor(WearTheme.color(c, R.color.wear_background));
             container = WearTheme.color(c, success ? R.color.wear_on_primary : R.color.wear_on_error);
             foreground = WearTheme.color(c, success ? R.color.wear_primary : R.color.wear_error_dim);
@@ -103,7 +103,7 @@ public final class WearConfirmationDialog extends WearDialog {
             text.setTypeface(style.getTypeface());
             text.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 18,
                     getResources().getDisplayMetrics()));
-            text.setLetterSpacing(1.6f / 18);
+            if (android.os.Build.VERSION.SDK_INT >= 21) text.setLetterSpacing(1.6f / 18);
             text.setColor(WearTheme.color(c, R.color.wear_on_background));
         }
 
@@ -141,7 +141,7 @@ public final class WearConfirmationDialog extends WearDialog {
             super.onSizeChanged(w, h, oldw, oldh);
             float r = Math.max(1, Math.min(w, h) / 2f - text.descent() - Ui.dp(getContext(), 2));
             arc.reset();
-            arc.addArc(w/2f-r, h/2f-r, w/2f+r, h/2f+r, 150, -120);
+            arc.addArc(Compat.rect(w/2f-r, h/2f-r, w/2f+r, h/2f+r), 150, -120);
             float length = round ? (float) (r * Math.PI * 2 / 3) : w * .9f;
             displayed = TextUtils.ellipsize(label, text, length, TextUtils.TruncateAt.END).toString();
             offset = (length - text.measureText(displayed)) / 2;
@@ -160,13 +160,13 @@ public final class WearConfirmationDialog extends WearDialog {
                 float target = Ui.dp(getContext(), (float) Math.ceil(size * .648 / density)) / 2f;
                 float height = half + (target - half) * t;
                 c.rotate(45);
-                c.drawRoundRect(-half, -height, half, height, half, half, pen);
+                c.drawRoundRect(Compat.rect(-half, -height, half, height), half, half, pen);
                 c.rotate(-45);
             } else {
                 float radius = half + (Math.min(half, Ui.dp(getContext(), 36)) - half) * t;
                 c.translate((float) (-15 * Math.sin(4 * Math.PI * motion) * (1 - motion)), 0);
                 pen.setAlpha(204);
-                c.drawRoundRect(-half, -half, half, half, radius, radius, pen);
+                c.drawRoundRect(Compat.rect(-half, -half, half, half), radius, radius, pen);
             }
             pen.setStyle(Paint.Style.STROKE);
             pen.setColor(foreground);

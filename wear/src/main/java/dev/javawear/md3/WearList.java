@@ -50,7 +50,7 @@ public class WearList extends ListView {
         });
         extra = overscan;
         responsive = new ResponsiveTransform(getResources().getConfiguration().screenWidthDp);
-        round = getResources().getConfiguration().isScreenRound();
+        round = Compat.round(getResources());
         length = Ui.dp(c, 50);
         inset = Ui.dp(c, 2);
         indicator.setStrokeCap(Paint.Cap.ROUND);
@@ -109,10 +109,10 @@ public class WearList extends ListView {
             float delta = rotary.pixels(e);
             if (delta == 0) return true;
             if (systemReduced) {
-                scrollListBy(Math.round(delta));
+                Compat.scroll(this, Math.round(delta));
                 return true;
             }
-            if (!rotation.isStarted() && isAttachedToWindow()) fling(0);
+            if (!rotation.isStarted() && Compat.attached(this)) smoothScrollBy(0, 0);
             rotation.cancel();
             if (delta * pendingPixels < 0) pendingPixels = velocity = 0;
             initialDistance = pendingPixels + delta;
@@ -137,7 +137,7 @@ public class WearList extends ListView {
         applied = next;
         if (delta == 0) return;
         int direction = delta > 0 ? 1 : -1;
-        if (canScrollVertically(direction)) scrollListBy(delta);
+        if (canScrollVertically(direction)) Compat.scroll(this, delta);
         if (!canScrollVertically(direction)) {
             rotary.feedback(true);
             stopRotary();
@@ -259,16 +259,16 @@ public class WearList extends ListView {
         start = indicatorMotion.start;
         size = indicatorMotion.size;
         int save = c.save();
-        if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) c.scale(-1, 1, getWidth()/2f, 0);
-        indicator.setColor(getContext().getColor(R.color.wear_neutral_20));
+        if (Compat.rtl(this)) c.scale(-1, 1, getWidth()/2f, 0);
+        indicator.setColor(WearTheme.color(getContext(), R.color.wear_neutral_20));
         indicator.setAlpha((int) (alpha * 255));
         segment(c, 0, start);
         segment(c, start + size, 1 - start - size);
-        indicator.setColor(getContext().getColor(R.color.wear_neutral_80));
+        indicator.setColor(WearTheme.color(getContext(), R.color.wear_neutral_80));
         indicator.setAlpha((int) (alpha * 255));
         segment(c, start, size);
         c.restoreToCount(save);
-        if (elapsed >= 1250) postInvalidateOnAnimation();
+        if (elapsed >= 1250) postInvalidateDelayed(16);
     }
 
     private float itemAt(float y) {

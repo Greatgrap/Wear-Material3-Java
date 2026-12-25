@@ -44,7 +44,7 @@ public final class WearTextButton extends Button {
         round.size(size.diameter);
         int sp = size == Size.LARGE ? 20 : 15;
         setTextSize(sp);
-        setLetterSpacing(.4f / sp);
+        if (android.os.Build.VERSION.SDK_INT >= 21) setLetterSpacing(.4f / sp);
         int inset = Ui.dp(getContext(), 4);
         setPadding(inset, 0, inset, 0);
     }

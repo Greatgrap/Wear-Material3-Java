@@ -16,7 +16,7 @@ final class Ui {
         t.setTextColor(WearTheme.color(c, color));
         WearTheme.Font.LABEL.apply(t);
         t.setIncludeFontPadding(false);
-        t.setLetterSpacing(.4f / size);
+        if (android.os.Build.VERSION.SDK_INT >= 21) t.setLetterSpacing(.4f / size);
         return t;
     }
 
@@ -26,7 +26,7 @@ final class Ui {
                     float start, float sweep, float gap) {
         if (sweep <= 0) return;
         if (sweep > gap) {
-            c.drawArc(cx-radius, cy-radius, cx+radius, cy+radius,
+            c.drawArc(Compat.rect(cx-radius, cy-radius, cx+radius, cy+radius),
                     start + gap / 2, sweep - gap, false, paint);
         } else {
             double angle = Math.toRadians(start + sweep / 2);

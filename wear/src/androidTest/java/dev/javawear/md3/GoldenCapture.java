@@ -45,6 +45,7 @@ public final class GoldenCapture extends Instrumentation {
             capture("button_outlined_enabled", new WearButton(context).setVariant(WearButton.Variant.OUTLINED)
                     .setLabel("Outlined Button"), 375, 137, 0);
             ButtonChecks.captureAll(this, context);
+            CardChecks.captureAll(this, context);
             SliderChecks.captureAll(this, context);
             EdgeButton edge = new EdgeButton(context);
             edge.setText("Text");
@@ -156,7 +157,7 @@ public final class GoldenCapture extends Instrumentation {
         float first = clock.getTranslationX();
         layer.updateAmbient(60000);
         if (layer.getChildAt(0).getVisibility() != View.INVISIBLE || clock.getVisibility() != View.VISIBLE
-                || first == clock.getTranslationX() || ((android.widget.TextClock) clock).getPaint().isAntiAlias())
+                || first == clock.getTranslationX() || ((android.widget.TextView) clock).getPaint().isAntiAlias())
             throw new AssertionError("Ambient presentation");
         layer.exitAmbient();
         if (layer.isAmbient() || layer.getChildAt(0).getVisibility() != View.VISIBLE ||

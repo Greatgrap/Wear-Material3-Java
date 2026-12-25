@@ -51,7 +51,7 @@ public final class WearDurationPicker extends WearPickerGroup {
         super.restoreSelection(state);
         hasScrolled = state.getBoolean("scrolled");
         validate();
-        if (hasScrolled && isAttachedToWindow()) scheduleAdjustment();
+        if (hasScrolled && Compat.attached(this)) scheduleAdjustment();
     }
 
     @Override protected void onAttachedToWindow() {
@@ -111,11 +111,11 @@ public final class WearDurationPicker extends WearPickerGroup {
 
     private void scheduleAdjustment() {
         removeCallbacks(adjust);
-        if (!isDurationValid()) postOnAnimation(adjust);
+        if (!isDurationValid()) Compat.nextFrame(this, adjust);
     }
 
     private void adjustIfIdle() {
-        if (!isAttachedToWindow() || !hasScrolled || isDurationValid() || wheelsMoving()) return;
+        if (!Compat.attached(this) || !hasScrolled || isDurationValid() || wheelsMoving()) return;
         // Resolve higher units first. Only the active wheel may animate.
         for (WearPicker wheel : new WearPicker[]{hours, minutes, seconds}) {
             if (wheel == null) continue;
