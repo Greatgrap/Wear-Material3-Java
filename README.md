@@ -10,6 +10,25 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.24.0 逐行展开标签
+
+[功能覆盖清单](docs/coverage.md) 按 48 组上游功能列出对应组件和剩余缺口。
+
+在「按钮与卡片」底部点按「明日天气」展开或收起预报。卡片默认立即更新。开启正文动画后，文字换行会改变卡片高度，新增行在露出一半后逐渐显现。系统开启减少动态效果时直接显示结果。
+
+<img src="docs/screenshots/forecast240.png" width="210" alt="展开后的天气卡片">
+
+```java
+WearCard card = new WearCard(context).setTitle("明日天气")
+        .setBodyAnimationEnabled(true).setBody("晴，18 至 25 °C");
+card.setOnClickListener(v -> {
+    v.setSelected(!v.isSelected());
+    card.setBody(v.isSelected() ? "晴，18 至 25 °C\n午后有微风" : "晴，18 至 25 °C");
+});
+```
+
+也可以单独使用 `WearExpandingLabel`。设定稳定的宽度和 `wrap_content` 高度，通过 `setText` 更新。首次布局、宽度变化和固定高度不播放展开动画。
+
 ## 0.23.3 滚动条与选择控件
 
 - 列表和长消息弹窗的滚动条直接跟随当前画面的滚动位置，停止后仍会淡出。修复快速滑动或反向滑动时滑块滞后的问题。

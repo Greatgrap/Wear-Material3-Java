@@ -735,7 +735,45 @@ public final class GoldenCapture extends Instrumentation {
         ProgressChecks.exercise(this, host);
         ButtonChecks.exercise(this, host);
         GroupChecks.exercise(this, host);
+        checkExpandingLabel(host);
         runOnMainSync(host::finish);
+    }
+
+    private void checkExpandingLabel(PickerTestActivity host) {
+        WearExpandingLabel[] ref = new WearExpandingLabel[1];
+        java.util.List<Integer> heights = new java.util.ArrayList<>();
+        runOnMainSync(() -> {
+            WearExpandingLabel label = ref[0] = new WearExpandingLabel(host);
+            label.setText("One");
+            label.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob) -> heights.add(b - t));
+            host.setContentView(label, new android.view.ViewGroup.LayoutParams(-1, -2));
+        });
+        waitForIdleSync();
+        runOnMainSync(() -> ref[0].setText("One\nTwo\nThree"));
+        android.os.SystemClock.sleep(650);
+        runOnMainSync(() -> {
+            int first = heights.get(0), last = ref[0].getHeight();
+            if (last <= first) throw new AssertionError("Label did not expand " + heights);
+            boolean intermediate = false;
+            for (int h : heights) if (h > first && h < last) intermediate = true;
+            if (!WearMotion.reduced(host) && android.os.Build.VERSION.SDK_INT >= 26
+                    && android.animation.ValueAnimator.areAnimatorsEnabled()
+                    && !intermediate) throw new AssertionError("Missing expansion frames " + heights);
+            ref[0].setText("One");
+        });
+        android.os.SystemClock.sleep(80);
+        runOnMainSync(() -> ref[0].setText("One\nTwo"));
+        android.os.SystemClock.sleep(600);
+        runOnMainSync(() -> {
+            if (ref[0].getLineCount() != 2 || ref[0].getHeight() != ref[0].getLayout().getHeight())
+                throw new AssertionError("Label reversal " + heights);
+            ref[0].setReduceMotion(true);
+            ref[0].setText("One");
+        });
+        waitForIdleSync();
+        runOnMainSync(() -> {
+            if (ref[0].getHeight() != heights.get(0)) throw new AssertionError("Reduced label " + heights);
+        });
     }
 
     private void checkMonthTransitions(PickerTestActivity host) {

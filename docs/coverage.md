@@ -1,0 +1,60 @@
+# Wear Material 3 功能覆盖清单
+
+0.24.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，27 组有可直接使用的对应控件，14 组仅提供部分功能或内置于其他控件，7 组缺失。
+
+## 统计方法
+
+运行 `./gradlew wearReference` 获取锁定版本。按源码文件合并同名重载、样式变体、内容函数和状态函数。计入声明大写开头的公开顶层组件或工厂函数的 46 个 Kotlin 文件，另列以扩展函数提供的 CurvedText 和 Placeholder。包括实验性功能。Card 和 NonClickableCard 分开计数，横纵分页合并计数。未逐项统计修饰符、主题令牌、参数和底层 Foundation、Navigation API。
+
+这里只评价入口和主要行为。各组工作量不同，41/48 表示有对应实现的范围，不能换算成剩余工时或视觉一致率。原生 ListView 的惯性和测量、逐帧动画、实体表冠、TalkBack、低功耗和厂商差异需要独立验证。[视觉对照](comparison.md)使用另一份固定的参考图集，235 张图并未覆盖表中每一项。
+
+| 上游文件名（省略 .kt） | 范围 | Java 对应或缺口 |
+| --- | --- | --- |
+| ArcProgressIndicator | 对应 | WearProgress 弧形加载 |
+| Button | 对应 | WearButton 填充、色调、描边、文字和紧凑 |
+| ButtonGroup | 对应 | WearButtonGroup |
+| Card | 对应 | WearCard 可点击卡片、应用卡片及标题卡片 |
+| CheckboxButton | 对应 | WearButton、WearSplitButton |
+| CircularProgressIndicator | 对应 | WearProgress |
+| DatePicker | 对应 | WearDatePicker |
+| DurationPicker | 对应 | WearDurationPicker |
+| EdgeButton | 对应 | EdgeButton |
+| FadingExpandingLabel | 对应 | WearExpandingLabel |
+| IconButton | 对应 | IconButton |
+| IconToggleButton | 对应 | WearToggleButton |
+| LinearProgressIndicator | 对应 | WearProgress |
+| ListHeader | 对应 | WearListHeader |
+| NonClickableCard | 对应 | WearCard 不设置点击监听 |
+| Picker | 对应 | WearPicker |
+| PickerGroup | 对应 | WearPickerGroup |
+| RadioButton | 对应 | WearButton、WearSplitButton |
+| SegmentedCircularProgressIndicator | 对应 | WearProgress |
+| Slider | 对应 | WearSlider |
+| Stepper | 对应 | WearStepper |
+| SwipeToReveal | 对应 | SwipeToReveal |
+| SwitchButton | 对应 | WearButton、WearSplitButton |
+| TextButton | 对应 | WearTextButton |
+| TextToggleButton | 对应 | WearToggleButton |
+| TimePicker | 对应 | WearTimePicker |
+| TimeText | 对应 | TimeText |
+| AlertDialog | 部分 | WearAlertDialog，内容布局未单独开放 |
+| AppScaffold | 部分 | WearNavigator、WearScreen 分担导航和时钟，缺共享脚手架 |
+| ConfirmationDialog | 部分 | WearConfirmationDialog，主要覆盖成功和失败 |
+| CurvedText | 部分 | CurvedLayout、TimeText，缺通用弧形富文本 |
+| Dialog | 部分 | WearDialog 为内部基类 |
+| Icon | 部分 | ImageView 和各按钮的图标接口 |
+| LevelIndicator | 部分 | WearLevelIndicator，步进器联动仍需单独接线 |
+| MaterialTheme | 部分 | WearTheme，颜色、动态色和部分字体 |
+| PageIndicator | 部分 | WearPager 内置，缺独立组件 |
+| PagerScaffold | 部分 | WearPager，页面变换和横纵分页 |
+| ScreenScaffold | 部分 | WearScreen，内置列表和底部按钮 |
+| ScrollIndicator | 部分 | WearList 和 WearAlertDialog 内置，缺独立组件 |
+| SwipeToDismissBox | 部分 | WearNavigator 内置返回手势 |
+| Text | 部分 | TextView 和 WearTheme，缺统一文字样式作用域 |
+| AnimatedText | 缺失 | 可变字体文字动画 |
+| OpenOnPhoneDialog | 缺失 | 手机接续弹窗及内容 |
+| Placeholder | 缺失 | 加载占位与扫光 |
+| PullToRefresh | 缺失 | 下拉刷新和状态管理 |
+| OneHandedGestureClickIndicator | 缺失 | 单手点击提示 |
+| OneHandedGesturePageIndicator | 缺失 | 单手横向和纵向翻页提示 |
+| OneHandedGestureScrollIndicator | 缺失 | 单手滚动提示 |

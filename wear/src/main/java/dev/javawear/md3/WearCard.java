@@ -18,7 +18,8 @@ import android.widget.TextView;
 /** A card with optional app header, time, body and subtitle. */
 public final class WearCard extends LinearLayout {
     private final LinearLayout header, titleRow;
-    private final TextView app, title, body, subtitle, time;
+    private final TextView app, title, subtitle, time;
+    private final WearExpandingLabel body;
     private final ImageView image;
     private final GradientDrawable shape = new GradientDrawable();
 
@@ -46,7 +47,12 @@ public final class WearCard extends LinearLayout {
         titleRow = row(Gravity.TOP);
         title = label(16, WearTheme.Font.TITLE, R.color.wear_on_surface);
         titleRow.addView(title, new LayoutParams(0, -2, 1));
-        body = label(16, WearTheme.Font.BODY, R.color.wear_on_surface_variant);
+        body = new WearExpandingLabel(context);
+        body.setReduceMotion(true);
+        body.setTextSize(16);
+        body.setTextColor(WearTheme.color(context, R.color.wear_on_surface_variant));
+        if (Build.VERSION.SDK_INT >= 21) body.setLetterSpacing(.4f / 16);
+        styleLabel(body, WearTheme.Font.BODY);
         subtitle = label(15, WearTheme.Font.LABEL, R.color.wear_tertiary);
         addView(body, -1, -2);
         addView(subtitle, -1, -2);
@@ -64,7 +70,10 @@ public final class WearCard extends LinearLayout {
     }
 
     private TextView label(int size, WearTheme.Font font, int color) {
-        TextView view = Ui.text(getContext(), size, color);
+        return styleLabel(Ui.text(getContext(), size, color), font);
+    }
+
+    private TextView styleLabel(TextView view, WearTheme.Font font) {
         font.apply(view);
         view.setGravity(Gravity.START);
         if (Build.VERSION.SDK_INT >= 17) view.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
@@ -75,6 +84,10 @@ public final class WearCard extends LinearLayout {
 
     public WearCard setTitle(CharSequence value) { title.setText(value); return this; }
     public WearCard setBody(CharSequence value) { body.setText(value); return arrange(); }
+    public WearCard setBodyAnimationEnabled(boolean enabled) {
+        body.setReduceMotion(!enabled);
+        return this;
+    }
     public WearCard setSubtitle(CharSequence value) { subtitle.setText(value); return arrange(); }
     public WearCard setTime(CharSequence value) { time.setText(value); return arrange(); }
     public WearCard setAppName(CharSequence value) { app.setText(value); return arrange(); }

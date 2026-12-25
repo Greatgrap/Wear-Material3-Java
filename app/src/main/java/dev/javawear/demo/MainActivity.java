@@ -399,6 +399,15 @@ public class MainActivity extends Activity {
                 .setBody("已完成 6,000 步").setSubtitle("目标 8,000 步").setOutlined(true);
         activity.setOnClickListener(v -> feedback(true, "已完成 75%"));
         screen.subHeader("卡片").add(reminder).add(activity);
+        WearCard forecast = new WearCard(this).setTitle("明日天气")
+                .setBodyAnimationEnabled(true).setBody("晴，18 至 25 °C").setSubtitle("展开预报");
+        forecast.setOnClickListener(v -> {
+            boolean expanded = !v.isSelected();
+            v.setSelected(expanded);
+            forecast.setBody(expanded ? "晴，18 至 25 °C\n午后有微风，适合户外散步。\n日落时间 18:35。"
+                    : "晴，18 至 25 °C").setSubtitle(expanded ? "收起预报" : "展开预报");
+        });
+        screen.add(forecast);
         WearButton disabled = button("不可用", FILLED, null);
         disabled.setEnabled(false);
         return screen.add(disabled);
