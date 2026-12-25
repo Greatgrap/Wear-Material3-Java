@@ -10,7 +10,7 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
-## 0.24.0 逐行展开标签
+## 0.24.1 逐行展开标签
 
 [功能覆盖清单](docs/coverage.md) 按 48 组上游功能列出对应组件和剩余缺口。
 

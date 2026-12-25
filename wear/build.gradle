@@ -1,5 +1,17 @@
 plugins { id 'com.android.library' }
 
+def rootNotice = rootProject.file('NOTICE')
+def bundledNotice = file('src/main/resources/META-INF/javawear/NOTICE')
+def verifyNotice = tasks.register('verifyNotice') {
+    inputs.files(rootNotice, bundledNotice)
+    doLast {
+        if (!Arrays.equals(rootNotice.bytes, bundledNotice.bytes)) {
+            throw new GradleException('Sync wear/src/main/resources/META-INF/javawear/NOTICE with the root NOTICE')
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn(verifyNotice) }
+
 android {
     namespace = 'dev.javawear.md3'
     compileSdk = 36

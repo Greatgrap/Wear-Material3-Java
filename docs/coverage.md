@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.24.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，27 组有可直接使用的对应控件，14 组仅提供部分功能或内置于其他控件，7 组缺失。
+0.24.1 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，27 组有可直接使用的对应控件，14 组仅提供部分功能或内置于其他控件，7 组缺失。
 
 ## 统计方法
 
