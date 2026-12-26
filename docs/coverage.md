@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.33.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
+0.34.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
 
 ## 统计方法
 
@@ -61,7 +61,7 @@
 
 ## 0.33.0 交互核对
 
-[235 组图的逐项统计](visual-report.md)覆盖 23 组主测组件。时间、日期和时长选择器的非黑区域中，约一成像素有通道差值超过 16。日语小屏 12 小时制的整图 MAE 最高，时段文字的字重和数字横向位置仍有偏差。超小底部按钮的文字宽度也有差异。固定图集与源码包版本分别锁定，暂时保留源码指定的排版规格。
+[235 组图的逐项统计](visual-report.md)覆盖 23 组主测组件。0.34.0 复测后，时间、日期、时长选择器的非黑区域中，分别有 7.09%、6.38%、5.27% 的像素存在通道差值超过 16。中日文时段字重和超小底部按钮的字宽仍有差异。
 
 | 上游依据 | Java 行为和边界 |
 | --- | --- |

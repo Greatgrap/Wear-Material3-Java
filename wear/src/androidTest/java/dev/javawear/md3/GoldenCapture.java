@@ -1162,6 +1162,34 @@ public final class GoldenCapture extends Instrumentation {
         if (wheel.getValue() != 60) throw new AssertionError("Expected wrap back to 60");
     }
 
+    private void checkSharedBaseline(WearPickerGroup group, String name) {
+        android.view.ViewGroup fields = (android.view.ViewGroup) group.getChildAt(1);
+        float baseline = Float.NaN;
+        for (int i = 0; i < fields.getChildCount(); i++) {
+            View field = fields.getChildAt(i);
+            // Date columns outside the viewport skip dispatchDraw and its text transforms.
+            float x = fields.getX() + field.getX();
+            if (x >= group.getWidth() || x + field.getWidth() <= 0) continue;
+            float y = field.getY();
+            if (field instanceof WearPicker) {
+                WearPicker wheel = (WearPicker) field;
+                View center = null;
+                for (int j = 0; j < wheel.getChildCount(); j++) {
+                    View row = wheel.getChildAt(j);
+                    if (row.getTop() == wheel.getPaddingTop()) center = row;
+                }
+                if (center == null || center.getScaleY() != 1f)
+                    throw new AssertionError("Missing full-size option in " + name);
+                y += center.getY() + center.getBaseline();
+            } else if (field instanceof android.widget.TextView) {
+                y += field.getBaseline();
+            } else continue;
+            if (!Float.isNaN(baseline) && Math.abs(y - baseline) > .5f)
+                throw new AssertionError(name + " baseline " + y + " expected " + baseline);
+            baseline = y;
+        }
+    }
+
     void capture(String name, View view, int width, int height, int padding) {
         int fullHeight = height + 2 * padding;
         view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
@@ -1173,6 +1201,7 @@ public final class GoldenCapture extends Instrumentation {
         canvas.translate(0, -padding);
         view.draw(canvas);
         if (view instanceof WearPickerGroup) {
+            if (android.os.Build.VERSION.SDK_INT >= 28) checkSharedBaseline((WearPickerGroup) view, name);
             for (int left : view instanceof WearDatePicker ? new int[]{width * 3 / 8}
                     : new int[]{width / 8, width * 5 / 8}) {
                 int ink = 0;

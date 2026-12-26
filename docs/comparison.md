@@ -19,11 +19,11 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 | 特小底部按钮 | 504 × 121 | 2.989 |
 | 中底部按钮 | 504 × 184 | 2.092 |
 | 大底部按钮 | 504 × 252 | 1.502 |
-| 24 小时时间选择器 | 504 × 504 | 0.959 |
-| 12 小时及 AM/PM | 504 × 504 | 1.301 |
-| 24 小时含秒 | 504 × 504 | 1.048 |
-| 日期（月、日、年） | 504 × 504 | 1.494 |
-| 时长（时、分、秒） | 504 × 504 | 1.449 |
+| 24 小时时间选择器 | 504 × 504 | 0.442 |
+| 12 小时及 AM/PM | 504 × 504 | 0.693 |
+| 24 小时含秒 | 504 × 504 | 0.499 |
+| 日期（月、日、年） | 504 × 504 | 1.192 |
+| 时长（时、分、秒） | 504 × 504 | 0.828 |
 | 步进器（无中央内容） | 504 × 504 | 0.113 |
 | 步进器（整体禁用） | 504 × 504 | 0.065 |
 | 步进器（146dp 中央按钮） | 504 × 504 | 0.785 |
@@ -50,7 +50,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.33.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.34.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 新增的主题、弧形文字、页面与手势入口由 `ScaffoldChecks` 单独检查，覆盖局部主题继承和隔离、21 套文字样式、上下弧的分段颜色、右滑取消与提交、时钟交接、空闲恢复和页码保存。它们没有增加官方参考图数量。
 
@@ -235,34 +235,34 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 
 | 场景 | 尺寸 | RGB 平均绝对误差 |
 |---|---:|---:|
-| [日月年，选中日](comparisons/datePicker_dayMonthYear_SMALL.png) | 504 × 504 | 1.030 |
-| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_SMALL.png) | 504 × 504 | 2.339 |
-| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_SMALL.png) | 504 × 504 | 2.387 |
-| [年月日，选中年](comparisons/datePicker_yearMonthDay_SMALL.png) | 504 × 504 | 2.024 |
-| [日期上限](comparisons/datePicker_dayMonthYear_maxDate.png) | 504 × 504 | 0.994 |
-| [日期下限](comparisons/datePicker_dayMonthYear_minDate.png) | 504 × 504 | 0.985 |
-| [仅一天可选](comparisons/datePicker_dayMonthYear_single_day_valid.png) | 504 × 504 | 1.271 |
-| [仅一年可选](comparisons/datePicker_yearMonthDay_single_year_option.png) | 504 × 504 | 1.564 |
-| [日月年，选中日](comparisons/datePicker_dayMonthYear_LARGE.png) | 599 × 599 | 1.036 |
-| [月日年，选中月](comparisons/datePicker_monthDayYear_LARGE.png) | 599 × 599 | 1.420 |
-| [年月日，选中年](comparisons/datePicker_yearMonthDay_LARGE.png) | 599 × 599 | 2.811 |
-| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_LARGE.png) | 599 × 599 | 2.104 |
-| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_LARGE.png) | 599 × 599 | 2.655 |
-| [12 小时制](comparisons/timePicker12h_LARGE.png) | 599 × 599 | 1.704 |
-| [时分秒](comparisons/timePicker24h_withSeconds_LARGE.png) | 599 × 599 | 1.921 |
-| [时分](comparisons/timePicker24h_withoutSeconds_LARGE.png) | 599 × 599 | 1.347 |
-| [中文下午](comparisons/timePicker12h_chinese_SMALL.png) | 504 × 504 | 2.444 |
-| [中文下午](comparisons/timePicker12h_chinese_LARGE.png) | 599 × 599 | 2.239 |
-| [日文下午](comparisons/timePicker12h_japanese_SMALL.png) | 504 × 504 | 3.013 |
-| [日文下午](comparisons/timePicker12h_japanese_LARGE.png) | 599 × 599 | 2.914 |
-| [午夜 12 时](comparisons/timePicker12h_displays12_SMALL.png) | 504 × 504 | 1.016 |
-| [午夜 12 时](comparisons/timePicker12h_displays12_LARGE.png) | 599 × 599 | 1.422 |
-| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_SMALL.png) | 504 × 504 | 1.224 |
-| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_LARGE.png) | 599 × 599 | 2.569 |
-| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_SMALL.png) | 504 × 504 | 1.435 |
-| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_LARGE.png) | 599 × 599 | 2.490 |
-| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_SMALL.png) | 504 × 504 | 1.145 |
-| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_LARGE.png) | 599 × 599 | 1.720 |
+| [日月年，选中日](comparisons/datePicker_dayMonthYear_SMALL.png) | 504 × 504 | 0.540 |
+| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_SMALL.png) | 504 × 504 | 1.971 |
+| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_SMALL.png) | 504 × 504 | 1.780 |
+| [年月日，选中年](comparisons/datePicker_yearMonthDay_SMALL.png) | 504 × 504 | 0.911 |
+| [日期上限](comparisons/datePicker_dayMonthYear_maxDate.png) | 504 × 504 | 0.515 |
+| [日期下限](comparisons/datePicker_dayMonthYear_minDate.png) | 504 × 504 | 0.534 |
+| [仅一天可选](comparisons/datePicker_dayMonthYear_single_day_valid.png) | 504 × 504 | 0.989 |
+| [仅一年可选](comparisons/datePicker_yearMonthDay_single_year_option.png) | 504 × 504 | 1.056 |
+| [日月年，选中日](comparisons/datePicker_dayMonthYear_LARGE.png) | 599 × 599 | 0.392 |
+| [月日年，选中月](comparisons/datePicker_monthDayYear_LARGE.png) | 599 × 599 | 0.624 |
+| [年月日，选中年](comparisons/datePicker_yearMonthDay_LARGE.png) | 599 × 599 | 1.772 |
+| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_LARGE.png) | 599 × 599 | 1.056 |
+| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_LARGE.png) | 599 × 599 | 1.528 |
+| [12 小时制](comparisons/timePicker12h_LARGE.png) | 599 × 599 | 0.945 |
+| [时分秒](comparisons/timePicker24h_withSeconds_LARGE.png) | 599 × 599 | 0.399 |
+| [时分](comparisons/timePicker24h_withoutSeconds_LARGE.png) | 599 × 599 | 0.397 |
+| [中文下午](comparisons/timePicker12h_chinese_SMALL.png) | 504 × 504 | 1.717 |
+| [中文下午](comparisons/timePicker12h_chinese_LARGE.png) | 599 × 599 | 2.173 |
+| [日文下午](comparisons/timePicker12h_japanese_SMALL.png) | 504 × 504 | 2.099 |
+| [日文下午](comparisons/timePicker12h_japanese_LARGE.png) | 599 × 599 | 2.799 |
+| [午夜 12 时](comparisons/timePicker12h_displays12_SMALL.png) | 504 × 504 | 0.488 |
+| [午夜 12 时](comparisons/timePicker12h_displays12_LARGE.png) | 599 × 599 | 0.894 |
+| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_SMALL.png) | 504 × 504 | 0.642 |
+| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_LARGE.png) | 599 × 599 | 0.920 |
+| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_SMALL.png) | 504 × 504 | 0.792 |
+| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_LARGE.png) | 599 × 599 | 0.718 |
+| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_SMALL.png) | 504 × 504 | 0.647 |
+| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_LARGE.png) | 599 × 599 | 0.409 |
 
 ## 日期边界与窄屏测试
 

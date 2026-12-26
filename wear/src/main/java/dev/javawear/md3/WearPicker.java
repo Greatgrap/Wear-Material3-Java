@@ -26,6 +26,8 @@ public class WearPicker extends ListView {
     private static final int REPEATED_COUNT = 10_000_000;
     private final int textSize;
     private int pitch, sharedBaseline;
+    // Spacing belongs to the scroll pitch, never to the scaled option itself.
+    private final int spacing;
 
     // Called during group construction, before the adapter creates its first row.
     void setRowMetrics(int height, int baseline) {
@@ -255,7 +257,8 @@ public class WearPicker extends ListView {
         });
         boolean large = getResources().getConfiguration().screenWidthDp >= 225;
         textSize = timeField && !large ? 30 : 40;
-        pitch = Ui.dp(c, timeField ? (large ? 52 : 40) : 46);
+        spacing = timeField ? Ui.dp(c, large ? 6 : 4) : 0;
+        pitch = Ui.dp(c, timeField && !large ? 36 : 46) + spacing;
         setVerticalScrollBarEnabled(false);
         setDivider(null);
         setSelector(new ColorDrawable(0));
@@ -461,7 +464,7 @@ public class WearPicker extends ListView {
 
     @Override protected void onMeasure(int width, int height) {
         int h = resolveSize(3 * pitch, height);
-        int edge = Math.max(0, (h - pitch) / 2);
+        int edge = Math.max(0, timeField ? h / 2 - pitch / 2 : (h - pitch) / 2);
         setPadding(0, edge, 0, Math.max(0, h - pitch - edge));
         super.onMeasure(width, MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
     }
@@ -490,11 +493,12 @@ public class WearPicker extends ListView {
 
     private float transform(int index, float shift, boolean above, boolean selected) {
         TextView v = (TextView) getChildAt(index);
-        float distance = Math.min(getHeight() - v.getTop(), v.getBottom()) + shift;
+        float inset = spacing * .5f;
+        float distance = Math.min(getHeight() - v.getTop(), v.getBottom()) - inset + shift;
         float t = Ui.clamp(1 - distance / (getHeight() * .45f));
         float scale = 1 - .55f * easing.getInterpolation(t);
         v.setPivotX(v.getWidth() / 2f);
-        v.setPivotY(above ? v.getHeight() : 0);
+        v.setPivotY(above ? v.getHeight() - inset : inset);
         float offset = above ? shift : -shift;
         if (sharedBaseline != 0 && v.getBaseline() >= 0) {
             offset += scale * (sharedBaseline - v.getBaseline());
@@ -516,6 +520,7 @@ public class WearPicker extends ListView {
                 color = invalidTint;
         }
         if (v.getCurrentTextColor() != color) v.setTextColor(color);
-        return shift + pitch * (1 - scale);
+        float shrink = (pitch - spacing) * (1 - scale);
+        return shift + (timeField ? Math.round(shrink) : shrink);
     }
 }

@@ -78,7 +78,10 @@ public final class WearTimePicker extends WearPickerGroup {
             period = periodFirst ? first : addWheelPixels(c.getText(R.string.wear_period), 0, 1, false, width);
             period.setFormatter(value -> labels[value]);
             alignTextRows(labels[0] + labels[1] + "AMPM");
-        } else period = null;
+        } else {
+            period = null;
+            alignTextRows("");
+        }
         refreshHeading();
         setTime(0, 0);
     }

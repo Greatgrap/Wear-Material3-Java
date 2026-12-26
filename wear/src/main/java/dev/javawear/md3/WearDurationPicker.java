@@ -26,6 +26,7 @@ public final class WearDurationPicker extends WearPickerGroup {
             separator(two, ":");
             seconds = number(R.string.wear_seconds, 59);
         } else seconds = null;
+        alignTextRows("");
         min = seconds == null ? 60 : 1;
         max = hours == null ? 3599 : seconds == null ? 86340 : 86399;
         for (WearPicker wheel : new WearPicker[]{hours, minutes, seconds}) {

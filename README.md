@@ -10,6 +10,12 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.34.0 选择器排版
+
+日期、时间和时长滚轮将行距与文字缩放分开计算。API 28 起，数字、月份、时段和冒号共用测得的文字基线。旧系统继续使用字体回退和字形居中校正。
+
+与 0.33.0 使用同一批官方参考图对比，33 组选择器的 RGB 平均绝对误差从 1.742 降到 1.011，另外 202 组逐像素不变。详见[逐图统计](docs/visual-report.md)和[选择器对照](docs/comparison.md#日期时间和时长的补充对照)。
+
 ## 0.33.0 滑动和空闲反馈
 
 双指接替翻页或侧滑时保留已拖动的距离。拖住页面或滚动内容时保持指示器可见，结束并静止两秒后再隐藏。开启减少动态效果时分页直接就位。演示页采用 35% 的慢拖翻页阈值，已有应用保留 50% 默认值，可调用 `pager.setSnapPositionalThreshold(.35f)` 调整。

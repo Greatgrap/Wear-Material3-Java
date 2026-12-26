@@ -103,16 +103,17 @@ public class WearPickerGroup extends LinearLayout {
                 .obtain(text, 0, text.length(), paint, (int) Math.ceil(paint.measureText(text)) + 1)
                 .setMaxLines(1).setIncludePad(false).setUseLineSpacingFromFallbacks(true).build();
         int minHeight = Ui.dp(getContext(), large ? 46 : 36);
-        if (line.getHeight() <= minHeight) return;
-        int height = Math.min(line.getHeight(), Ui.dp(getContext(), large ? 58 : 48));
+        int measured = Math.max(minHeight, line.getHeight());
+        int height = Math.min(measured, Ui.dp(getContext(), large ? 58 : 48));
         int row = height + Ui.dp(getContext(), large ? 6 : 4);
-        int baseline = line.getLineBaseline(0) + (row - line.getHeight()) / 2;
+        // Center the line inside the option before adding the leading half-gap.
+        int baseline = line.getLineBaseline(0) + (height - line.getHeight()) / 2 + (row - height) / 2;
         for (WearPicker wheel : wheels) wheel.setRowMetrics(row, baseline);
         for (int i = 0; i < fields.getChildCount(); i++) {
             if (fields.getChildAt(i) instanceof TextView) {
                 TextView separator = (TextView) fields.getChildAt(i);
                 separator.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                        separator.setTranslationY((b - t - row) / 2 + baseline - separator.getBaseline()));
+                        separator.setTranslationY((b - t) / 2 - row / 2 + baseline - separator.getBaseline()));
             }
         }
     }
@@ -178,7 +179,7 @@ public class WearPickerGroup extends LinearLayout {
 
     private void centerWheel(boolean animate) {
         if (!autoCenter || active == null || fields.getWidth() == 0) return;
-        float x = (getWidth() - active.getWidth()) / 2f - fields.getLeft() - active.getLeft();
+        float x = Math.round((getWidth() - active.getWidth()) / 2f) - fields.getLeft() - active.getLeft();
         fields.animate().cancel();
         if (animate && Compat.attached(this) && !systemReduced) fields.animate().translationX(x).setDuration(250)
                 .setInterpolator(Compat.curve(.2f, 0, 0, 1)).start();
@@ -201,6 +202,11 @@ public class WearPickerGroup extends LinearLayout {
                 autoCenter || MeasureSpec.getMode(width) == MeasureSpec.UNSPECIFIED ? desiredWidth
                         : Math.min(desiredWidth, MeasureSpec.getSize(width));
         super.onMeasure(width, height);
+        // Compose centers with nearest-pixel rounding, LinearLayout truncates.
+        if (!autoCenter) {
+            int space = getMeasuredWidth() - getPaddingLeft() - getPaddingRight() - fields.getMeasuredWidth();
+            fields.setTranslationX(Math.round(space / 2f) - space / 2);
+        }
     }
 
     protected WearPicker number(int label, int max) {
@@ -217,7 +223,9 @@ public class WearPickerGroup extends LinearLayout {
         colon.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, large ? 40 : 30);
         colon.setText(text);
         colon.setGravity(Gravity.CENTER);
-        fields.addView(colon, Ui.dp(getContext(), width), -1);
+        // Compose measures the 12dp slot and each padding edge independently.
+        int pixels = Ui.dp(getContext(), 12) + 2 * Ui.dp(getContext(), (width - 12) / 2f);
+        fields.addView(colon, pixels, -1);
         resizeFields();
     }
 
