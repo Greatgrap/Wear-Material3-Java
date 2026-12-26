@@ -156,7 +156,7 @@ public class WearButton extends LinearLayout implements Checkable {
         boolean card = style == Variant.CARD;
         boolean compact = style == Variant.COMPACT;
         shape.setCornerRadius(compact ? Ui.dp(getContext(), 18)
-                : getResources().getDimension(R.dimen.wear_corner_large));
+                : WearTheme.largeCorner(getContext()));
         int inset = Ui.dp(getContext(), 8);
         android.graphics.drawable.Drawable ripple = Compat.ripple(ColorStateList.valueOf(0x35ffffff), shape, null);
         setBackgroundDrawable(compact ? new android.graphics.drawable.InsetDrawable(ripple, 0, inset, 0, inset) : ripple);
@@ -240,7 +240,7 @@ public class WearButton extends LinearLayout implements Checkable {
     private void updateSplitCorners() {
         if (!splitLabel && !splitControl) return;
         boolean outsideLeft = splitLabel != (Compat.rtl(this));
-        float outer = getResources().getDimension(R.dimen.wear_corner_large);
+        float outer = WearTheme.largeCorner(getContext());
         float inner = Ui.dp(getContext(), 4);
         float l = outsideLeft ? outer : inner, r = outsideLeft ? inner : outer;
         shape.setCornerRadii(new float[]{l,l,r,r,r,r,l,l});

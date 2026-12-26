@@ -49,6 +49,10 @@ SegmentedCircularProgressIndicator and ArcProgressIndicator. WearStepper adapts
 Stepper and the repeat timings from material-core RepeatableClickable.
 WearLevelIndicator, WearScrollIndicator, ScrollIndicator and IndicatorMotion
 adapt LevelIndicator and ScrollIndicator.
+WearText, WearCurvedText and WearTheme adapt Text.kt, CurvedText.kt, TypeScaleTokens.kt
+and MaterialTheme.kt. WearAppScaffold, WearScreenScaffold and WearPagerScaffold adapt
+AppScaffold.kt, ScreenScaffold.kt and PagerScaffold.kt. WearSwipeToDismissBox uses
+the SwipeToDismissBox.kt layer and scrim behavior.
 WearScreen and TimeText adapt ScrollAway.kt, Scaffold.kt and CurvedText.kt.
 WearMotion and RotaryInput adapt Wear Foundation CompositionLocals, RotaryScrollable
 and Haptics. SwipeToReveal uses the Material 3 action colors, double-action anchors

@@ -16,6 +16,68 @@ public final class WearTheme {
     private WearTheme() {}
     private static final WeakHashMap<Resources.Theme, SparseIntArray> palettes = new WeakHashMap<>();
 
+    /** Build a local theme before creating the subtree. Unspecified values inherit. */
+    public static final class Scope extends android.view.ContextThemeWrapper {
+        private final SparseIntArray colors = new SparseIntArray();
+        private Typeface font;
+        private WearText.Style style;
+        private Float corner;
+        private boolean reduced;
+
+        public Scope(Context parent) {
+            super(parent, 0);
+            getTheme().setTo(parent.getTheme());
+        }
+
+        public Scope colorOverride(int resource, int argb) {
+            colors.put(resource, argb);
+            return this;
+        }
+        public Scope typeface(Typeface value) { font = value; return this; }
+        public Scope textStyle(WearText.Style value) { style = value; return this; }
+        public Scope cornerLarge(float dp) {
+            if (!(dp >= 0) || Float.isInfinite(dp)) throw new IllegalArgumentException("Invalid corner");
+            corner = dp;
+            return this;
+        }
+        public Scope reduceMotion(boolean value) { reduced = value; return this; }
+    }
+
+    static Typeface typeface(Context c) {
+        while (c instanceof Scope) {
+            Scope scope = (Scope) c;
+            if (scope.font != null) return scope.font;
+            c = scope.getBaseContext();
+        }
+        return null;
+    }
+
+    static WearText.Style textStyle(Context c) {
+        while (c instanceof Scope) {
+            Scope scope = (Scope) c;
+            if (scope.style != null) return scope.style;
+            c = scope.getBaseContext();
+        }
+        return WearText.Style.BODY_MEDIUM;
+    }
+
+    static boolean reduced(Context c) {
+        while (c instanceof Scope) {
+            if (((Scope) c).reduced) return true;
+            c = ((Scope) c).getBaseContext();
+        }
+        return false;
+    }
+
+    public static float largeCorner(Context c) {
+        while (c instanceof Scope) {
+            Scope scope = (Scope) c;
+            if (scope.corner != null) return Ui.dp(c, scope.corner);
+            c = scope.getBaseContext();
+        }
+        return c.getResources().getDimension(R.dimen.wear_corner_large);
+    }
+
     /** Call before constructing the screen. Recreate the screen when the watch theme changes. */
     public static boolean applyDynamicColorsIfAvailable(Context c) {
         palettes.remove(c.getTheme());
@@ -46,6 +108,12 @@ public final class WearTheme {
     }
 
     public static int color(Context c, int resource) {
+        while (c instanceof Scope) {
+            Scope scope = (Scope) c;
+            int index = scope.colors.indexOfKey(resource);
+            if (index >= 0) return scope.colors.valueAt(index);
+            c = scope.getBaseContext();
+        }
         if (Build.VERSION.SDK_INT >= 35) {
             SparseIntArray palette = palettes.get(c.getTheme());
             if (palette != null) {
@@ -76,7 +144,8 @@ public final class WearTheme {
                         .setFallback("sans-serif").build();
             }
             if (face == null) face = Typeface.create(weight < 500 ? "sans-serif" : "sans-serif-medium", Typeface.NORMAL);
-            text.setTypeface(face);
+            Typeface override = WearTheme.typeface(text.getContext());
+            text.setTypeface(override == null ? face : override);
             if (Build.VERSION.SDK_INT >= 21 && (this == NUMERAL || this == NUMERAL_SMALL)) text.setLetterSpacing(0);
         }
     }

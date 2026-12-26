@@ -43,6 +43,10 @@ public class MainActivity extends Activity {
 
     View createPage(String route, Bundle state) {
         switch (route) {
+            case "layoutMenu": return layoutMenu();
+            case "activityArc": return activityArc();
+            case "activityPages": return activityPages();
+            case "dismissBox": return dismissBox();
             case "home": return home();
             case "edgeDemo": return edgeDemo(state);
             case "pickerMenu": return pickerMenu();
@@ -93,6 +97,8 @@ public class MainActivity extends Activity {
         menu.add(button("对话框", TONAL, v -> navigator.navigate("dialogs")).setIcon(R.drawable.ic_dialog)
                 .setSecondaryLabel("确认、成功与失败"));
         menu.subHeader("导航与手势");
+        menu.add(button("主题与布局", TONAL, v -> navigator.navigate("layoutMenu"))
+                .setIcon(R.drawable.ic_pages).setSecondaryLabel("弧形文字、分页与右滑"));
         menu.add(button("单手手势", TONAL, v -> navigator.navigate("gestures")).setIcon(R.drawable.ic_touch)
                 .setSecondaryLabel("双捏与转腕提示"));
         menu.add(button("独立滚动条", TONAL, v -> navigator.navigate("scrollOverlay")).setIcon(R.drawable.ic_pages)
@@ -315,6 +321,112 @@ public class MainActivity extends Activity {
         return pager;
     }
 
+    private WearTheme.Scope walkingTheme() {
+        return new WearTheme.Scope(this)
+                .colorOverride(dev.javawear.md3.R.color.wear_primary, 0xff91edcf)
+                .colorOverride(dev.javawear.md3.R.color.wear_on_primary, 0xff00382c)
+                .colorOverride(dev.javawear.md3.R.color.wear_surface_container, 0xff162c28)
+                .textStyle(WearText.Style.LABEL_MEDIUM).cornerLarge(20);
+    }
+
+    private View layoutMenu() {
+        WearTheme.Scope theme = walkingTheme();
+        WearScreen menu = new WearScreen(theme).header("主题与布局");
+        String[] labels = {"弧形文字", "分页与时钟", "右滑关闭"};
+        String[] routes = {"activityArc", "activityPages", "dismissBox"};
+        for (int i = 0; i < labels.length; i++) {
+            String route = routes[i];
+            WearButton row = new WearButton(theme).setLabel(labels[i]).setVariant(i == 0 ? FILLED : TONAL);
+            row.setOnClickListener(v -> navigator.navigate(route));
+            menu.add(row);
+        }
+        return menu;
+    }
+
+    private View activityArc() {
+        WearTheme.Scope theme = walkingTheme();
+        int mint = WearTheme.color(theme, dev.javawear.md3.R.color.wear_primary);
+        FrameLayout face = new FrameLayout(theme);
+        face.setBackgroundColor(0xff071511);
+        WearProgress ring = new WearProgress(theme);
+        ring.setCircular(true);
+        ring.setStrokeWidthDp(5);
+        ring.setSegmentCount(20);
+        ring.setColors(mint, 0xff234139, mint);
+        ring.setProgressFraction(.8f, false);
+        int size = Math.round(getResources().getDisplayMetrics().widthPixels * .68f);
+        face.addView(ring, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        android.widget.LinearLayout center = new android.widget.LinearLayout(theme);
+        center.setOrientation(android.widget.LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER);
+        WearText steps = new WearText(theme, "6,420", WearText.Style.NUMERAL_MEDIUM);
+        steps.setGravity(Gravity.CENTER);
+        if (steps.getPaint().measureText("6,420") > size * .74f)
+            steps.setTextStyle(WearText.Style.NUMERAL_SMALL);
+        steps.setTextColor(mint);
+        center.addView(steps);
+        WearText goal = new WearText(theme);
+        goal.setGravity(Gravity.CENTER);
+        goal.setText("今日步数");
+        center.addView(goal);
+        face.addView(center, -1, -1);
+        WearCurvedText top = new WearCurvedText(theme);
+        top.setInsetPx(dp(6));
+        android.text.SpannableString head = new android.text.SpannableString("步行  ·  80%");
+        head.setSpan(new android.text.style.ForegroundColorSpan(mint), 6, head.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        top.setText(head);
+        face.addView(top, -1, -1);
+        WearCurvedText bottom = new WearCurvedText(theme);
+        bottom.setInsetPx(dp(6));
+        bottom.setAnchorDegrees(90);
+        bottom.setClockwise(false);
+        bottom.setMaxSweepDegrees(WearCurvedText.STATIC_SWEEP);
+        bottom.setText("距离目标还差 1,580 步");
+        face.addView(bottom, -1, -1);
+        return face;
+    }
+
+    private View activityPages() {
+        WearTheme.Scope theme = walkingTheme();
+        WearAppScaffold app = new WearAppScaffold(theme);
+        WearPagerScaffold pages = new WearPagerScaffold(theme);
+        WearPager pager = pages.getPager();
+        pager.addPage(metric(theme, "今日步数", "6,420", "左滑查看分时记录", 80));
+        WearScreenScaffold details = new WearScreenScaffold(theme);
+        android.widget.LinearLayout rows = new android.widget.LinearLayout(theme);
+        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int[] counts = {860, 1270, 480, 640, 1530, 760, 880};
+        rows.addView(label("分时记录", 16), -1, dp(38));
+        for (int i = 0; i < counts.length; i++) {
+            WearText row = new WearText(theme);
+            row.setGravity(Gravity.CENTER);
+            row.setText((8 + 2 * i) + " 时    " + counts[i] + " 步");
+            rows.addView(row, -1, dp(44));
+        }
+        details.setContent(rows);
+        EdgeButton overview = new EdgeButton(theme);
+        overview.setText("回到概览");
+        overview.setOnClickListener(v -> pager.setCurrentPage(0, true));
+        details.setEdgeButton(overview);
+        pager.addPage(details);
+        app.setContent(pages);
+        return app;
+    }
+
+    private View dismissBox() {
+        WearSwipeToDismissBox box = new WearSwipeToDismissBox(this);
+        TextView back = label("已关闭 · 点按返回", 16);
+        back.setBackgroundColor(0xff072920);
+        back.setOnClickListener(v -> navigator.pop());
+        TextView front = label("向右滑动关闭", 18);
+        front.setBackgroundColor(0xff291c46);
+        front.setOnClickListener(v -> box.dismiss());
+        box.setLayers(back, front);
+        box.setOnDismissed(() -> back.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED));
+        return box;
+    }
+
     private View dialogs() {
         WearScreen screen = new WearScreen(this).header("对话框");
         screen.add(button("确认操作", FILLED, v -> new WearAlertDialog(this,
@@ -368,9 +480,13 @@ public class MainActivity extends Activity {
     }
 
     private View metric(String name, String value, String goal, int percent) {
-        FrameLayout page = new FrameLayout(this);
+        return metric(this, name, value, goal, percent);
+    }
+
+    private View metric(android.content.Context theme, String name, String value, String goal, int percent) {
+        FrameLayout page = new FrameLayout(theme);
         int size = Math.round(getResources().getDisplayMetrics().widthPixels * .76f);
-        WearProgress ring = new WearProgress(this);
+        WearProgress ring = new WearProgress(theme);
         ring.setProgress(percent);
         page.addView(ring, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
         android.widget.LinearLayout text = new android.widget.LinearLayout(this);

@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.30.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，41 组有可直接使用的对应控件，7 组仅提供部分功能或内置于其他控件。
+0.31.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
 
 ## 统计方法
 
@@ -51,12 +51,19 @@
 | ConfirmationDialog | 对应 | WearConfirmationDialog 及 Content，成功、通用错误、连接失败、自定义图标、弧形和多行文本 |
 | Dialog | 对应 | WearDialog，承载自定义 View，支持右滑关闭、返回键及禁止取消 |
 | Icon | 对应 | WearIcon，按比例适配、着色，支持资源、Drawable 和位图 |
-| AppScaffold | 部分 | WearNavigator、WearScreen 分担导航和时钟，缺共享脚手架 |
-| CurvedText | 部分 | CurvedLayout、TimeText，缺通用弧形富文本 |
-| MaterialTheme | 部分 | WearTheme，颜色、动态色和部分字体 |
-| PagerScaffold | 部分 | WearPager，页面变换和横纵分页 |
-| ScreenScaffold | 部分 | WearScreen，内置列表和底部按钮 |
-| SwipeToDismissBox | 部分 | WearNavigator 内置返回手势 |
-| Text | 部分 | TextView 和 WearTheme，缺统一文字样式作用域 |
+| AppScaffold | 对应 | WearAppScaffold，沿导航和分页查找当前页面，共享时钟 |
+| CurvedText | 对应 | WearCurvedText，上下弧、最大角度、文字截断、分段颜色及字形 |
+| MaterialTheme | 对应 | WearTheme.Scope，局部配色、默认文字、字体、大圆角与减少动态效果 |
+| PagerScaffold | 对应 | WearPagerScaffold，横纵分页、活动页面、空闲隐藏页码 |
+| ScreenScaffold | 对应 | WearScreenScaffold，可滚动或固定内容、内边距、时钟策略和底部操作 |
+| SwipeToDismissBox | 对应 | WearSwipeToDismissBox，独立前后景、遮罩颜色、禁用、取消和完成回调 |
+| Text | 对应 | WearText，21 套字号、字重、字宽与间距规格，支持 Android 富文本 |
+
+## 仍需验证或存在差异的行为
+
+- 局部主题在创建 View 时读取。动态变更需要重建对应视图。当前开放大圆角和减少动态效果，未实现可替换的整套 Compose 形状及弹簧参数。API 26 以下使用系统字体回退，API 21 以下无法精确指定字距。
+- 弧形文字支持影响字形和前景色的 CharacterStyle，按片段排版。复杂双向混排、跨片段连字及图片跨度没有逐项对照。圆屏与方屏都可显式绘制弧形。
+- 脚手架使用原生 View 的滚动、触摸和导航。没有接入 Wear OS 系统状态栏控制器。共享时钟跟踪直接嵌套的库组件，内置 WearScreen 继续使用自己的时钟。右滑返回使用已有手势引擎。
+- 235 组静态对照不包含全部新入口。实体表冠、无障碍阅读顺序、帧耗时、触觉和低功耗模式仍需真机验证。
 
 三项单手手势只统计可见提示。应用决定播放时机，库使用内置路径，不读取厂商动画，也不提供传感器识别、系统动作注册、优先级仲裁或教学频率管理。

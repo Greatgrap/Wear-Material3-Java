@@ -743,6 +743,7 @@ public final class GoldenCapture extends Instrumentation {
         DialogChecks.exercise(this, host);
         GestureChecks.exercise(this, host);
         runOnMainSync(() -> OverlayChecks.exercise(host));
+        ScaffoldChecks.exercise(this, host);
         runOnMainSync(host::finish);
     }
 

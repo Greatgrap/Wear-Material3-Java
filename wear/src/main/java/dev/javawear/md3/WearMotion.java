@@ -16,8 +16,10 @@ final class WearMotion extends ContentObserver implements View.OnAttachStateChan
     private final ContentResolver resolver;
     private final Listener listener;
     private boolean registered;
+    private final boolean local;
 
     static boolean reduced(Context context) {
+        if (WearTheme.reduced(context)) return true;
         if (android.os.Build.VERSION.SDK_INT < 17) return false;
         try {
             return Settings.Global.getInt(context.getContentResolver(), KEY, 0) == 1;
@@ -28,12 +30,14 @@ final class WearMotion extends ContentObserver implements View.OnAttachStateChan
 
     WearMotion(View owner, Listener listener) {
         super(new Handler(Looper.getMainLooper()));
+        local = WearTheme.reduced(owner.getContext());
         resolver = owner.getContext().getContentResolver();
         this.listener = listener;
         owner.addOnAttachStateChangeListener(this);
     }
 
     @Override public void onViewAttachedToWindow(View v) {
+        if (local) { listener.changed(true); return; }
         if (android.os.Build.VERSION.SDK_INT < 17) return;
         try {
             resolver.registerContentObserver(Settings.Global.getUriFor(KEY), false, this);

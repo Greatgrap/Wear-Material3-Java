@@ -1,0 +1,153 @@
+package dev.javawear.md3;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.FrameLayout;
+
+final class ScaffoldChecks {
+    static void exercise(GoldenCapture suite, PickerTestActivity host) {
+        WearAppScaffold[] active = new WearAppScaffold[1];
+        WearPager[] pager = new WearPager[1];
+        WearScreenScaffold[] detail = new WearScreenScaffold[1];
+        suite.runOnMainSync(() -> {
+            int before = WearTheme.color(host, R.color.wear_primary);
+            WearTheme.Scope parent = new WearTheme.Scope(host).colorOverride(R.color.wear_primary, 0xff33ccaa)
+                    .textStyle(WearText.Style.TITLE_LARGE).cornerLarge(12);
+            WearTheme.Scope theme = new WearTheme.Scope(parent).reduceMotion(true);
+            if (WearTheme.color(theme, R.color.wear_primary) != 0xff33ccaa
+                    || WearTheme.color(host, R.color.wear_primary) != before
+                    || WearTheme.largeCorner(theme) != Ui.dp(host, 12)
+                    || !WearMotion.reduced(theme)) throw new AssertionError("Theme inheritance");
+            WearText text = new WearText(theme);
+            if (WearTheme.textStyle(theme) != WearText.Style.TITLE_LARGE)
+                throw new AssertionError("Type scale inheritance");
+            for (WearText.Style style : WearText.Style.values()) {
+                text.setTextStyle(style);
+                if (text.getTextSize() <= 0) throw new AssertionError("Invalid style " + style);
+            }
+            arc(theme);
+            swipe(theme);
+            WearAppScaffold app = active[0] = new WearAppScaffold(theme);
+            WearPagerScaffold pages = new WearPagerScaffold(theme);
+            app.setContent(pages);
+            WearPager p = pager[0] = pages.getPager();
+            WearScreenScaffold screen = detail[0] = new WearScreenScaffold(theme);
+            View longContent = new View(theme);
+            longContent.setMinimumHeight(2000);
+            screen.setContent(longContent);
+            screen.setScrollable(false);
+            screen.setScrollable(true);
+            screen.setEdgeButton(new EdgeButton(theme));
+            p.addPage(new WearScreen(theme));
+            p.addPage(screen);
+            host.setContentView(app);
+        });
+        suite.waitForIdleSync();
+        suite.runOnMainSync(() -> {
+            if (active[0].getClock().isShown()) throw new AssertionError("Duplicate clock");
+            pager[0].setCurrentPage(1, false);
+            active[0].getViewTreeObserver().dispatchOnPreDraw();
+            if (!active[0].getClock().isShown()) throw new AssertionError("Missing shared clock");
+            detail[0].getScrollView().scrollTo(0, 400);
+            active[0].getViewTreeObserver().dispatchOnPreDraw();
+            if (active[0].getClock().getAlpha() != 0) throw new AssertionError("Scroll away");
+        });
+        SystemClock.sleep(2250);
+        suite.runOnMainSync(() -> {
+            if (active[0].getClock().getAlpha() != 1 || detail[0].getScrollIndicator().getAlpha() != 0)
+                throw new AssertionError("Idle overlays");
+            detail[0].setClockVisible(false);
+            active[0].getViewTreeObserver().dispatchOnPreDraw();
+            if (active[0].getClock().isShown()) throw new AssertionError("Clock override");
+            WearNavigator nav = new WearNavigator(host);
+            nav.setPageFactory((route, args) -> {
+                WearAppScaffold app = new WearAppScaffold(host);
+                WearPagerScaffold pages = new WearPagerScaffold(host);
+                pages.getPager().addPage(new View(host)).addPage(new View(host));
+                app.setContent(pages);
+                return app;
+            });
+            nav.navigate("test");
+            WearAppScaffold wrapper = (WearAppScaffold) nav.activePage();
+            ((WearPagerScaffold) wrapper.getContent()).getPager().setCurrentPage(1, false);
+            WearNavigator copy = new WearNavigator(host);
+            copy.setPageFactory((route, args) -> {
+                WearPagerScaffold pages = new WearPagerScaffold(host);
+                pages.getPager().addPage(new View(host)).addPage(new View(host));
+                return pages;
+            });
+            if (!copy.restoreStack(nav.saveStack())
+                    || ((WearPagerScaffold) copy.activePage()).getPager().getCurrentPage() != 1)
+                throw new AssertionError("Lost scaffold page");
+        });
+    }
+
+    private static void arc(android.content.Context c) {
+        WearCurvedText arc = new WearCurvedText(c);
+        SpannableString message = new SpannableString("ABC 98765");
+        message.setSpan(new ForegroundColorSpan(0xffff0000), 0, 3, 33);
+        arc.setText(message);
+        arc.setMaxSweepDegrees(120);
+        arc.layout(0, 0, 400, 400);
+        Bitmap image = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(image);
+        for (int side = 0; side < 2; side++) {
+            image.eraseColor(0);
+            arc.setClockwise(side == 0);
+            arc.setAnchorDegrees(side == 0 ? -90 : 90);
+            arc.draw(canvas);
+            int red = 0, white = 0;
+            for (int y = 200 * side; y < 200 * side + 200; y++) for (int x = 0; x < 400; x++) {
+                int pixel = image.getPixel(x, y);
+                if ((pixel >>> 24) < 100) continue;
+                if ((pixel & 255) < 50) red++;
+                else white++;
+            }
+            if (red == 0 || white == 0) throw new AssertionError("Arc paint " + side);
+        }
+        arc.setMaxSweepDegrees(1);
+        arc.draw(canvas);
+        image.recycle();
+    }
+
+    private static void swipe(android.content.Context c) {
+        WearSwipeToDismissBox box = new WearSwipeToDismissBox(c);
+        int[] count = {0};
+        View back = new View(c);
+        box.setLayers(back, new FrameLayout(c));
+        box.setOnDismissed(() -> count[0]++);
+        box.setReduceMotion(true);
+        int spec = View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY);
+        box.measure(spec, spec);
+        box.layout(0, 0, 320, 320);
+        touch(box, MotionEvent.ACTION_DOWN, 30);
+        touch(box, MotionEvent.ACTION_MOVE, 220);
+        if (box.getProgress() == 0) throw new AssertionError("Swipe not captured");
+        touch(box, MotionEvent.ACTION_CANCEL, 220);
+        box.setReduceMotion(true);
+        if (box.getProgress() != 0 || count[0] != 0) throw new AssertionError("Cancelled swipe");
+        box.setSwipeEnabled(false);
+        touch(box, MotionEvent.ACTION_DOWN, 30);
+        touch(box, MotionEvent.ACTION_MOVE, 260);
+        touch(box, MotionEvent.ACTION_UP, 290);
+        if (box.getProgress() != 0 || count[0] != 0) throw new AssertionError("Disabled swipe");
+        box.setSwipeEnabled(true);
+        touch(box, MotionEvent.ACTION_DOWN, 30);
+        touch(box, MotionEvent.ACTION_MOVE, 250);
+        touch(box, MotionEvent.ACTION_UP, 290);
+        box.setReduceMotion(true);
+        if (count[0] != 1 || box.getChildCount() != 1 || back.getVisibility() != View.VISIBLE)
+            throw new AssertionError("Committed swipe");
+    }
+
+    private static void touch(View v, int action, int x) {
+        MotionEvent e = MotionEvent.obtain(0, x, action, x, 160, 0);
+        v.dispatchTouchEvent(e);
+        e.recycle();
+    }
+}

@@ -10,6 +10,51 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.31.0 主题、文字与页面布局
+
+<img src="docs/screenshots/arc031.png" width="210" alt="上弧分段颜色和下弧目标文字"> <img src="docs/screenshots/pages031.png" width="210" alt="分页概览和共享时钟"> <img src="docs/screenshots/edge031.png" width="210" alt="分时记录和动态底部操作">
+
+演示应用的「导航与手势 → 主题与布局」包含局部主题、步数圆环、分时记录与双层右滑关闭。数据仅供预览。按[功能清单](docs/coverage.md)的统计口径，48 组均有 Java 入口。清单末尾列出了与官方实现的差异和未验证场景。
+
+### 局部主题与文字
+
+在创建对应的 View 时传入局部 Context。子主题沿用未覆盖的值。同一 Activity 中的其他页面保留原有样式。
+
+```java
+WearTheme.Scope theme = new WearTheme.Scope(this)
+        .colorOverride(dev.javawear.md3.R.color.wear_primary, 0xff91edcf)
+        .textStyle(WearText.Style.TITLE_MEDIUM)
+        .cornerLarge(20);
+WearText title = new WearText(theme);
+title.setText("分时记录");
+title.setLineLimit(2, true);
+
+WearCurvedText arc = new WearCurvedText(theme);
+arc.setAnchorDegrees(90);
+arc.setClockwise(false);
+arc.setMaxSweepDegrees(WearCurvedText.STATIC_SWEEP);
+arc.setText("距离目标还差 1,580 步");
+```
+
+弧形文字铺满父容器。角度从三点钟方向顺时针计算，顶部为 −90°，底部为 90°。默认最大角度 70°，静态内容可设 120°。传入带 `ForegroundColorSpan` 的 `SpannableString` 可分段设色，修改后重新调用 `setText`。
+
+### 共享时钟与滚动页面
+
+```java
+WearAppScaffold app = new WearAppScaffold(theme);
+WearPagerScaffold pages = new WearPagerScaffold(theme);
+WearScreenScaffold detail = new WearScreenScaffold(theme);
+detail.setContent(title);
+pages.getPager().addPage(arc).addPage(detail);
+app.setContent(pages);
+setContentView(app);
+```
+
+- `WearAppScaffold` 跟踪导航器和分页器的当前页面。滚动时隐藏时钟，停止约两秒后恢复。已有 `WearScreen` 保留自己的时钟。
+- `WearScreenScaffold` 默认使用原生 ScrollView。通过 `setEdgeButton` 添加动态底部操作，`setContentPadding` 和 `setEdgeSpacingPx` 接收像素。自带滚动容器的页面可用 `setScrollable(false)` 关闭外层滚动。固定模式下无需滚动就可看到底部操作。
+- `WearPagerScaffold` 默认空闲时淡出页码。通过 `setAutoHide(false)` 保持常显，用 `getPager().setVertical(true)` 切换到纵向分页。
+- `WearSwipeToDismissBox` 用 `setLayers(background, foreground)` 安装两层 View。手势完成后移除前景并调用 `setOnDismissed` 注册的回调，滑动取消时保留前景。可用 `setSwipeEnabled(false)` 禁止用户滑动，或用 `dismiss()` 主动关闭。
+
 ## 0.30.0 对话框、确认动画与图标
 
 <img src="docs/screenshots/connection030.png" width="210" alt="手机未连接"> <img src="docs/screenshots/curved030.png" width="210" alt="弧形确认"> <img src="docs/screenshots/linear030.png" width="210" alt="多行确认">
@@ -562,7 +607,7 @@ public class SettingsActivity extends Activity {
 
 ## 验证范围与差异
 
-已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 32 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
+已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 36 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
 
 这是独立的 View 实现。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
 

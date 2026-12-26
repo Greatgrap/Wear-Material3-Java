@@ -61,6 +61,8 @@ public class WearPager extends HorizontalGestureLayout {
             }
             return true;
         }
+        if (RotaryInput.matches(event) && getChildAt(page) != null)
+            return getChildAt(page).dispatchGenericMotionEvent(event);
         return super.dispatchGenericMotionEvent(event);
     }
 
@@ -81,6 +83,11 @@ public class WearPager extends HorizontalGestureLayout {
         addView(child, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         return this;
     }
+
+    boolean showingGesture() { return gesture != null && gesture.isShowing(); }
+
+    public float getPagePosition() { return position; }
+    public boolean isVertical() { return vertical; }
 
     public int getCurrentPage() { return page; }
 

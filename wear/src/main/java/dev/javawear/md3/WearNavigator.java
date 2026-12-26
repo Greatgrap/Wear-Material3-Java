@@ -44,6 +44,24 @@ public class WearNavigator extends FrameLayout {
     private boolean vertical, settling;
     private VelocityTracker velocity;
     private Runnable onRootDismiss;
+    private boolean swipeEnabled = true;
+    private int backScrim, frontScrim;
+
+    public void setSwipeEnabled(boolean enabled) {
+        swipeEnabled = enabled;
+        if (!enabled && velocity != null) finish(false);
+    }
+
+    public void setScrimColors(int background, int content) {
+        backScrim = background;
+        frontScrim = content;
+        invalidate();
+    }
+
+    protected void onPageDismissed(View page) {}
+
+    float dragProgress() { return progress; }
+    View activePage() { return top(); }
     private boolean dismissing;
     private PageFactory factory;
 
@@ -85,8 +103,8 @@ public class WearNavigator extends FrameLayout {
             snapshot.putBundle("state", new Bundle(entry.getBundle("state")));
             if (page instanceof WearScreen)
                 snapshot.putParcelable("list", ((WearScreen) page).getList().onSaveInstanceState());
-            if (page instanceof WearPager)
-                snapshot.putInt("page", ((WearPager) page).getCurrentPage());
+            WearPager pager = pagePager(page);
+            if (pager != null) snapshot.putInt("page", pager.getCurrentPage());
             if (page instanceof WearPickerGroup)
                 snapshot.putBundle("wheels", ((WearPickerGroup) page).saveSelection());
             if (page instanceof WearPicker)
@@ -94,6 +112,12 @@ public class WearNavigator extends FrameLayout {
             stack.putBundle(Integer.toString(i), snapshot);
         }
         return stack;
+    }
+
+    private static WearPager pagePager(View page) {
+        if (page instanceof WearAppScaffold) page = ((WearAppScaffold) page).getContent();
+        if (page instanceof WearPagerScaffold) return ((WearPagerScaffold) page).getPager();
+        return page instanceof WearPager ? (WearPager) page : null;
     }
 
     /** Restore before the first layout, without replaying navigation or click callbacks. */
@@ -108,8 +132,8 @@ public class WearNavigator extends FrameLayout {
             if (page == null) break;
             if (page instanceof WearScreen && entry.containsKey("list"))
                 ((WearScreen) page).getList().onRestoreInstanceState(entry.getParcelable("list"));
-            if (page instanceof WearPager && entry.containsKey("page")) {
-                WearPager pager = (WearPager) page;
+            WearPager pager = pagePager(page);
+            if (pager != null && entry.containsKey("page")) {
                 if (pager.getChildCount() > 0)
                     pager.setCurrentPage(Math.min(entry.getInt("page"), pager.getChildCount() - 1), false);
             }
@@ -134,7 +158,7 @@ public class WearNavigator extends FrameLayout {
         round = Compat.round(getResources());
         backgroundColor = WearTheme.color(c, R.color.wear_background);
         setBackgroundColor(backgroundColor);
-        scrim.setColor(backgroundColor);
+        backScrim = frontScrim = backgroundColor;
         entrance.setDuration(400);
         entrance.setInterpolator(new LinearInterpolator());
         entrance.addUpdateListener(a -> applyEntrance(a.getAnimatedFraction()));
@@ -228,7 +252,8 @@ public class WearNavigator extends FrameLayout {
         if (child != top()) {
             boolean result = super.drawChild(canvas, child, drawingTime);
             if (child == previous()) {
-                scrim.setAlpha(Math.round(255 * .5f * (1 - progress)));
+                scrim.setColor(backScrim);
+                scrim.setAlpha(Math.round((backScrim >>> 24) * .5f * (1 - progress)));
                 canvas.drawRect(0, 0, getWidth(), getHeight(), scrim);
             }
             return result;
@@ -243,7 +268,8 @@ public class WearNavigator extends FrameLayout {
         scrim.setColor(backgroundColor);
         canvas.drawRect(0, 0, getWidth(), getHeight(), scrim);
         boolean result = super.drawChild(canvas, child, drawingTime);
-        scrim.setAlpha(Math.round(255 * Math.min(.3f, progress / 2)));
+        scrim.setColor(frontScrim);
+        scrim.setAlpha(Math.round((frontScrim >>> 24) * Math.min(.3f, progress / 2)));
         canvas.drawRect(0, 0, getWidth(), getHeight(), scrim);
         canvas.restoreToCount(save);
         return result;
@@ -290,6 +316,7 @@ public class WearNavigator extends FrameLayout {
                 } else if (dismiss) {
                     removeView(page);
                     back.requestFocus();
+                    onPageDismissed(page);
                 } else if (back != null) back.setVisibility(INVISIBLE);
                 invalidate();
             }
@@ -317,7 +344,7 @@ public class WearNavigator extends FrameLayout {
 
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
         if (settling) return true;
-        if (getChildCount() == 0 || (getChildCount() == 1 && onRootDismiss == null)) return false;
+        if (!swipeEnabled || getChildCount() == 0 || (getChildCount() == 1 && onRootDismiss == null)) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 completeEntrance();
@@ -360,6 +387,7 @@ public class WearNavigator extends FrameLayout {
     @android.annotation.SuppressLint("ClickableViewAccessibility") // Drag only; taps go to children.
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (settling) return true;
+        if (!swipeEnabled) return false;
         if (velocity == null) {
             // A non-clickable page may not have accepted DOWN; track its empty space too.
             if (e.getActionMasked() == MotionEvent.ACTION_MOVE) onInterceptTouchEvent(e);
