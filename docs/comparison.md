@@ -1,5 +1,7 @@
 # Wear Material 3 视觉对照
 
+[查看所有场景、各组件的误差分布和未单测项](visual-report.md)。另见[交互核对记录](coverage.md#0330-交互核对)。
+
 每张图片**上方是 AndroidX 参考图，下方是 Java View 绘制结果**，中间隔 4 像素，原图未拉伸。参考图来自 [AndroidX support-golden 固定提交](https://android.googlesource.com/platform/frameworks/support-golden/+/44c0d53172424ac5dd21d15ad36e011feb8f638a/wear/compose/compose-material3/)，不是在模拟器上运行 Compose 生成的。它和 Google Maven 1.8.0-beta01 源码基准分别锁定，不保证来自同一个构建。
 
 Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas。按参考图宽高约束 View，底部按钮裁掉上下各 8px 的外边距。数字是原图 RGB 三通道绝对差的平均值，范围 0–255，越低越好。背景面积也计入均值，不代表总体还原度。该测试不衡量固有尺寸、手势、动画或其他字体环境。
@@ -48,7 +50,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.32.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.33.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 新增的主题、弧形文字、页面与手势入口由 `ScaffoldChecks` 单独检查，覆盖局部主题继承和隔离、21 套文字样式、上下弧的分段颜色、右滑取消与提交、时钟交接、空闲恢复和页码保存。它们没有增加官方参考图数量。
 

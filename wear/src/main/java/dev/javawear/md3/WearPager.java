@@ -31,6 +31,15 @@ public class WearPager extends HorizontalGestureLayout {
     private WearPageIndicator externalIndicator;
     private final boolean round;
     private int page;
+    private float snapThreshold = .5f;
+
+    /** Fraction of one page needed for a slow drag. Material 3 spring paging uses 0.35. */
+    public void setSnapPositionalThreshold(float fraction) {
+        if (!(fraction > 0 && fraction <= 1)) throw new IllegalArgumentException("Expected (0, 1]");
+        snapThreshold = fraction;
+    }
+
+    boolean paging() { return isDragging() || (motion != null && motion.isRunning()); }
     private float position, origin;
     private ValueAnimator motion;
     private boolean vertical, reduceMotion, systemReduced;
@@ -75,6 +84,7 @@ public class WearPager extends HorizontalGestureLayout {
         round = Compat.round(getResources());
         new WearMotion(this, reduced -> {
             systemReduced = reduced;
+            if (reduced && motion != null && motion.isRunning()) motion.end();
             display(position);
         });
     }
@@ -98,6 +108,7 @@ public class WearPager extends HorizontalGestureLayout {
 
     public void setReduceMotion(boolean enabled) {
         reduceMotion = enabled;
+        if (enabled && motion != null && motion.isRunning()) motion.end();
         if (gesture != null) gesture.setReduceMotion(enabled);
         display(position);
     }
@@ -111,7 +122,7 @@ public class WearPager extends HorizontalGestureLayout {
         if (motion != null) motion.cancel();
         boolean changed = index != page;
         page = index;
-        if (animated && Compat.laidOut(this) && position != index) {
+        if (animated && !reduceMotion && !systemReduced && Compat.laidOut(this) && position != index) {
             motion = ValueAnimator.ofFloat(position, index);
             motion.setInterpolator(Compat.curve(.2f, 0, 0, 1));
             motion.setDuration(280);
@@ -179,9 +190,12 @@ public class WearPager extends HorizontalGestureLayout {
     }
 
     @Override void release(float speed, boolean cancel) {
-        int target = Math.round(position);
+        int start = Math.round(origin);
+        int target = start;
+        if (Math.abs(position - start) >= snapThreshold)
+            target += position > start ? 1 : -1;
         if (Math.abs(speed) > extent() && Math.abs(position - origin) > .035f) {
-            target = Math.round(origin) + (speed * direction() > 0 ? -1 : 1);
+            target = start + (speed * direction() > 0 ? -1 : 1);
         }
         setCurrentPage(cancel ? page : Math.max(0, Math.min(getChildCount() - 1, target)), true);
     }

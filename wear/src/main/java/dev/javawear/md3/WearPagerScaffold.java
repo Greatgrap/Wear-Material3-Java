@@ -12,7 +12,7 @@ public final class WearPagerScaffold extends FrameLayout {
     private final WearPager pager;
     private final WearPageIndicator dots;
     private float last = Float.NaN;
-    private boolean autoHide = true, clock = true;
+    private boolean autoHide = true, clock = true, busy;
     private final ViewTreeObserver.OnPreDrawListener track = this::update;
     private final Runnable idle = this::hide;
 
@@ -45,18 +45,20 @@ public final class WearPagerScaffold extends FrameLayout {
     private boolean update() {
         if (!isShown()) { last = Float.NaN; return true; }
         float pos = pager.getPagePosition();
-        boolean hint = pager.showingGesture();
-        if (last != pos || hint) {
-            last = hint ? Float.NaN : pos;
+        boolean active = pager.paging() || pager.showingGesture();
+        if (busy != active || Float.isNaN(last) || (!active && last != pos)) {
+            busy = active;
             dots.animate().cancel();
             dots.setAlpha(1);
             removeCallbacks(idle);
-            if (autoHide && !hint) postDelayed(idle, 2000);
+            if (autoHide && !active) postDelayed(idle, ScrollIndicator.IDLE_MS);
         }
+        last = pos;
         return true;
     }
 
     private void hide() {
+        if (!autoHide || pager.paging() || pager.showingGesture()) return;
         if (WearMotion.reduced(getContext())) dots.setAlpha(0);
         else dots.animate().alpha(0).setDuration(200).start();
     }

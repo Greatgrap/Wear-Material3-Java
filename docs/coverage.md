@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.32.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
+0.33.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
 
 ## 统计方法
 
@@ -58,6 +58,31 @@
 | ScreenScaffold | 对应 | WearScreenScaffold，可滚动或固定内容、内边距、时钟策略和底部操作 |
 | SwipeToDismissBox | 对应 | WearSwipeToDismissBox，独立前后景、遮罩颜色、禁用、取消和完成回调 |
 | Text | 对应 | WearText，21 套字号、字重、字宽与间距规格，支持 Android 富文本 |
+
+## 0.33.0 交互核对
+
+[235 组图的逐项统计](visual-report.md)覆盖 23 组主测组件。时间、日期和时长选择器的非黑区域中，约一成像素有通道差值超过 16。日语小屏 12 小时制的整图 MAE 最高，时段文字的字重和数字横向位置仍有偏差。超小底部按钮的文字宽度也有差异。固定图集与源码包版本分别锁定，暂时保留源码指定的排版规格。
+
+| 上游依据 | Java 行为和边界 |
+| --- | --- |
+| Scaffold.kt 的 IDLE_DELAY、ScreenScaffold.kt 的 AnimatedIndicator | 列表和滚动页面改为静止 2000 ms 后淡出。拖动中暂停时保持滚动条，页面时钟等待松手。原生 ScrollView 通过触摸期间的位置变化判断拖动，惯性阶段继续跟踪位置。 |
+| PagerScaffold.kt 的 isScrollInProgress | 按住半页、分页动画或手势提示期间保持页码。结束后重新计时。 |
+| PagerScaffoldDefaults.snapWithSpringFlingBehavior | 演示页采用 0.35 的慢拖阈值，快速甩动按方向最多翻一页。库默认仍为 0.5。普通动画仍用 280 ms 插值，未复刻 Compose 弹簧曲线。 |
+| PagerScaffold.kt 的 LocalReduceMotion | 官方关闭缩放。Java 同时让放手归位和程序翻页立即完成，属于额外的减少动态效果策略。 |
+
+以下为缺少独立参考图的 25 组入口所能查到的[本地测试](../wear/src/androidTest/java/dev/javawear/md3/)。这些断言验证 Java 端行为，未在 Compose 上回放同一组事件。
+
+| 入口 | 测试与局限 |
+| --- | --- |
+| AnimatedText、OpenOnPhoneDialog | PhoneAndTextChecks 检查文字插值、结束帧、重复展示和超时。 |
+| FadingExpandingLabel、Placeholder、Picker、PickerGroup、SwipeToReveal | GoldenCapture 检查展开、占位内容切换、滚轮居中、跨列切换和侧滑操作。滚轮另有组合场景参考图。 |
+| PullToRefresh | RefreshChecks 检查中途反向拖动、非顶部刷新和请求次数。 |
+| 三个 OneHandedGesture 指示器 | GestureChecks 检查关键帧、镜像、重播和触摸中断。 |
+| LevelIndicator、PageIndicator、ScrollIndicator | OverlayChecks 检查绑定状态、内外置页码和滚动方向。 |
+| Dialog、Icon | DialogChecks 检查禁止取消、图标尺寸和着色。 |
+| AppScaffold、PagerScaffold、ScreenScaffold、TimeText | ScaffoldChecks 检查共享时钟、长按暂停、换手、取消、空闲及恢复。时钟字形未单测。 |
+| CurvedText、MaterialTheme、Text、SwipeToDismissBox | ScaffoldChecks 覆盖样式继承、弧形文字和侧滑取消与完成。 |
+| NonClickableCard | CardChecks 的点击型卡片和禁用态无法替代无点击语义的独立对照。 |
 
 ## 仍需验证或存在差异的行为
 

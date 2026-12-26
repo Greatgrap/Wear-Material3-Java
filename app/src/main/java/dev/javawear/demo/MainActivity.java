@@ -293,6 +293,7 @@ public class MainActivity extends Activity {
     private View gesturePager(boolean vertical) {
         WearPager pager = new WearPager(this);
         pager.setVertical(vertical);
+        pager.setSnapPositionalThreshold(.35f);
         WearGestureIndicator hint = pager.getGestureIndicator();
         for (int i = 1; i <= 3; i++) {
             TextView page = label("第 " + i + " 页\n点按重播", 16);
@@ -318,6 +319,7 @@ public class MainActivity extends Activity {
     private View pager(boolean vertical) {
         WearPager pager = new WearPager(this);
         pager.setVertical(vertical);
+        pager.setSnapPositionalThreshold(.35f);
         pager.addPage(metric("步数", "6,420", "目标 8,000 步", 80));
         pager.addPage(metric("活动时间", "32", "目标 60 分钟", 53));
         pager.addPage(metric("站立", "9", "目标 12 小时", 75));
@@ -395,6 +397,7 @@ public class MainActivity extends Activity {
         WearAppScaffold app = new WearAppScaffold(theme);
         WearPagerScaffold pages = new WearPagerScaffold(theme);
         WearPager pager = pages.getPager();
+        pager.setSnapPositionalThreshold(.35f);
         pager.addPage(metric(theme, "今日步数", "6,420", "左滑查看分时记录", 80));
         WearScreenScaffold details = new WearScreenScaffold(theme);
         android.widget.LinearLayout rows = new android.widget.LinearLayout(theme);

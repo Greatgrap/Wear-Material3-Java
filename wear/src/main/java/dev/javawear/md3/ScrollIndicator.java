@@ -15,7 +15,16 @@ final class ScrollIndicator {
     private boolean scheduled;
     int thumbColor, trackColor;
     private final Runnable fade = this::startFade;
-    private long lastScroll = -2000;
+    static final long IDLE_MS = 2000;
+    private static final long FADE_MS = 300;
+    private long lastScroll = -IDLE_MS - FADE_MS;
+    private boolean scrolling;
+
+    void setScrolling(boolean active) {
+        if (scrolling == active) return;
+        scrolling = active;
+        show();
+    }
 
     ScrollIndicator(View owner) {
         this.owner = owner;
@@ -32,19 +41,20 @@ final class ScrollIndicator {
 
     void show() {
         lastScroll = android.os.SystemClock.uptimeMillis();
-        if (!scheduled && Compat.attached(owner)) scheduled = owner.postDelayed(fade, 1250);
+        if (!scrolling && !scheduled && Compat.attached(owner)) scheduled = owner.postDelayed(fade, IDLE_MS);
         owner.invalidate();
     }
 
     // At most one timer per viewport, even while a long fling keeps extending the deadline.
     private void startFade() {
-        long remaining = lastScroll + 1250 - android.os.SystemClock.uptimeMillis();
+        if (scrolling) { scheduled = false; return; }
+        long remaining = lastScroll + IDLE_MS - android.os.SystemClock.uptimeMillis();
         scheduled = remaining > 0 && owner.postDelayed(fade, remaining);
         if (!scheduled) owner.invalidate();
     }
 
     boolean visible() {
-        if (android.os.SystemClock.uptimeMillis() - lastScroll < 1550) return true;
+        if (scrolling || android.os.SystemClock.uptimeMillis() - lastScroll < IDLE_MS + FADE_MS) return true;
         if (lastScroll >= 0) reset();
         return false;
     }
@@ -52,7 +62,8 @@ final class ScrollIndicator {
     void reset() {
         scheduled = false;
         owner.removeCallbacks(fade);
-        lastScroll = -2000;
+        lastScroll = -IDLE_MS - FADE_MS;
+        scrolling = false;
     }
 
     void draw(Canvas c, float position, float fraction) {
@@ -61,10 +72,10 @@ final class ScrollIndicator {
 
     void draw(Canvas c, float position, float fraction, WearGestureIndicator gesture) {
         long elapsed = android.os.SystemClock.uptimeMillis() - lastScroll;
-        float alpha = gesture != null ? 1 : Ui.clamp((1550 - elapsed) / 300f);
+        float alpha = scrolling || gesture != null ? 1 : Ui.clamp((IDLE_MS + FADE_MS - elapsed) / (float) FADE_MS);
         if (alpha <= 0) return;
         render(c, position, fraction, gesture, alpha);
-        if (gesture == null && elapsed >= 1250) owner.postInvalidateDelayed(16);
+        if (!scrolling && gesture == null && elapsed >= IDLE_MS) owner.postInvalidateDelayed(16);
     }
 
     void render(Canvas c, float position, float fraction, WearGestureIndicator gesture, float alpha) {

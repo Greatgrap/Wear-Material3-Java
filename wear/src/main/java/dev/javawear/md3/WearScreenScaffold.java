@@ -4,6 +4,7 @@ package dev.javawear.md3;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
@@ -16,6 +17,7 @@ public final class WearScreenScaffold extends FrameLayout {
     private final WearScrollIndicator bar;
     private final RotaryInput rotary = new RotaryInput(this);
     private float remainder;
+    private boolean dragging, wasDragging;
     private EdgeButton edge;
     private int spacing, bottom, lastY = -1, pendingOffset = -1;
     private boolean scrolling = true, clock = true, showIndicator = true;
@@ -29,7 +31,26 @@ public final class WearScreenScaffold extends FrameLayout {
         spacing = Ui.dp(c, 13);
         bottom = Ui.dp(c, 36);
         body = new FrameLayout(c);
-        scroll = new ScrollView(c);
+        scroll = new ScrollView(c) {
+            @Override public boolean dispatchTouchEvent(MotionEvent event) {
+                int before = getScrollY();
+                boolean handled = super.dispatchTouchEvent(event);
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_MOVE:
+                        if (getScrollY() != before) dragging = true;
+                        break;
+                    case MotionEvent.ACTION_DOWN:
+                    case MotionEvent.ACTION_CANCEL:
+                    case MotionEvent.ACTION_UP:
+                        if (dragging) {
+                            dragging = false;
+                            invalidate();
+                        }
+                        break;
+                }
+                return handled;
+            }
+        };
         scroll.setVerticalScrollBarEnabled(false);
         scroll.addView(body, -1, -2);
         addView(scroll, -1, -1);
@@ -51,6 +72,7 @@ public final class WearScreenScaffold extends FrameLayout {
     /** Keep a custom viewport fixed instead of nesting it in a second scroll container. */
     public void setScrollable(boolean enabled) {
         if (scrolling == enabled) return;
+        dragging = false;
         scrolling = enabled;
         View child = body.getChildAt(0);
         if (child != null) body.removeView(child);
@@ -74,6 +96,7 @@ public final class WearScreenScaffold extends FrameLayout {
     }
     public void setClockVisible(boolean value) { clock = value; invalidate(); }
     boolean wantsClock() { return clock; }
+    boolean isDragging() { return dragging; }
     int offset() { return scrolling ? scroll.getScrollY() : 0; }
 
     int savedOffset() { return pendingOffset >= 0 ? pendingOffset : offset(); }
@@ -141,12 +164,13 @@ public final class WearScreenScaffold extends FrameLayout {
             int remaining = scrolling ? Math.max(0, body.getHeight() - y - scroll.getHeight()) : 0;
             edge.fitBottom(edge.preferredHeight() - remaining, y != lastY);
         }
-        if (y != lastY && showIndicator && scrolling) {
+        if ((dragging != wasDragging || (!dragging && y != lastY)) && showIndicator && scrolling) {
             bar.animate().cancel();
             bar.setAlpha(1);
             removeCallbacks(hide);
-            postDelayed(hide, 1250);
+            if (!dragging) postDelayed(hide, ScrollIndicator.IDLE_MS);
         }
+        wasDragging = dragging;
         lastY = y;
         return true;
     }
@@ -159,6 +183,7 @@ public final class WearScreenScaffold extends FrameLayout {
         getViewTreeObserver().removeOnPreDrawListener(update);
         removeCallbacks(hide);
         bar.animate().cancel();
+        dragging = wasDragging = false;
         remainder = 0;
         rotary.reset();
         lastY = -1;

@@ -53,9 +53,19 @@ final class ScaffoldChecks {
             pager[0].setCurrentPage(1, false);
             active[0].getViewTreeObserver().dispatchOnPreDraw();
             if (!active[0].getClock().isShown()) throw new AssertionError("Missing shared clock");
-            detail[0].getScrollView().scrollTo(0, 400);
+            View viewport = detail[0].getScrollView();
+            verticalTouch(viewport, MotionEvent.ACTION_DOWN, 270);
+            verticalTouch(viewport, MotionEvent.ACTION_MOVE, 160);
+            verticalTouch(viewport, MotionEvent.ACTION_MOVE, 30);
+            if (!detail[0].isDragging()) throw new AssertionError("Scroll drag missing");
             active[0].getViewTreeObserver().dispatchOnPreDraw();
             if (active[0].getClock().getAlpha() != 0) throw new AssertionError("Scroll away");
+        });
+        SystemClock.sleep(2250);
+        suite.runOnMainSync(() -> {
+            if (active[0].getClock().getAlpha() != 0 || detail[0].getScrollIndicator().getAlpha() != 1)
+                throw new AssertionError("Overlays changed during held scroll");
+            verticalTouch(detail[0].getScrollView(), MotionEvent.ACTION_CANCEL, 30);
         });
         SystemClock.sleep(2250);
         suite.runOnMainSync(() -> {
@@ -67,6 +77,75 @@ final class ScaffoldChecks {
             testViewportRestoration(host);
             testObserverLifecycle(host);
         });
+        checkPaging(suite, host);
+    }
+
+    private static void verticalTouch(View view, int action, int y) {
+        MotionEvent event = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, 140, y, 0);
+        view.dispatchTouchEvent(event);
+        event.recycle();
+    }
+
+    private static void checkPaging(GoldenCapture suite, PickerTestActivity host) {
+        WearPagerScaffold[] holder = new WearPagerScaffold[1];
+        suite.runOnMainSync(() -> {
+            WearPagerScaffold pages = holder[0] = new WearPagerScaffold(new WearTheme.Scope(host).reduceMotion(true));
+            WearPager pager = pages.getPager();
+            pager.setSnapPositionalThreshold(.35f);
+            for (int i = 0; i < 3; i++) pager.addPage(new View(host));
+            host.setContentView(pages);
+        });
+        suite.waitForIdleSync();
+        suite.runOnMainSync(() -> {
+            WearPager p = holder[0].getPager();
+            for (boolean vertical : new boolean[] {true, false}) {
+                p.setVertical(vertical);
+                p.beginDrag();
+                p.drag(-.34f * (vertical ? p.getHeight() : p.getWidth()));
+                p.release(0, false);
+                if (p.getPagePosition() != 0) throw new AssertionError("Short drag");
+                p.beginDrag();
+                p.drag(-.36f * (vertical ? p.getHeight() : p.getWidth()));
+                p.release(0, false);
+                if (p.getPagePosition() != 1) throw new AssertionError("Snap threshold");
+                p.setCurrentPage(0, false);
+            }
+            touch(p, MotionEvent.ACTION_DOWN, 270);
+            touch(p, MotionEvent.ACTION_MOVE, 160);
+            float held = p.getPagePosition();
+            if (held <= 0) throw new AssertionError("Drag missing");
+            fingers(p, MotionEvent.ACTION_POINTER_DOWN | (1 << 8), 160, 30);
+            fingers(p, MotionEvent.ACTION_POINTER_UP, 160, 30);
+            fingers(p, MotionEvent.ACTION_MOVE, 30);
+            if (p.getPagePosition() != held) throw new AssertionError("Pointer handoff jumped");
+            fingers(p, MotionEvent.ACTION_MOVE, 20);
+            if (p.getPagePosition() <= held) throw new AssertionError("New pointer ignored");
+        });
+        SystemClock.sleep(2250);
+        suite.runOnMainSync(() -> {
+            WearPagerScaffold pages = holder[0];
+            if (pages.getPageIndicator().getAlpha() != 1) throw new AssertionError("Hidden mid-drag");
+            fingers(pages.getPager(), MotionEvent.ACTION_CANCEL, 20);
+            if (pages.getPager().getPagePosition() != 0) throw new AssertionError("Cancel");
+        });
+        SystemClock.sleep(2250);
+        suite.runOnMainSync(() -> {
+            if (holder[0].getPageIndicator().getAlpha() != 0) throw new AssertionError("Idle pager");
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void fingers(View view, int action, int... xs) {
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[xs.length];
+        for (int i = 0; i < xs.length; i++) {
+            coords[i] = new MotionEvent.PointerCoords();
+            coords[i].x = xs[i];
+            coords[i].y = 160;
+        }
+        MotionEvent event = MotionEvent.obtain(0, SystemClock.uptimeMillis(), action, xs.length,
+                xs.length == 2 ? new int[] {0, 7} : new int[] {7}, coords, 0, 1, 1, 0, 0, 0, 0);
+        view.dispatchTouchEvent(event);
+        event.recycle();
     }
 
     private static void testViewportRestoration(PickerTestActivity host) {

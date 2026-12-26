@@ -12,6 +12,7 @@ public final class WearAppScaffold extends FrameLayout {
     private final TimeText time;
     private View content, active;
     private int lastY;
+    private boolean wasDragging;
     private boolean enabled = true, reduced;
     private final ViewTreeObserver.OnPreDrawListener track = this::update;
     private final Runnable idle = () -> showTime(0, true);
@@ -63,10 +64,12 @@ public final class WearAppScaffold extends FrameLayout {
         }
         // Existing list screens and nested app scaffolds already own their clock.
         visible &= v != null && !(v instanceof WearScreen) && !(v instanceof WearAppScaffold);
+        boolean dragging = false;
         int y = 0;
         if (v instanceof WearScreenScaffold) {
             WearScreenScaffold screen = (WearScreenScaffold) v;
             visible &= screen.wantsClock();
+            dragging = screen.isDragging();
             y = screen.offset();
         }
         if (!visible || !isShown()) {
@@ -76,14 +79,15 @@ public final class WearAppScaffold extends FrameLayout {
                 time.setVisibility(INVISIBLE);
             }
             active = null;
-        } else if (active != v || lastY != y) {
+        } else if (active != v || lastY != y || dragging != wasDragging) {
+            wasDragging = dragging;
             time.setVisibility(VISIBLE);
             active = v;
             lastY = y;
             removeCallbacks(idle);
             float p = Ui.clamp(y / (float) Ui.dp(getContext(), 36));
             showTime(p, false);
-            if (p > .55f) postDelayed(idle, 2000);
+            if (!dragging && p > .55f) postDelayed(idle, ScrollIndicator.IDLE_MS);
         }
         return true;
     }

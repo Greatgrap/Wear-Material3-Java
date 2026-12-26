@@ -32,6 +32,7 @@ public class WearList extends ListView {
     private OnScrollListener screenListener, clientListener;
     private final OnScrollListener listeners = new OnScrollListener() {
         @Override public void onScrollStateChanged(android.widget.AbsListView list, int state) {
+            indicator.setScrolling(state != SCROLL_STATE_IDLE);
             if (screenListener != null) screenListener.onScrollStateChanged(list, state);
             if (clientListener != null) clientListener.onScrollStateChanged(list, state);
         }
@@ -49,7 +50,7 @@ public class WearList extends ListView {
 
     @Override public void setOnScrollListener(OnScrollListener listener) {
         clientListener = listener;
-        super.setOnScrollListener(screenListener == null ? listener : listeners);
+        super.setOnScrollListener(listeners);
     }
     private boolean transform = true, systemReduced;
     private final RotaryInput rotary = new RotaryInput(this);
@@ -90,6 +91,7 @@ public class WearList extends ListView {
         addHeaderView(spacer(c, 24), null, false);
         footer = spacer(c, round ? 42 : 16);
         addFooterView(footer, null, false);
+        super.setOnScrollListener(listeners);
     }
 
     void reserveBottom(int pixels) {

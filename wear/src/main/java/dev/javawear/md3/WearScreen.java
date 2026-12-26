@@ -87,7 +87,7 @@ public class WearScreen extends FrameLayout {
     private void scheduleClock() {
         removeCallbacks(restoreClock);
         if (!scrolling && scrollProgress > .55f && Compat.attached(this))
-            postDelayed(restoreClock, 2000);
+            postDelayed(restoreClock, ScrollIndicator.IDLE_MS);
     }
 
     private void showIdleClock() {
