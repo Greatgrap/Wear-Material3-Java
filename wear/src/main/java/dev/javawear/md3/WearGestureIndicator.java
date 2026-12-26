@@ -51,11 +51,10 @@ public final class WearGestureIndicator implements View.OnAttachStateChangeListe
             }
         });
         owner.addOnAttachStateChangeListener(this);
-        WearMotion preference = new WearMotion(owner, value -> {
+        new WearMotion(owner, value -> {
             systemReduced = value;
             owner.invalidate();
         });
-        if (Compat.attached(owner)) preference.onViewAttachedToWindow(owner);
     }
 
     public void setRightWrist(boolean value) { rightWrist = value; owner.invalidate(); }

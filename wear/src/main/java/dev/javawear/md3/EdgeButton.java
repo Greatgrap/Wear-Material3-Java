@@ -252,7 +252,8 @@ public class EdgeButton extends TextView {
 
     @Override protected void onDraw(Canvas canvas) {
         if (textAlpha <= 0) return;
-        int save = canvas.saveLayerAlpha(0, hidden, getWidth(), getHeight(), Math.round(255 * textAlpha), Canvas.ALL_SAVE_FLAG);
+        int save = falloff.getShader() == null && textAlpha >= 1 ? canvas.save()
+                : canvas.saveLayerAlpha(0, hidden, getWidth(), getHeight(), Math.round(255 * textAlpha), Canvas.ALL_SAVE_FLAG);
         int inner = canvas.save();
         float centerX = getWidth()/2f;
         float centerY = (getHeight() + hidden + getPaddingTop() - getPaddingBottom()) / 2f;
@@ -281,6 +282,7 @@ public class EdgeButton extends TextView {
     }
 
     @Override public void draw(Canvas canvas) {
+        if (containerAlpha <= 0) return;
         int save = canvas.save();
         if (containerAlpha > 0 && containerAlpha < 1)
             canvas.saveLayerAlpha(0, 0, getWidth(), getHeight(), Math.round(255 * containerAlpha), Canvas.ALL_SAVE_FLAG);

@@ -64,27 +64,72 @@ final class ScaffoldChecks {
             detail[0].setClockVisible(false);
             active[0].getViewTreeObserver().dispatchOnPreDraw();
             if (active[0].getClock().isShown()) throw new AssertionError("Clock override");
-            WearNavigator nav = new WearNavigator(host);
-            nav.setPageFactory((route, args) -> {
-                WearAppScaffold app = new WearAppScaffold(host);
-                WearPagerScaffold pages = new WearPagerScaffold(host);
-                pages.getPager().addPage(new View(host)).addPage(new View(host));
-                app.setContent(pages);
-                return app;
-            });
-            nav.navigate("test");
-            WearAppScaffold wrapper = (WearAppScaffold) nav.activePage();
-            ((WearPagerScaffold) wrapper.getContent()).getPager().setCurrentPage(1, false);
-            WearNavigator copy = new WearNavigator(host);
-            copy.setPageFactory((route, args) -> {
-                WearPagerScaffold pages = new WearPagerScaffold(host);
-                pages.getPager().addPage(new View(host)).addPage(new View(host));
-                return pages;
-            });
-            if (!copy.restoreStack(nav.saveStack())
-                    || ((WearPagerScaffold) copy.activePage()).getPager().getCurrentPage() != 1)
-                throw new AssertionError("Lost scaffold page");
+            testViewportRestoration(host);
+            testObserverLifecycle(host);
         });
+    }
+
+    private static void testViewportRestoration(PickerTestActivity host) {
+        WearNavigator.PageFactory build = (route, args) -> {
+            WearAppScaffold app = new WearAppScaffold(host);
+            WearPagerScaffold pages = new WearPagerScaffold(host);
+            for (int i = 0; i < 2; i++) {
+                WearScreenScaffold screen = new WearScreenScaffold(host);
+                View tall = new View(host);
+                tall.setMinimumHeight(2400);
+                screen.setContent(tall);
+                pages.getPager().addPage(screen);
+            }
+            app.setContent(pages);
+            return app;
+        };
+        WearNavigator original = new WearNavigator(host);
+        original.setPageFactory(build);
+        original.navigate("test");
+        WearPager p = layoutPager(original);
+        for (int i = 0; i < 2; i++) {
+            p.setCurrentPage(i, false);
+            ((WearScreenScaffold) p.getChildAt(i)).getScrollView().scrollTo(0, 240 + 320 * i);
+        }
+        WearNavigator copy = new WearNavigator(host);
+        copy.setPageFactory(build);
+        if (!copy.restoreStack(original.saveStack())) throw new AssertionError("Stack not restored");
+        // A second recreation may occur before the first layout.
+        WearNavigator again = new WearNavigator(host);
+        again.setPageFactory(build);
+        again.restoreStack(copy.saveStack());
+        p = layoutPager(again);
+        if (p.getCurrentPage() != 1) throw new AssertionError("Lost scaffold page");
+        for (int i = 0; i < 2; i++) {
+            if (((WearScreenScaffold) p.getChildAt(i)).offset() != 240 + 320 * i)
+                throw new AssertionError("Lost scroll on page " + i);
+        }
+    }
+
+    private static WearPager layoutPager(WearNavigator nav) {
+        int spec = View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY);
+        nav.measure(spec, spec);
+        nav.layout(0, 0, 320, 320);
+        WearAppScaffold app = (WearAppScaffold) nav.activePage();
+        return ((WearPagerScaffold) app.getContent()).getPager();
+    }
+
+    private static void testObserverLifecycle(PickerTestActivity host) {
+        FrameLayout frame = new FrameLayout(host);
+        host.setContentView(frame);
+        View root = frame.getRootView();
+        int tag = R.id.wear_motion_observer;
+        if (root.getTag(tag) != null) throw new AssertionError("Old screen still observing");
+        WearButton late = new WearButton(host);
+        frame.addView(late);
+        late.setVariant(WearButton.Variant.SWITCH);
+        Object observer = root.getTag(tag);
+        if (observer == null) throw new AssertionError("Late binding ignored");
+        frame.addView(new WearSlider(host));
+        frame.removeView(late);
+        if (root.getTag(tag) != observer) throw new AssertionError("Observer was replaced");
+        frame.removeAllViews();
+        if (root.getTag(tag) != null) throw new AssertionError("Observer survived last detach");
     }
 
     private static void arc(android.content.Context c) {

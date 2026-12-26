@@ -4,4 +4,5 @@
     </style>
     <string name="speed_label">播放速度 %1$.2f×</string>
     <string name="progress_label">进度 %1$d%%</string>
+    <string name="hourly_steps">%1$d 时    %2$d 步</string>
 </resources>

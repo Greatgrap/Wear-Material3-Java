@@ -15,6 +15,25 @@ import static dev.javawear.md3.WearButton.Variant.*;
 public class MainActivity extends Activity {
     private WearNavigator navigator;
     private int level;
+    private WearDialog modal;
+
+    private void present(WearDialog dialog) {
+        if (isFinishing() || (modal != null && modal.isShowing())) return;
+        modal = dialog;
+        dialog.setOnDismissListener(closed -> {
+            if (modal == dialog) modal = null;
+        });
+        dialog.show();
+    }
+
+    @Override protected void onDestroy() {
+        if (modal != null) {
+            modal.setOnDismissListener(null);
+            modal.dismiss();
+            modal = null;
+        }
+        super.onDestroy();
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -46,7 +65,7 @@ public class MainActivity extends Activity {
             case "layoutMenu": return layoutMenu();
             case "activityArc": return activityArc();
             case "activityPages": return activityPages();
-            case "dismissBox": return dismissBox();
+            case "dismissBox": return dismissBox(state);
             case "home": return home();
             case "edgeDemo": return edgeDemo(state);
             case "pickerMenu": return pickerMenu();
@@ -62,7 +81,7 @@ public class MainActivity extends Activity {
             case "connectionResult": return new WearConfirmationDialog.Content(this,
                     WearConfirmationDialog.Result.CONNECTION_FAILURE, "手机未连接");
             case "dialogs": return dialogs();
-            case "scrollOverlay": return scrollOverlay();
+            case "scrollOverlay": return scrollOverlay(state);
             case "gestures": return gestures();
             case "gestureHorizontal": return gesturePager(false);
             case "gestureVertical": return gesturePager(true);
@@ -89,42 +108,8 @@ public class MainActivity extends Activity {
     }
 
     private View home() {
-        WearScreen menu = new WearScreen(this).header("组件库");
-        menu.add(button("动态底部按钮", FILLED, v -> navigator.navigate("edgeDemo")).setIcon(R.drawable.ic_edge)
-                .setSecondaryLabel("随列表滚动展开"));
-        menu.add(button("日期与时间", TONAL, v -> navigator.navigate("pickerMenu")).setIcon(R.drawable.ic_clock)
-                .setSecondaryLabel("时间、日期与时长"));
-        menu.add(button("对话框", TONAL, v -> navigator.navigate("dialogs")).setIcon(R.drawable.ic_dialog)
-                .setSecondaryLabel("确认、成功与失败"));
-        menu.subHeader("导航与手势");
-        menu.add(button("主题与布局", TONAL, v -> navigator.navigate("layoutMenu"))
-                .setIcon(R.drawable.ic_pages).setSecondaryLabel("弧形文字、分页与右滑"));
-        menu.add(button("单手手势", TONAL, v -> navigator.navigate("gestures")).setIcon(R.drawable.ic_touch)
-                .setSecondaryLabel("双捏与转腕提示"));
-        menu.add(button("独立滚动条", TONAL, v -> navigator.navigate("scrollOverlay")).setIcon(R.drawable.ic_pages)
-                .setSecondaryLabel("原生列表 · 反向预览"));
-        menu.add(button("横向分页", TONAL, v -> navigator.navigate("horizontal")).setIcon(R.drawable.ic_pages)
-                .setSecondaryLabel("左右滑动 · 弧形页码"));
-        menu.add(button("纵向分页", TONAL, v -> navigator.navigate("vertical")).setIcon(R.drawable.ic_pages)
-                .setSecondaryLabel("上下滑动 · 侧边页码"));
-        menu.add(button("左滑操作", TONAL, v -> navigator.navigate("reveal")).setIcon(R.drawable.ic_reveal)
-                .setSecondaryLabel("常用、收藏与撤销"));
-        menu.subHeader("操作与选择");
-        menu.add(button("按钮与卡片", TONAL, v -> navigator.navigate("buttons")).setIcon(R.drawable.ic_touch)
-                .setSecondaryLabel("样式与点击反馈"));
-        menu.add(button("选择控件", TONAL, v -> navigator.navigate("selection")).setIcon(R.drawable.ic_select)
-                .setSecondaryLabel("开关、复选与单选"));
-        menu.add(button("滑块与进度", TONAL, v -> navigator.navigate("progress")).setIcon(R.drawable.ic_tune));
-        menu.add(button("滚轮选择器", TONAL, v -> navigator.navigate("picker")).setIcon(R.drawable.ic_tune));
-        menu.add(button("步进器", TONAL, v -> navigator.navigate("stepper")).setIcon(R.drawable.ic_tune)
-                .setSecondaryLabel("长按查看形状变化"));
-        menu.subHeader("列表与显示");
-        menu.add(button("字体动画", TONAL, v -> navigator.navigate("animatedText")).setIcon(R.drawable.ic_tune)
-                .setSecondaryLabel("字号、字重与字宽"));
-        menu.add(button("长列表", TONAL, v -> navigator.navigate("longList")).setIcon(R.drawable.ic_list)
-                .setSecondaryLabel("1,000 行 · 下拉刷新"));
-        menu.add(button("环境模式预览", TONAL, v -> navigator.navigate("ambient")).setIcon(R.drawable.ic_clock)
-                .setSecondaryLabel("黑底时钟 · 点按退出"));
+        WearScreen menu = new WearScreen(this);
+        menu.setAdapter(new HomeMenu(navigator));
         return menu;
     }
 
@@ -266,9 +251,22 @@ public class MainActivity extends Activity {
         return screen.add(button("滚动列表", TONAL, v -> navigator.navigate("gestureScroll")));
     }
 
-    private View scrollOverlay() {
+    private View scrollOverlay(Bundle state) {
         FrameLayout root = new FrameLayout(this);
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this) {
+            private boolean restored;
+            @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+                super.onLayout(changed, l, t, r, b);
+                if (!restored) {
+                    restored = true;
+                    scrollTo(0, state.getInt("offset"));
+                }
+            }
+            @Override protected void onScrollChanged(int x, int y, int oldX, int oldY) {
+                super.onScrollChanged(x, y, oldX, oldY);
+                if (restored) state.putInt("offset", Math.max(0, y));
+            }
+        };
         scroll.setVerticalScrollBarEnabled(false);
         WearScrollIndicator indicator = new WearScrollIndicator(this);
         android.widget.LinearLayout rows = new android.widget.LinearLayout(this);
@@ -276,8 +274,13 @@ public class MainActivity extends Activity {
         int side = Math.max(dp(22), Math.round(getResources().getDisplayMetrics().widthPixels * .13f));
         rows.setPadding(side, dp(24), side, dp(48));
         rows.addView(label("独立滚动条", 15), -1, dp(40));
-        WearButton reverse = button("反向显示", SWITCH,
-                v -> indicator.setReverseDirection(((WearButton) v).isChecked()));
+        WearButton reverse = button("反向显示", SWITCH, v -> {
+            boolean enabled = ((WearButton) v).isChecked();
+            state.putBoolean("reverse", enabled);
+            indicator.setReverseDirection(enabled);
+        });
+        reverse.setChecked(state.getBoolean("reverse"));
+        indicator.setReverseDirection(reverse.isChecked());
         rows.addView(reverse, -1, -2);
         for (int i = 1; i <= 15; i++) rows.addView(label("第 " + i + " 项", 16), -1, dp(50));
         scroll.addView(rows, -1, -2);
@@ -401,7 +404,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < counts.length; i++) {
             WearText row = new WearText(theme);
             row.setGravity(Gravity.CENTER);
-            row.setText((8 + 2 * i) + " 时    " + counts[i] + " 步");
+            row.setText(getString(R.string.hourly_steps, 8 + 2 * i, counts[i]));
             rows.addView(row, -1, dp(44));
         }
         details.setContent(rows);
@@ -414,51 +417,55 @@ public class MainActivity extends Activity {
         return app;
     }
 
-    private View dismissBox() {
+    private View dismissBox(Bundle state) {
         WearSwipeToDismissBox box = new WearSwipeToDismissBox(this);
         TextView back = label("已关闭 · 点按返回", 16);
         back.setBackgroundColor(0xff072920);
         back.setOnClickListener(v -> navigator.pop());
+        if (state.getBoolean("dismissed")) return back;
         TextView front = label("向右滑动关闭", 18);
         front.setBackgroundColor(0xff291c46);
         front.setOnClickListener(v -> box.dismiss());
         box.setLayers(back, front);
-        box.setOnDismissed(() -> back.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED));
+        box.setOnDismissed(() -> {
+            state.putBoolean("dismissed", true);
+            back.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED);
+        });
         return box;
     }
 
     private View dialogs() {
         WearScreen screen = new WearScreen(this).header("对话框");
-        screen.add(button("确认操作", FILLED, v -> new WearAlertDialog(this,
+        screen.add(button("确认操作", FILLED, v -> present(new WearAlertDialog(this,
                 "保存运动记录？", "将这次散步加入运动历史。", () -> {
                     getPreferences(0).edit().putLong("last_walk", System.currentTimeMillis()).apply();
                     feedback(true, "记录已保存");
-                }).show()));
+                }))));
         screen.add(button("成功反馈", TONAL, v -> feedback(true, "同步成功")));
         screen.add(button("失败反馈", TONAL, v -> feedback(false, "同步失败")));
-        screen.add(button("连接失败", TONAL, v -> new WearConfirmationDialog(this,
-                WearConfirmationDialog.Result.CONNECTION_FAILURE, "手机未连接").show()));
-        screen.add(button("多行确认", TONAL, v -> new WearConfirmationDialog(reminder(true)).show()));
-        screen.add(button("弧形确认", TONAL, v -> new WearConfirmationDialog(reminder(false)).show()));
+        screen.add(button("连接失败", TONAL, v -> present(new WearConfirmationDialog(this,
+                WearConfirmationDialog.Result.CONNECTION_FAILURE, "手机未连接"))));
+        screen.add(button("多行确认", TONAL, v -> present(new WearConfirmationDialog(reminder(true)))));
+        screen.add(button("弧形确认", TONAL, v -> present(new WearConfirmationDialog(reminder(false)))));
         screen.add(button("嵌入式警告", TONAL, v -> navigator.navigate("inlineAlert")));
         screen.add(button("自定义弹窗", TONAL, v -> {
             WearScreen panel = new WearScreen(this).header("运动提醒预览");
             WearDialog dialog = new WearDialog(this, panel);
             panel.add(button("十分钟后提醒", FILLED, action -> {
                 dialog.dismiss();
-                new WearConfirmationDialog(reminder(false)).show();
+                present(new WearConfirmationDialog(reminder(false)));
             }));
             panel.add(button("关闭", TONAL, action -> dialog.cancel()));
-            dialog.show();
+            present(dialog);
         }));
-        screen.add(button("请查看手机", TONAL, v -> new WearOpenOnPhoneDialog(this).show())
+        screen.add(button("请查看手机", TONAL, v -> present(new WearOpenOnPhoneDialog(this)))
                 .setSecondaryLabel("仅演示接续提示"));
-        screen.add(button("长消息与底部按钮", TONAL, v -> new WearAlertDialog(this,
+        screen.add(button("长消息与底部按钮", TONAL, v -> present(new WearAlertDialog(this,
                 "无法连接手机", "请检查手机和手表的蓝牙是否打开，并将两台设备靠近。\n\n"
                 + "如果仍然无法连接，请在手机上打开配套应用，检查配对状态。"
                 + "确认手机允许配套应用访问附近的设备，然后再次尝试连接。\n\n"
                 + "离线期间，运动记录会保留在手表中。重新连接后，在手机上打开运动历史页面，向下滑动即可刷新记录。",
-                "知道了", null).show()));
+                "知道了", null))));
         return screen;
     }
 
@@ -475,8 +482,8 @@ public class MainActivity extends Activity {
     }
 
     private void feedback(boolean success, String label) {
-        new WearConfirmationDialog(this, success ? WearConfirmationDialog.Result.SUCCESS
-                : WearConfirmationDialog.Result.FAILURE, label).show();
+        present(new WearConfirmationDialog(this, success ? WearConfirmationDialog.Result.SUCCESS
+                : WearConfirmationDialog.Result.FAILURE, label));
     }
 
     private View metric(String name, String value, String goal, int percent) {

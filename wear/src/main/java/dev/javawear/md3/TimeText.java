@@ -22,6 +22,7 @@ public class TimeText extends TextView {
     private float offset;
     private CharSequence twelve = "h:mm", twentyFour = "HH:mm";
     private String zone;
+    private boolean attached, listening;
     private final BroadcastReceiver changes = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent intent) { update(); }
     };
@@ -51,15 +52,39 @@ public class TimeText extends TextView {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        attached = true;
+        syncReceiver();
+    }
+
+    @Override protected void onVisibilityChanged(android.view.View changed, int visibility) {
+        super.onVisibilityChanged(changed, visibility);
+        if (attached) syncReceiver();
+    }
+
+    @Override protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (attached) syncReceiver();
+    }
+
+    private void syncReceiver() {
+        boolean visible = attached && getWindowVisibility() == VISIBLE && isShown();
+        if (visible == listening) return;
+        if (!visible) {
+            getContext().unregisterReceiver(changes);
+            listening = false;
+            return;
+        }
         IntentFilter filter = new IntentFilter(Intent.ACTION_TIME_TICK);
         filter.addAction(Intent.ACTION_TIME_CHANGED);
         filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
         getContext().registerReceiver(changes, filter);
+        listening = true;
         update();
     }
 
     @Override protected void onDetachedFromWindow() {
-        getContext().unregisterReceiver(changes);
+        attached = false;
+        syncReceiver();
         super.onDetachedFromWindow();
     }
 

@@ -21,6 +21,10 @@ public final class WearAnimatedText extends View {
     private final LruCache<Integer, Typeface> fonts = new LruCache<>(5);
     private String text = "";
     private StaticLayout frame;
+    private final Paint.FontMetricsInt metrics = new Paint.FontMetricsInt();
+    private boolean numeric;
+    private int frameWidth, frameHeight;
+    private float advance;
     private float startSize = 24, endSize = 40;
     private int startWeight = 350, endWeight = 800, startWidth = 85, endWidth = 115;
     private float fraction;
@@ -54,6 +58,12 @@ public final class WearAnimatedText extends View {
         String next = value == null ? "" : value.toString().replace('\n', ' ').replace('\r', ' ');
         if (next.equals(text)) return;
         text = next;
+        // The common clock/counter case has no shaping spans, BiDi runs or line breaks.
+        numeric = !text.isEmpty();
+        for (int i = 0; i < text.length() && numeric; i++) {
+            char ch = text.charAt(i);
+            numeric = ch >= '0' && ch <= '9' || ch == ':' || ch == '.' || ch == ',';
+        }
         setContentDescription(text);
         measureEndpoints();
     }
@@ -97,21 +107,25 @@ public final class WearAnimatedText extends View {
     private void measureEndpoints() {
         if (text.isEmpty()) maxWidth = maxHeight = 0;
         else {
-            StaticLayout start = layoutAt(0), end = layoutAt(1);
-            maxWidth = Math.max(start.getWidth(), end.getWidth());
-            maxHeight = Math.max(start.getHeight(), end.getHeight());
+            layoutAt(0);
+            maxWidth = frameWidth;
+            maxHeight = frameHeight;
+            layoutAt(1);
+            maxWidth = Math.max(maxWidth, frameWidth);
+            maxHeight = Math.max(maxHeight, frameHeight);
         }
         updateFrame();
         requestLayout();
     }
 
     private void updateFrame() {
-        frame = text.isEmpty() ? null : layoutAt(reduced || systemReduced ? 1 : fraction);
+        if (text.isEmpty()) frame = null;
+        else layoutAt(reduced || systemReduced ? 1 : fraction);
         invalidate();
     }
 
     @SuppressWarnings("deprecation")
-    private StaticLayout layoutAt(float t) {
+    private void layoutAt(float t) {
         float size = startSize + t * (endSize - startSize);
         paint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, size,
                 getResources().getDisplayMetrics()));
@@ -129,8 +143,17 @@ public final class WearAnimatedText extends View {
         }
         paint.setTypeface(face != null ? face : weight >= 650 ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         paint.setTextScaleX(face == null ? width / 100f : 1);
-        int w = (int) Math.ceil(Layout.getDesiredWidth(text, paint)) + 2;
-        return new StaticLayout(text, paint, w, Layout.Alignment.ALIGN_CENTER, 1, 0, false);
+        if (numeric) {
+            frame = null;
+            advance = paint.measureText(text);
+            frameWidth = (int) Math.ceil(advance) + 2;
+            paint.getFontMetricsInt(metrics);
+            frameHeight = metrics.descent - metrics.ascent;
+        } else {
+            frameWidth = (int) Math.ceil(Layout.getDesiredWidth(text, paint)) + 2;
+            frame = new StaticLayout(text, paint, frameWidth, Layout.Alignment.ALIGN_CENTER, 1, 0, false);
+            frameHeight = frame.getHeight();
+        }
     }
 
     @Override protected void onMeasure(int width, int height) {
@@ -139,16 +162,19 @@ public final class WearAnimatedText extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        if (frame == null) return;
+        if (text.isEmpty()) return;
         int w = getWidth() - getPaddingLeft() - getPaddingRight();
         int h = getHeight() - getPaddingTop() - getPaddingBottom();
         if (w <= 0 || h <= 0) return;
         int save = c.save();
         c.translate(getPaddingLeft() + w / 2f, getPaddingTop() + h / 2f);
-        float fit = Math.min(1, Math.min(w / (float) frame.getWidth(), h / (float) frame.getHeight()));
+        float fit = Math.min(1, Math.min(w / (float) frameWidth, h / (float) frameHeight));
         c.scale(fit, fit);
-        c.translate(-frame.getWidth() / 2f, -frame.getHeight() / 2f);
-        frame.draw(c);
+        if (numeric) c.drawText(text, -advance / 2, -(metrics.ascent + metrics.descent) / 2f, paint);
+        else {
+            c.translate(-frameWidth / 2f, -frameHeight / 2f);
+            frame.draw(c);
+        }
         c.restoreToCount(save);
     }
 }

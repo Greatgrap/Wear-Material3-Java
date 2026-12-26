@@ -48,7 +48,7 @@ public class WearSlider extends SeekBar {
     private float fraction, target = -1;
     private float valueStart, valueEnd;
     private boolean mapped;
-    private boolean animateProgress = true;
+    private boolean animateProgress = true, systemReduced;
     private float trackY;
     private int end, pointer, focusEnd = -1;
     private boolean repeated, userStep, draggable, dragging, showMinimum, showFocus;
@@ -71,6 +71,10 @@ public class WearSlider extends SeekBar {
         setThumb(android.os.Build.VERSION.SDK_INT >= 16 ? null : new android.graphics.drawable.ColorDrawable(0));
         setProgressDrawable(null);
         setBackgroundDrawable(null);
+        new WearMotion(this, reduced -> {
+            systemReduced = reduced;
+            if (reduced && motion.isStarted()) motion.end();
+        });
         unit = getResources().getDisplayMetrics().density;
         slop = ViewConfiguration.get(c).getScaledTouchSlop();
         int padding = Ui.dp(c, 48);
@@ -356,7 +360,7 @@ public class WearSlider extends SeekBar {
         float value = count == 0 ? 0 : ((long) getProgress() - min + (showMinimum ? 1 : 0)) / (float) count;
         if (value != target) {
             motion.cancel();
-            if (!animateProgress || target < 0 || dragging || !Compat.attached(this) || WearMotion.reduced(getContext()))
+            if (!animateProgress || target < 0 || dragging || !Compat.attached(this) || systemReduced)
                 fraction = value;
             else {
                 motion.setFloatValues(fraction, value);

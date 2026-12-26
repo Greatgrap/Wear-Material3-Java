@@ -17,7 +17,7 @@ public final class WearScreenScaffold extends FrameLayout {
     private final RotaryInput rotary = new RotaryInput(this);
     private float remainder;
     private EdgeButton edge;
-    private int spacing, bottom, lastY = -1;
+    private int spacing, bottom, lastY = -1, pendingOffset = -1;
     private boolean scrolling = true, clock = true, showIndicator = true;
     private final ViewTreeObserver.OnPreDrawListener update = this::sync;
     private final Runnable hide = () -> hideBar();
@@ -41,6 +41,7 @@ public final class WearScreenScaffold extends FrameLayout {
     }
 
     public void setContent(View content) {
+        pendingOffset = -1;
         body.removeAllViews();
         body.addView(content, -1, scrolling ? -2 : -1);
         scroll.scrollTo(0, 0);
@@ -74,6 +75,21 @@ public final class WearScreenScaffold extends FrameLayout {
     public void setClockVisible(boolean value) { clock = value; invalidate(); }
     boolean wantsClock() { return clock; }
     int offset() { return scrolling ? scroll.getScrollY() : 0; }
+
+    int savedOffset() { return pendingOffset >= 0 ? pendingOffset : offset(); }
+
+    void restoreOffset(int y) {
+        pendingOffset = Math.max(0, y);
+        requestLayout();
+    }
+
+    @Override protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        if (pendingOffset >= 0 && scrolling && body.getChildCount() > 0 && scroll.getHeight() > 0) {
+            scroll.scrollTo(0, pendingOffset);
+            pendingOffset = -1;
+        }
+    }
 
     public void setContentPadding(int left, int top, int right, int bottom) {
         this.bottom = bottom;

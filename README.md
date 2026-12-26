@@ -10,6 +10,14 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.32.0 启动、滚动与页面恢复
+
+首页按需创建和复用菜单项，同一窗口的组件共享系统「减少动态效果」监听器。隐藏页面的时钟停止接收分钟广播。数字动画直接绘制数字、冒号和小数点，混排文字保留 Android 文本布局。日期滚轮复用文字边界与颜色，减少动态效果开启时松手直接对齐。
+
+命名路由保存当前页码以及每个分页下的 `WearScreenScaffold` 滚动偏移和 `WearScreen` 列表状态。分页内容按索引恢复，需要保持页面顺序一致。演示应用还会恢复独立滚动条的方向和位置，以及右滑示例是否已经关闭。销毁 Activity 时清理演示弹窗。
+
+在 API 30 圆屏模拟器上，首页启动后进程内 View 数量从 119 降至 45。动态底部按钮页的系统减弱动画监听器从 9 个降至 1 个。[审查方法、测量结果与限制](docs/audit-032.md)
+
 ## 0.31.0 主题、文字与页面布局
 
 <img src="docs/screenshots/arc031.png" width="210" alt="上弧分段颜色和下弧目标文字"> <img src="docs/screenshots/pages031.png" width="210" alt="分页概览和共享时钟"> <img src="docs/screenshots/edge031.png" width="210" alt="分时记录和动态底部操作">

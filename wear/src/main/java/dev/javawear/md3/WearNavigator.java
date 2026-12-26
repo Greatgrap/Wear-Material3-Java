@@ -101,10 +101,7 @@ public class WearNavigator extends FrameLayout {
             if (entry == null) break;
             Bundle snapshot = new Bundle(entry);
             snapshot.putBundle("state", new Bundle(entry.getBundle("state")));
-            if (page instanceof WearScreen)
-                snapshot.putParcelable("list", ((WearScreen) page).getList().onSaveInstanceState());
-            WearPager pager = pagePager(page);
-            if (pager != null) snapshot.putInt("page", pager.getCurrentPage());
+            saveViewport(page, snapshot);
             if (page instanceof WearPickerGroup)
                 snapshot.putBundle("wheels", ((WearPickerGroup) page).saveSelection());
             if (page instanceof WearPicker)
@@ -114,10 +111,41 @@ public class WearNavigator extends FrameLayout {
         return stack;
     }
 
-    private static WearPager pagePager(View page) {
+    private static void saveViewport(View page, Bundle state) {
         if (page instanceof WearAppScaffold) page = ((WearAppScaffold) page).getContent();
-        if (page instanceof WearPagerScaffold) return ((WearPagerScaffold) page).getPager();
-        return page instanceof WearPager ? (WearPager) page : null;
+        if (page instanceof WearPagerScaffold) page = ((WearPagerScaffold) page).getPager();
+        if (page instanceof WearScreen) {
+            state.putParcelable("list", ((WearScreen) page).getList().onSaveInstanceState());
+        } else if (page instanceof WearScreenScaffold) {
+            state.putInt("offset", ((WearScreenScaffold) page).savedOffset());
+        } else if (page instanceof WearPager) {
+            WearPager pager = (WearPager) page;
+            state.putInt("page", pager.getCurrentPage());
+            for (int i = 0; i < pager.getChildCount(); i++) {
+                Bundle child = new Bundle();
+                saveViewport(pager.getChildAt(i), child);
+                if (!child.isEmpty()) state.putBundle("viewport:" + i, child);
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void restoreViewport(View page, Bundle state) {
+        if (page instanceof WearAppScaffold) page = ((WearAppScaffold) page).getContent();
+        if (page instanceof WearPagerScaffold) page = ((WearPagerScaffold) page).getPager();
+        if (page instanceof WearScreen && state.containsKey("list")) {
+            ((WearScreen) page).getList().onRestoreInstanceState(state.getParcelable("list"));
+        } else if (page instanceof WearScreenScaffold && state.containsKey("offset")) {
+            ((WearScreenScaffold) page).restoreOffset(state.getInt("offset"));
+        } else if (page instanceof WearPager) {
+            WearPager pager = (WearPager) page;
+            for (int i = 0; i < pager.getChildCount(); i++) {
+                Bundle child = state.getBundle("viewport:" + i);
+                if (child != null) restoreViewport(pager.getChildAt(i), child);
+            }
+            if (pager.getChildCount() > 0 && state.containsKey("page"))
+                pager.setCurrentPage(Math.max(0, Math.min(state.getInt("page"), pager.getChildCount() - 1)), false);
+        }
     }
 
     /** Restore before the first layout, without replaying navigation or click callbacks. */
@@ -130,13 +158,7 @@ public class WearNavigator extends FrameLayout {
             if (entry == null || entry.getBundle("state") == null || entry.getString("route") == null) break;
             View page = createPage(entry.getString("route"), new Bundle(entry.getBundle("state")));
             if (page == null) break;
-            if (page instanceof WearScreen && entry.containsKey("list"))
-                ((WearScreen) page).getList().onRestoreInstanceState(entry.getParcelable("list"));
-            WearPager pager = pagePager(page);
-            if (pager != null && entry.containsKey("page")) {
-                if (pager.getChildCount() > 0)
-                    pager.setCurrentPage(Math.min(entry.getInt("page"), pager.getChildCount() - 1), false);
-            }
+            restoreViewport(page, entry);
             if (page instanceof WearPickerGroup && entry.containsKey("wheels"))
                 ((WearPickerGroup) page).restoreSelection(entry.getBundle("wheels"));
             if (page instanceof WearPicker && entry.containsKey("value"))

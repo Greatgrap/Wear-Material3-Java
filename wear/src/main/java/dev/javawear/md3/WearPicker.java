@@ -35,7 +35,8 @@ public class WearPicker extends ListView {
     private final boolean timeField;
     private boolean active = true;
     private final Paint fade = new Paint();
-    private final android.graphics.Rect ink = new android.graphics.Rect();
+    private final int activeTint, invalidTint;
+    private boolean reduced;
     private final android.view.animation.Interpolator easing = Compat.curve(.25f, 0, .75f, 1);
     private int min = 0, max = 59;
     private int pendingIndex;
@@ -90,9 +91,9 @@ public class WearPicker extends ListView {
         return scrolling;
     }
 
-    private int inactiveColor = R.color.wear_secondary_dim;
+    private int inactiveColor;
 
-    void setInactiveColor(int color) { inactiveColor = color; invalidate(); }
+    void setInactiveColor(int color) { inactiveColor = WearTheme.color(getContext(), color); invalidate(); }
 
     public void setFormatter(Formatter value) {
         formatter = value;
@@ -114,6 +115,20 @@ public class WearPicker extends ListView {
     // width, leaving room for integer glyph advances in fallback fonts.
     private static final class OptionRow extends TextView {
         private final android.text.TextPaint measure = new android.text.TextPaint();
+        private final android.graphics.Rect ink = new android.graphics.Rect();
+        private boolean measuredInk;
+        private float inkCorrection;
+
+        float correction() {
+            if (!measuredInk) {
+                String label = getText().toString();
+                getPaint().getTextBounds(label, 0, label.length(), ink);
+                inkCorrection = ink.isEmpty() || getBaseline() < 0 ? 0
+                        : getHeight() / 2f - getBaseline() - ink.exactCenterY();
+                measuredInk = true;
+            }
+            return inkCorrection;
+        }
 
         OptionRow(Context c) {
             super(c);
@@ -121,6 +136,7 @@ public class WearPicker extends ListView {
         }
 
         @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            measuredInk = false;
             int width = MeasureSpec.getSize(widthSpec) - getCompoundPaddingLeft() - getCompoundPaddingRight();
             measure.set(getPaint());
             measure.setTextScaleX(1);
@@ -147,7 +163,8 @@ public class WearPicker extends ListView {
                 t.setMaxLines(1);
                 if (android.os.Build.VERSION.SDK_INT >= 16) t.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             }
-            int value = getItem(position);
+            int value = min + position % options();
+            if (timeField) ((OptionRow) t).measuredInk = false;
             t.setText(optionLabel(value));
             return t;
         }
@@ -229,6 +246,13 @@ public class WearPicker extends ListView {
     WearPicker(Context c, AttributeSet attrs, boolean timeField) {
         super(c, attrs);
         this.timeField = timeField;
+        activeTint = WearTheme.color(c, timeField ? R.color.wear_on_background : R.color.wear_primary);
+        inactiveColor = WearTheme.color(c, timeField ? R.color.wear_secondary_dim : R.color.wear_on_surface_variant);
+        invalidTint = (WearTheme.color(c, R.color.wear_on_surface) & 0xffffff) | 0x61000000;
+        new WearMotion(this, value -> {
+            reduced = value;
+            if (value && snap != null) snap.end();
+        });
         boolean large = getResources().getConfiguration().screenWidthDp >= 225;
         textSize = timeField && !large ? 30 : 40;
         pitch = Ui.dp(c, timeField ? (large ? 52 : 40) : 46);
@@ -277,6 +301,11 @@ public class WearPicker extends ListView {
     private void settleIfIdle() {
         if (!active || touching || scrolling || pending || getChildCount() == 0) return;
         int error = centerError();
+        if (error != 0 && reduced) {
+            alignNow();
+            notifySettled();
+            return;
+        }
         if (error != 0) {
             cancelSettle();
             snap = ValueAnimator.ofInt(error, 0).setDuration(140);
@@ -471,24 +500,20 @@ public class WearPicker extends ListView {
             offset += scale * (sharedBaseline - v.getBaseline());
         } else if (timeField && formatter != null) {
             // A fallback font can have a different baseline from the numeric font.
-            String label = v.getText().toString();
-            v.getPaint().getTextBounds(label, 0, label.length(), ink);
-            float correction = v.getHeight() / 2f - v.getBaseline() - ink.exactCenterY();
+            float correction = ((OptionRow) v).correction();
             // Preserve normal ascenders and descenders (e.g. Aug) on a common baseline.
-            if (!ink.isEmpty() && v.getBaseline() >= 0 && Math.abs(correction) > pitch * .08f)
+            if (Math.abs(correction) > pitch * .08f)
                 offset += scale * correction;
         }
         v.setTranslationY(offset);
         v.setScaleX(scale);
         v.setScaleY(scale);
         if (timeField) v.setAlpha(active || selected ? 1 : 0);
-        int color = WearTheme.color(getContext(), timeField
-                ? (active ? R.color.wear_on_background : inactiveColor)
-                : selected ? R.color.wear_primary : R.color.wear_on_surface_variant);
+        int color = (timeField ? active : selected) ? activeTint : inactiveColor;
         if (validMin != Integer.MIN_VALUE || validMax != Integer.MAX_VALUE) {
             int value = min + (getFirstVisiblePosition() + index) % options();
             if (value < validMin || value > validMax)
-                color = (WearTheme.color(getContext(), R.color.wear_on_surface) & 0xffffff) | 0x61000000;
+                color = invalidTint;
         }
         if (v.getCurrentTextColor() != color) v.setTextColor(color);
         return shift + pitch * (1 - scale);

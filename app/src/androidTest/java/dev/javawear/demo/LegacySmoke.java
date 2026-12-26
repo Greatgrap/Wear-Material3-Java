@@ -109,6 +109,25 @@ public final class LegacySmoke extends Instrumentation {
             });
             runOnMainSync(() -> {});
         }
+        runOnMainSync(() -> {
+            Bundle saved = new Bundle();
+            View original = host.createPage("scrollOverlay", saved);
+            int spec = View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY);
+            original.measure(spec, spec);
+            original.layout(0, 0, 320, 320);
+            android.widget.ScrollView scroll = (android.widget.ScrollView) ((ViewGroup) original).getChildAt(0);
+            ((ViewGroup) scroll.getChildAt(0)).getChildAt(1).performClick();
+            scroll.scrollTo(0, 180);
+            if (scroll.getScrollY() != 180 || !saved.getBoolean("reverse"))
+                throw new AssertionError("Scroll state not recorded");
+            ViewGroup restored = (ViewGroup) host.createPage("scrollOverlay", new Bundle(saved));
+            restored.measure(spec, spec);
+            restored.layout(0, 0, 320, 320);
+            scroll = (android.widget.ScrollView) restored.getChildAt(0);
+            android.widget.Checkable toggle = (android.widget.Checkable) ((ViewGroup) scroll.getChildAt(0)).getChildAt(1);
+            if (scroll.getScrollY() != 180 || !toggle.isChecked())
+                throw new AssertionError("Scroll position or direction lost");
+        });
         ScreenChecks.run(this, host);
         new WheelGestures(this).run(host);
         runOnMainSync(host::finish);
