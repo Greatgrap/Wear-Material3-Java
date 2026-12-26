@@ -78,6 +78,52 @@ final class ScaffoldChecks {
             testObserverLifecycle(host);
         });
         checkPaging(suite, host);
+        checkRevealMotion(suite, host);
+    }
+
+    private static void checkRevealMotion(GoldenCapture suite, PickerTestActivity host) {
+        SwipeToReveal[] holder = new SwipeToReveal[1];
+        int[] calls = {0};
+        suite.runOnMainSync(() -> {
+            WearTheme.Scope theme = new WearTheme.Scope(host).reduceMotion(true);
+            SwipeToReveal row = new SwipeToReveal(theme, new View(theme), "Save", v -> calls[0]++);
+            row.setSecondaryAction("Pin", v -> {});
+            row.setUndoAction("Undo", v -> calls[0]--);
+            holder[0] = row;
+            host.setContentView(row);
+        });
+        suite.waitForIdleSync();
+        suite.runOnMainSync(() -> {
+            SwipeToReveal row = holder[0];
+            View content = row.getChildAt(3);
+            row.beginDrag();
+            row.drag(-row.getWidth());
+            float stretch = content.getTranslationX();
+            row.beginDrag();
+            row.drag(0);
+            if (Math.abs(content.getTranslationX() - stretch) > 1)
+                throw new AssertionError("Interrupted reveal jumped");
+            row.release(-2000, false);
+            if (!row.isOpen() || content.getTranslationX() <= stretch)
+                throw new AssertionError("Reduced reveal did not settle");
+            row.beginDrag();
+            row.drag(row.getWidth() * .25f);
+            row.release(2000, false);
+            if (row.isOpen() || content.getTranslationX() != 0)
+                throw new AssertionError("Reverse fling did not close");
+            row.setFullSwipeEnabled(true);
+            row.beginDrag();
+            row.drag(-row.getWidth());
+            row.setEnabled(false);
+            row.release(-2000, false);
+            if (calls[0] != 0 || content.getTranslationX() != 0)
+                throw new AssertionError("Disabled during full swipe");
+            row.setEnabled(true);
+            row.performAccessibilityAction(R.id.wear_reveal_action, null);
+            if (calls[0] != 1 || !row.canUndo() || row.getChildAt(2).getAlpha() != 1)
+                throw new AssertionError("Delayed undo");
+            if (!row.undoLastAction() || calls[0] != 0) throw new AssertionError("Undo failed");
+        });
     }
 
     private static void verticalTouch(View view, int action, int y) {
@@ -239,7 +285,43 @@ final class ScaffoldChecks {
         image.recycle();
     }
 
+    private static void nestedDrag(android.content.Context c) {
+        WearSwipeToDismissBox box = new WearSwipeToDismissBox(c);
+        box.setReduceMotion(true);
+        FrameLayout front = new FrameLayout(c);
+        View slider = new View(c) {
+            @Override public boolean canScrollHorizontally(int direction) { return direction < 0; }
+        };
+        slider.setClickable(true);
+        FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(320, 80);
+        bounds.topMargin = 440;
+        front.addView(slider, bounds);
+        front.setClickable(true);
+        box.setLayers(new View(c), front);
+        int spec = View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY);
+        box.measure(spec, spec);
+        box.layout(0, 0, 320, 320);
+        front.scrollTo(0, 320);
+        touch(box, MotionEvent.ACTION_DOWN, 90);
+        touch(box, MotionEvent.ACTION_MOVE, 260);
+        if (box.getProgress() != 0) throw new AssertionError("Dismiss stole scrolled control");
+        touch(box, MotionEvent.ACTION_CANCEL, 260);
+
+        // The reserved screen edge still dismisses. Transfer before interception.
+        touch(box, MotionEvent.ACTION_DOWN, 12);
+        fingers(box, MotionEvent.ACTION_POINTER_DOWN | (1 << 8), 12, 180);
+        fingers(box, MotionEvent.ACTION_POINTER_UP, 12, 180);
+        fingers(box, MotionEvent.ACTION_MOVE, 180);
+        if (box.getProgress() != 0) throw new AssertionError("Pointer change started dismissal");
+        fingers(box, MotionEvent.ACTION_MOVE, 280);
+        if (box.getProgress() <= 0) throw new AssertionError("Reserved edge did not dismiss");
+        fingers(box, MotionEvent.ACTION_CANCEL, 280);
+        if (box.getProgress() != 0 || box.getChildCount() != 2)
+            throw new AssertionError("Nested dismissal failed to cancel");
+    }
+
     private static void swipe(android.content.Context c) {
+        nestedDrag(c);
         WearSwipeToDismissBox box = new WearSwipeToDismissBox(c);
         int[] count = {0};
         View back = new View(c);
@@ -252,8 +334,14 @@ final class ScaffoldChecks {
         touch(box, MotionEvent.ACTION_DOWN, 30);
         touch(box, MotionEvent.ACTION_MOVE, 220);
         if (box.getProgress() == 0) throw new AssertionError("Swipe not captured");
-        touch(box, MotionEvent.ACTION_CANCEL, 220);
-        box.setReduceMotion(true);
+        float held = box.getProgress();
+        fingers(box, MotionEvent.ACTION_POINTER_DOWN | (1 << 8), 220, 48);
+        fingers(box, MotionEvent.ACTION_POINTER_UP, 220, 48);
+        fingers(box, MotionEvent.ACTION_MOVE, 48);
+        if (box.getProgress() != held) throw new AssertionError("Dismiss jumped on handoff");
+        fingers(box, MotionEvent.ACTION_MOVE, 15);
+        if (box.getProgress() >= held) throw new AssertionError("Reverse drag ignored");
+        fingers(box, MotionEvent.ACTION_CANCEL, 15);
         if (box.getProgress() != 0 || count[0] != 0) throw new AssertionError("Cancelled swipe");
         box.setSwipeEnabled(false);
         touch(box, MotionEvent.ACTION_DOWN, 30);
@@ -264,7 +352,6 @@ final class ScaffoldChecks {
         touch(box, MotionEvent.ACTION_DOWN, 30);
         touch(box, MotionEvent.ACTION_MOVE, 250);
         touch(box, MotionEvent.ACTION_UP, 290);
-        box.setReduceMotion(true);
         if (count[0] != 1 || box.getChildCount() != 1 || back.getVisibility() != View.VISIBLE)
             throw new AssertionError("Committed swipe");
     }

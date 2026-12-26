@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.35.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
+0.36.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
 
 ## 统计方法
 
@@ -35,7 +35,7 @@
 | SegmentedCircularProgressIndicator | 对应 | WearProgress |
 | Slider | 对应 | WearSlider |
 | Stepper | 对应 | WearStepper |
-| SwipeToReveal | 对应 | SwipeToReveal |
+| SwipeToReveal | 对应 | SwipeToReveal，主次操作、全滑、撤销、减少动态效果 |
 | SwitchButton | 对应 | WearButton、WearSplitButton |
 | TextButton | 对应 | WearTextButton |
 | TextToggleButton | 对应 | WearToggleButton |
@@ -58,6 +58,10 @@
 | ScreenScaffold | 对应 | WearScreenScaffold，可滚动或固定内容、内边距、时钟策略和底部操作 |
 | SwipeToDismissBox | 对应 | WearSwipeToDismissBox，独立前后景、遮罩颜色、禁用、取消和完成回调 |
 | Text | 对应 | WearText，21 套字号、字重、字宽与间距规格，支持 Android 富文本 |
+
+## 0.36.0 滑动回归
+
+[ScaffoldChecks](../wear/src/androidTest/java/dev/javawear/md3/ScaffoldChecks.java) 在滚动后的容器中检查子控件能否继续接收横向拖动，并在屏幕边缘分别验证导航拦截前后换手、反向移动和取消。侧滑操作行覆盖二次拖动、反向甩动、中途禁用、局部主题下立即归位及撤销。测试向 Java View 派发合成事件，未测量实体手表输入延时或与 Compose 的逐帧差异。
 
 ## 0.33.0 交互核对
 

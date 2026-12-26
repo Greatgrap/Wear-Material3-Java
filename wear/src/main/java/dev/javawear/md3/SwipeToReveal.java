@@ -24,7 +24,17 @@ public class SwipeToReveal extends HorizontalGestureLayout {
     private ValueAnimator animation;
     private OnClickListener listener, secondaryListener, undoPrimary, undoSecondary, pendingUndo;
     private CharSequence primaryUndoText, secondaryUndoText;
-    private boolean crossed;
+    private boolean crossed, reduceMotion, systemReduced;
+
+    /** Suppress spring and undo transitions without changing drag thresholds. */
+    public void setReduceMotion(boolean enabled) {
+        reduceMotion = enabled;
+        if (enabled || systemReduced) {
+            if (animation != null && animation.isStarted()) animation.end();
+            undo.animate().cancel();
+            undo.setAlpha(1);
+        }
+    }
 
     public SwipeToReveal(Context c, View row, CharSequence label, OnClickListener onAction) {
         this(c, null);
@@ -46,6 +56,10 @@ public class SwipeToReveal extends HorizontalGestureLayout {
         action.setOnClickListener(v -> performAction(false));
         secondary.setOnClickListener(v -> performAction(true));
         undo.setOnClickListener(v -> undoLastAction());
+        new WearMotion(this, reduced -> {
+            systemReduced = reduced;
+            setReduceMotion(reduceMotion);
+        });
         if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
@@ -130,8 +144,9 @@ public class SwipeToReveal extends HorizontalGestureLayout {
             content.setVisibility(INVISIBLE);
             undo.setText(second ? secondaryUndoText : primaryUndoText);
             undo.setVisibility(VISIBLE);
-            undo.setAlpha(isShown() ? 0 : 1);
-            if (isShown()) undo.animate().alpha(1).setStartDelay(100).setDuration(200).start();
+            boolean animate = isShown() && !reduceMotion && !systemReduced;
+            undo.setAlpha(animate ? 0 : 1);
+            if (animate) undo.animate().alpha(1).setStartDelay(100).setDuration(200).start();
             sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
         } else close();
         callback.onClick(this);
@@ -211,7 +226,7 @@ public class SwipeToReveal extends HorizontalGestureLayout {
         open = reveal;
         if (animation != null) animation.cancel();
         float target = reveal ? anchor : 0;
-        if (target == offset || !isShown()) {
+        if (target == offset || !isShown() || reduceMotion || systemReduced) {
             display(target);
             return;
         }
@@ -237,7 +252,12 @@ public class SwipeToReveal extends HorizontalGestureLayout {
 
     @Override void beginDrag() {
         if (animation != null) animation.cancel();
-        origin = Math.min(offset, anchor);
+        // Invert the overscroll resistance so interrupting a spring keeps the row in place.
+        origin = offset;
+        if (!fullSwipe && offset > anchor) {
+            float extra = offset - anchor;
+            origin = anchor + stretchLimit * extra / Math.max(1f, stretchLimit - extra);
+        }
         crossed = false;
         if (getParent() instanceof ViewGroup) {
             ViewGroup siblings = (ViewGroup) getParent();
@@ -265,7 +285,8 @@ public class SwipeToReveal extends HorizontalGestureLayout {
     }
 
     @Override void release(float speed, boolean cancel) {
-        if (cancel) settle(open, 0);
+        if (!isEnabled() || listener == null || canUndo()) settle(false, 0);
+        else if (cancel) settle(open, 0);
         else if (fullSwipe && offset >= threshold()) performAction(false);
         else {
             int fling = Ui.dp(getContext(), 200);

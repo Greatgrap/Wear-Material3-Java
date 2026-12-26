@@ -41,6 +41,7 @@ public class WearNavigator extends FrameLayout {
     private final ValueAnimator entrance = ValueAnimator.ofFloat(0, 1);
     private View entering;
     private float downX, downY;
+    private int pointer = -1;
     private boolean vertical, settling;
     private VelocityTracker velocity;
     private Runnable onRootDismiss;
@@ -344,9 +345,11 @@ public class WearNavigator extends FrameLayout {
             }
         });
         transition.start();
+        if ((reduceMotion || systemReduced) && transition != null) transition.end();
     }
 
     private void recycleTracker() {
+        pointer = -1;
         if (velocity != null) velocity.recycle();
         velocity = null;
     }
@@ -364,18 +367,38 @@ public class WearNavigator extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        // Track handoff both before and after a child relinquishes the gesture.
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) pointer = -1;
+        if (action == MotionEvent.ACTION_POINTER_UP && e.getPointerId(e.getActionIndex()) == pointer) {
+            int old = e.getActionIndex();
+            int next = old == 0 ? 1 : 0;
+            downX += e.getX(next) - e.getX(old);
+            downY += e.getY(next) - e.getY(old);
+            pointer = e.getPointerId(next);
+            if (velocity != null) velocity.clear();
+        }
+        boolean handled = super.dispatchTouchEvent(e);
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) pointer = -1;
+        return handled;
+    }
+
     @Override public boolean onInterceptTouchEvent(MotionEvent e) {
         if (settling) return true;
         if (!swipeEnabled || getChildCount() == 0 || (getChildCount() == 1 && onRootDismiss == null)) return false;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 completeEntrance();
+                pointer = e.getPointerId(0);
                 downX = e.getX();
                 downY = e.getY();
                 vertical = downX > getWidth() * .12f && handlesRightDrag(top(), downX, downY);
                 break;
             case MotionEvent.ACTION_MOVE:
-                float dx = e.getX() - downX, dy = Math.abs(e.getY() - downY);
+                int index = e.findPointerIndex(pointer);
+                if (index < 0) return false;
+                float dx = e.getX(index) - downX, dy = Math.abs(e.getY(index) - downY);
                 if (dy > slop && dy > dx) vertical = true;
                 if (!vertical && dx > slop && dx > dy * 1.3f) {
                     prepare();
@@ -394,6 +417,8 @@ public class WearNavigator extends FrameLayout {
         if (view instanceof android.widget.SeekBar || view.canScrollHorizontally(-1)) return true;
         if (!(view instanceof android.view.ViewGroup)) return false;
         android.view.ViewGroup group = (android.view.ViewGroup) view;
+        x += group.getScrollX();
+        y += group.getScrollY();
         for (int i = group.getChildCount() - 1; i >= 0; i--) {
             View child = group.getChildAt(i);
             if (child.getScaleX() == 0 || child.getScaleY() == 0) continue;
@@ -416,18 +441,21 @@ public class WearNavigator extends FrameLayout {
             return getChildCount() > 1 || onRootDismiss != null;
         }
         velocity.addMovement(e);
-        float fraction = Ui.clamp((e.getX() - downX - slop) / Math.max(1, getWidth()));
+        int index = e.findPointerIndex(pointer);
+        if (index < 0 || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
+            finish(false);
+            return true;
+        }
+        float fraction = Ui.clamp((e.getX(index) - downX - slop) / Math.max(1, getWidth()));
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_MOVE:
                 progress = fraction;
                 invalidate();
                 break;
-            case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP:
                 velocity.computeCurrentVelocity(1000);
-                float speed = velocity.getXVelocity();
-                finish(e.getActionMasked() == MotionEvent.ACTION_UP &&
-                        (speed >= flingSpeed || (fraction >= .5f && speed > -flingSpeed)));
+                float speed = velocity.getXVelocity(pointer);
+                finish(speed >= flingSpeed || (fraction >= .5f && speed > -flingSpeed));
                 break;
         }
         return true;

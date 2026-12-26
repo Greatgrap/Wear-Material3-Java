@@ -10,6 +10,10 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.36.0 滑动返回和侧滑操作
+
+右滑返回支持双指换手。页面滚动后，导航按控件当前的位置判断手势归属，左侧 12% 区域继续保留给返回。侧滑操作行在弹簧回弹中再次拖动时保留拉伸距离。开启减少动态效果后，侧滑松手立即归位，撤销操作直接显示。
+
 ## 0.35.0 动态底部按钮
 
 四档按钮分别限制为 1、2、2、3 行，超长文字末尾显示省略号。透明角落的触摸可传给下层列表。按钮在按压过程中收起至不可操作时，本次点击取消。键盘和方向键导航可启用沿按钮轮廓绘制的焦点环。
@@ -435,7 +439,7 @@ API 26 起，列表按设备滚动系数处理表冠输入；连续转动保留�
 
 ## 进场与时间选择
 
-`WearNavigator` 等待新页面完成布局后开始进场，保留上一页直到新页覆盖。采用 Wear Navigation 的 400ms 时间轴，前 100ms 调整透明度、前 300ms 从 75% 放大至全屏。白色叠层从第 100ms 起由 7% 淡出，圆屏使用圆形裁切。`setReduceMotion(true)` 可关闭进场并缩短返回过渡。
+`WearNavigator` 等待新页面完成布局后开始进场，保留上一页直到新页覆盖。采用 Wear Navigation 的 400ms 时间轴，前 100ms 调整透明度、前 300ms 从 75% 放大至全屏。白色叠层从第 100ms 起由 7% 淡出，圆屏使用圆形裁切。`setReduceMotion(true)` 可关闭进场，返回或取消时立即就位。
 
 <img src="docs/screenshots/time-hour.png" width="200" alt="小时列"> <img src="docs/screenshots/time-minute.png" width="200" alt="分钟列">
 
@@ -601,7 +605,7 @@ public class SettingsActivity extends Activity {
 ## 组件与行为
 
 - `WearPager` 使用 `addPage(View)` 添加常驻页面，`setCurrentPage(index, true)` 动画切换。横向分页在底部显示页码，`setVertical(true)` 改用纵向分页和侧边页码。拖动时围绕相邻边缩放，叠加暗色遮罩，选中圆点在两页间伸缩。`setReduceMotion(true)` 关闭缩放。屏幕最左侧 12% 区域保留给 `WearNavigator`。
-- `SwipeToReveal` 默认左滑展开、点按执行，右滑收起。单操作与双操作锚点分别按 64dp、130dp 占屏宽的比例换算。通过 `setSecondaryAction` 添加次操作，通过 `setUndoAction` 和 `setSecondaryUndoAction` 分别注册撤销回调。启用 `setFullSwipeEnabled(true)` 后，越过屏宽 75% 减去单侧留白的阈值再松开，会触发主操作。示例使用“常用”和“收藏”，只改变本地偏好。
+- `SwipeToReveal` 默认左滑展开、点按执行，右滑收起。系统或局部主题启用减少动态效果时关闭回弹及撤销淡入，也可单独调用 `setReduceMotion(true)`。单操作与双操作锚点分别按 64dp、130dp 占屏宽的比例换算。通过 `setSecondaryAction` 添加次操作，通过 `setUndoAction` 和 `setSecondaryUndoAction` 分别注册撤销回调。启用 `setFullSwipeEnabled(true)` 后，越过屏宽 75% 减去单侧留白的阈值再松开，会触发主操作。示例使用“常用”和“收藏”，只改变本地偏好。
 
 - `WearScreen` 组合 `TimeText`、`WearList` 和滚动指示器。短菜单用 `header()`、`subHeader()`、`add()`；长列表用 `setAdapter()` 和 `convertView`，不要预创建所有行。后者会替换固定菜单。列表额外含顶部和底部留白，使用 ListView 原始位置时注意 header 偏移。
 - `WearList` 在圆屏按屏宽（192–240dp 插值）、行高和可见位置调整缩放与透明度。`WearScreen` 预留上下屏外区域，缩小的行把空出的高度让给相邻行。`setTransformEnabled(false)` 可关闭。API 26 起处理旋转表冠的 `AXIS_SCROLL` 事件。
