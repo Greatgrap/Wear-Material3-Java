@@ -27,7 +27,8 @@ public class WearPager extends HorizontalGestureLayout {
     }
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int dot, pitch, inset;
+    private final PageDots dots;
+    private WearPageIndicator externalIndicator;
     private final boolean round;
     private int page;
     private float position, origin;
@@ -68,10 +69,7 @@ public class WearPager extends HorizontalGestureLayout {
         super(c, attrs);
         setBackgroundColor(WearTheme.color(c, R.color.wear_background));
         if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-        dot = Ui.dp(c, 6);
-        pitch = dot + Ui.dp(c, 4);
-        inset = Ui.dp(c, 8);
-        paint.setStrokeCap(Paint.Cap.ROUND);
+        dots = new PageDots(this);
         round = Compat.round(getResources());
         new WearMotion(this, reduced -> {
             systemReduced = reduced;
@@ -130,6 +128,7 @@ public class WearPager extends HorizontalGestureLayout {
 
     private void display(float value) {
         position = value;
+        syncIndicator();
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             float dx = i - value;
@@ -204,60 +203,22 @@ public class WearPager extends HorizontalGestureLayout {
     @Override protected void dispatchDraw(Canvas canvas) {
         super.dispatchDraw(canvas);
         int count = getChildCount();
-        if (count < 2) return;
-        int shown = Math.min(6, count);
-        float start = Math.max(0, Math.min(count - shown, position - 2.5f));
-        float cx = getWidth() / 2f, cy = getHeight() / 2f;
-        int save = canvas.save();
-        canvas.translate(cx, cy);
-        if (Compat.rtl(this)) canvas.scale(-1, 1);
-        if (vertical) {
-            canvas.rotate(-90);
-            canvas.scale(-1, 1);
-        }
-        float radius = Math.max(1, (vertical ? cx : cy) - inset);
-        float half = (shown - 1) * pitch * .5f;
-        paint.setColor(WearTheme.color(getContext(), R.color.wear_background));
-        paint.setAlpha(217);
-        bar(canvas, radius, -half, half, dot * 2);
-        int selected = Math.min(count - 2, (int) position);
-        float offset = position - selected;
-        paint.setColor(WearTheme.color(getContext(), R.color.wear_on_background));
-        float base = (selected - start) * pitch - half;
-        bar(canvas, radius, base + pitch * Math.max(0, 2 * offset - 1),
-                base + pitch * Math.min(1, 2 * offset), dot);
-        paint.setStyle(Paint.Style.FILL);
-        for (int i = (int) start; i <= Math.min(count - 1, Math.ceil(start + shown - 1)); i++) {
-            float slot = i - start;
-            float dx = (slot - (shown - 1) * .5f) * pitch;
-            float shrink = i == selected ? Ui.clamp((.9f - offset) / .3f)
-                    : i == selected + 1 ? Ui.clamp((offset - .1f) / .3f) : 0;
-            dx += (i == selected ? -1 : 1) * shrink * pitch / 3;
-            float x = dx, y = radius;
-            if (round) {
-                x = radius * (float) Math.sin(dx / radius);
-                y = radius * (float) Math.cos(dx / radius);
-            }
-            float size = 1;
-            if (start > 0) size = Math.min(size, Ui.clamp((slot + 1) * .66f));
-            if (start < count - shown) size = Math.min(size, Ui.clamp((shown - slot) * .66f));
-            size *= 1 - shrink;
-            paint.setAlpha(Math.round(77 * Ui.clamp(2 * size)));
-            canvas.drawCircle(x, y, dot * .5f * size, paint);
-        }
-        canvas.restoreToCount(save);
-        if (gesture != null && gesture.isShowing()) gesture.drawPointer(canvas, !vertical, inset + dot);
+        if (externalIndicator == null) dots.draw(canvas, vertical, count, position);
+        if (count > 1 && gesture != null && gesture.isShowing())
+            gesture.drawPointer(canvas, !vertical, dots.innerInset());
     }
 
-    private void bar(Canvas c, float radius, float left, float right, float width) {
-        paint.setStrokeWidth(width);
-        paint.setStyle(Paint.Style.STROKE);
-        if (right <= left) right = left + .1f;
-        if (round) {
-            float degrees = (float) Math.toDegrees(1 / radius);
-            c.drawArc(Compat.rect(-radius, -radius, radius, radius), 90 - right * degrees,
-                    (right - left) * degrees, false, paint);
-        } else c.drawLine(left, radius, right, radius, paint);
+    /** Route the page position to a sibling overlay. Pass null to restore built-in dots. */
+    public void setPageIndicator(WearPageIndicator indicator) {
+        externalIndicator = indicator;
+        syncIndicator();
+        invalidate();
+    }
+
+    private void syncIndicator() {
+        if (externalIndicator == null) return;
+        externalIndicator.setVertical(vertical);
+        externalIndicator.setPages(getChildCount(), position);
     }
 
     @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
@@ -281,6 +242,7 @@ public class WearPager extends HorizontalGestureLayout {
         rotary.reset();
         if (motion != null) motion.cancel();
         position = page;
+        syncIndicator();
         super.onDetachedFromWindow();
     }
 }

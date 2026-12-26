@@ -19,6 +19,7 @@ public class WearStepper extends LinearLayout {
     private final IconButton plus, minus;
     private int min = 0, max = 10, value;
     private Listener listener;
+    private WearLevelIndicator indicator;
 
     public WearStepper(Context c) { this(c, null); }
     public WearStepper(Context c, AttributeSet attrs) {
@@ -161,6 +162,18 @@ public class WearStepper extends LinearLayout {
         setValue(value);
     }
 
+    /** Link a sibling gauge without consuming the value listener. Pass null to unlink. */
+    public void setLevelIndicator(WearLevelIndicator indicator) {
+        this.indicator = indicator;
+        updateIndicator();
+    }
+
+    private void updateIndicator() {
+        if (indicator == null) return;
+        indicator.setEnabled(isEnabled());
+        indicator.setLevel(min == max ? 0 : (float) ((value - (double) min) / (max - (double) min)));
+    }
+
     public void setListener(Listener listener) { this.listener = listener; }
     public int getValue() { return value; }
     public void setValue(int next) {
@@ -169,6 +182,7 @@ public class WearStepper extends LinearLayout {
         display.setText(String.valueOf(value));
         plus.setEnabled(isEnabled() && value < max);
         minus.setEnabled(isEnabled() && value > min);
+        updateIndicator();
         if (old != value && listener != null) listener.onValueChanged(value);
     }
 }

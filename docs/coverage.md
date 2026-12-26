@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.28.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，34 组有可直接使用的对应控件，14 组仅提供部分功能或内置于其他控件。
+0.29.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，37 组有可直接使用的对应控件，11 组仅提供部分功能或内置于其他控件。
 
 ## 统计方法
 
@@ -44,18 +44,18 @@
 | OneHandedGestureClickIndicator | 对应 | WearButton.getGestureIndicator()，双捏或转腕 |
 | OneHandedGesturePageIndicator | 对应 | WearPager.getGestureIndicator()，横纵分页 |
 | OneHandedGestureScrollIndicator | 对应 | WearList.getGestureIndicator()，滚动条提示 |
+| LevelIndicator | 对应 | WearLevelIndicator，可绑定 WearStepper 或手动传入比例 |
+| PageIndicator | 对应 | WearPageIndicator，可绑定 WearPager 或传入小数页位置 |
+| ScrollIndicator | 对应 | WearScrollIndicator，支持原生 ScrollView 和手动比例，WearList 与对话框保留内置滚动条 |
 | AlertDialog | 部分 | WearAlertDialog，内容布局未单独开放 |
 | AppScaffold | 部分 | WearNavigator、WearScreen 分担导航和时钟，缺共享脚手架 |
 | ConfirmationDialog | 部分 | WearConfirmationDialog，主要覆盖成功和失败 |
 | CurvedText | 部分 | CurvedLayout、TimeText，缺通用弧形富文本 |
 | Dialog | 部分 | WearDialog 为内部基类 |
 | Icon | 部分 | ImageView 和各按钮的图标接口 |
-| LevelIndicator | 部分 | WearLevelIndicator，步进器联动仍需单独接线 |
 | MaterialTheme | 部分 | WearTheme，颜色、动态色和部分字体 |
-| PageIndicator | 部分 | WearPager 内置，缺独立组件 |
 | PagerScaffold | 部分 | WearPager，页面变换和横纵分页 |
 | ScreenScaffold | 部分 | WearScreen，内置列表和底部按钮 |
-| ScrollIndicator | 部分 | WearList 和 WearAlertDialog 内置，缺独立组件 |
 | SwipeToDismissBox | 部分 | WearNavigator 内置返回手势 |
 | Text | 部分 | TextView 和 WearTheme，缺统一文字样式作用域 |
 

@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
             case "duration":
             case "boundedDuration": return showDuration(route);
             case "dialogs": return dialogs();
+            case "scrollOverlay": return scrollOverlay();
             case "gestures": return gestures();
             case "gestureHorizontal": return gesturePager(false);
             case "gestureVertical": return gesturePager(true);
@@ -90,6 +91,8 @@ public class MainActivity extends Activity {
         menu.subHeader("导航与手势");
         menu.add(button("单手手势", TONAL, v -> navigator.navigate("gestures")).setIcon(R.drawable.ic_touch)
                 .setSecondaryLabel("双捏与转腕提示"));
+        menu.add(button("独立滚动条", TONAL, v -> navigator.navigate("scrollOverlay")).setIcon(R.drawable.ic_pages)
+                .setSecondaryLabel("原生列表 · 反向预览"));
         menu.add(button("横向分页", TONAL, v -> navigator.navigate("horizontal")).setIcon(R.drawable.ic_pages)
                 .setSecondaryLabel("左右滑动 · 弧形页码"));
         menu.add(button("纵向分页", TONAL, v -> navigator.navigate("vertical")).setIcon(R.drawable.ic_pages)
@@ -251,6 +254,27 @@ public class MainActivity extends Activity {
         screen.add(button("横向翻页", TONAL, v -> navigator.navigate("gestureHorizontal")));
         screen.add(button("纵向翻页", TONAL, v -> navigator.navigate("gestureVertical")));
         return screen.add(button("滚动列表", TONAL, v -> navigator.navigate("gestureScroll")));
+    }
+
+    private View scrollOverlay() {
+        FrameLayout root = new FrameLayout(this);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setVerticalScrollBarEnabled(false);
+        WearScrollIndicator indicator = new WearScrollIndicator(this);
+        android.widget.LinearLayout rows = new android.widget.LinearLayout(this);
+        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int side = Math.max(dp(22), Math.round(getResources().getDisplayMetrics().widthPixels * .13f));
+        rows.setPadding(side, dp(24), side, dp(48));
+        rows.addView(label("独立滚动条", 15), -1, dp(40));
+        WearButton reverse = button("反向显示", SWITCH,
+                v -> indicator.setReverseDirection(((WearButton) v).isChecked()));
+        rows.addView(reverse, -1, -2);
+        for (int i = 1; i <= 15; i++) rows.addView(label("第 " + i + " 项", 16), -1, dp(50));
+        scroll.addView(rows, -1, -2);
+        root.addView(scroll, -1, -1);
+        root.addView(indicator, -1, -1);
+        indicator.bind(scroll);
+        return root;
     }
 
     private View gesturePager(boolean vertical) {
@@ -769,11 +793,8 @@ public class MainActivity extends Activity {
         stepper.setRange(0, 20);
         stepper.setValue(getPreferences(0).getInt("count", 5));
         WearLevelIndicator indicator = new WearLevelIndicator(this);
-        indicator.setLevel(stepper.getValue() / 20f);
-        stepper.setListener(n -> {
-            indicator.setLevel(n / 20f);
-            getPreferences(0).edit().putInt("count", n).apply();
-        });
+        stepper.setLevelIndicator(indicator);
+        stepper.setListener(n -> getPreferences(0).edit().putInt("count", n).apply());
         FrameLayout page = new FrameLayout(this);
         page.addView(stepper, -1, -1);
         page.addView(indicator, -1, -1);

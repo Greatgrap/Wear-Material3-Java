@@ -10,6 +10,23 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.29.0 独立滚动条、页码与步进器刻度
+
+<img src="docs/screenshots/scroll029.png" width="210" alt="正常滚动方向"> <img src="docs/screenshots/reverse029.png" width="210" alt="反向显示，滑块起点位于底部">
+
+演示应用的「导航与手势 → 独立滚动条」展示原生 `ScrollView`。切换「反向显示」可调换滑块起点。将指示器作为同一 `FrameLayout` 的最后一个子控件，宽高均设为 `match_parent`，避免被内容遮住。
+
+```java
+WearScrollIndicator bar = new WearScrollIndicator(context);
+scrollView.setVerticalScrollBarEnabled(false);
+root.addView(bar, -1, -1);
+bar.bind(scrollView);
+```
+
+- 独立滚动条在内容超过一屏时常显。每次绘制前读取位置，不占用滚动监听器。调用 `bar.bind(null)` 解除绑定。自定义容器可用 `bar.setScroll(position, fraction)` 切换到手动模式，分别传入已滚动距离占可滚动距离的比例、可见高度占内容高度的比例。两项都在 0 到 1 之间。内置滚动条仍会自动淡出。
+- 在分页器上层放置 `WearPageIndicator dots`，调用 `pager.setPageIndicator(dots)` 同步方向和拖动进度，传入 `null` 恢复内置页码。独立使用时，`dots.setPages(8, 1.5f)` 表示共八页、滑到第二和第三页之间。`setVertical(true)` 将页码放到侧边。页码与滚动条都支持 `setColors(...)` 设置 ARGB 颜色。
+- 在步进器上层放置 `WearLevelIndicator gauge`，调用 `stepper.setLevelIndicator(gauge)` 同步数值、范围和启用状态。传入 `null` 停止同步，保留刻度的最后状态。应用仍可单独设置数值监听器。
+
 ## 0.28.0 单手手势提示
 
 <img src="docs/screenshots/gesture-click028.png" width="210" alt="双捏确认"> <img src="docs/screenshots/gesture-page028.png" width="210" alt="横向翻页提示"> <img src="docs/screenshots/gesture-scroll028.png" width="210" alt="滚动条提示">
@@ -528,7 +545,7 @@ public class SettingsActivity extends Activity {
 
 ## 验证范围与差异
 
-已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 28 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
+已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 29 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
 
 这是独立的 View 实现。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
 

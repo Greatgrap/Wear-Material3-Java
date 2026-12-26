@@ -77,7 +77,7 @@ public final class LegacySmoke extends Instrumentation {
                 "date", "boundedDate", "duration", "boundedDuration", "dialogs", "horizontal",
                 "vertical", "reveal", "buttons", "split", "selection", "progress", "longList",
                 "picker", "stepper", "ambient", "confirmation", "animatedText",
-                "gestures", "gestureHorizontal", "gestureVertical", "gestureScroll"};
+                "gestures", "gestureHorizontal", "gestureVertical", "gestureScroll", "scrollOverlay"};
         for (String route : routes) {
             Bundle result = new Bundle();
             result.putString("page", route);

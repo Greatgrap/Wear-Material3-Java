@@ -40,11 +40,12 @@ WearScreen and EdgeButton adapt the dynamic bottom spacing, outline and
 opacity ranges from ScreenScaffold.kt and EdgeButton.kt.
 WearNavigator adapts the enter timeline and overlay from BasicSwipeToDismissBoxNavHost.
 WearPickerGroup, WearTimePicker, WearDatePicker and WearDurationPicker adapt
-PickerGroup, TimePicker, DatePicker and DurationPicker. WearPager adapts PagerScaffold
-and PageIndicator. WearProgress adapts CircularProgressIndicator,
+PickerGroup, TimePicker, DatePicker and DurationPicker. WearPager adapts PagerScaffold.
+WearPageIndicator and PageDots adapt PageIndicator. WearProgress adapts CircularProgressIndicator,
 SegmentedCircularProgressIndicator and ArcProgressIndicator. WearStepper adapts
 Stepper and the repeat timings from material-core RepeatableClickable.
-WearLevelIndicator, ScrollIndicator and IndicatorMotion adapt LevelIndicator and ScrollIndicator.
+WearLevelIndicator, WearScrollIndicator, ScrollIndicator and IndicatorMotion
+adapt LevelIndicator and ScrollIndicator.
 WearScreen and TimeText adapt ScrollAway.kt, Scaffold.kt and CurvedText.kt.
 WearMotion and RotaryInput adapt Wear Foundation CompositionLocals, RotaryScrollable
 and Haptics. SwipeToReveal uses the Material 3 action colors, double-action anchors
