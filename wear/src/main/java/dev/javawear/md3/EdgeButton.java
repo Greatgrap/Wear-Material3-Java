@@ -12,11 +12,14 @@ import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RadialGradient;
+import android.graphics.Region;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
 /** Full-width bottom action for a screen-sized FrameLayout, gravity BOTTOM. */
@@ -34,6 +37,9 @@ public class EdgeButton extends TextView {
     }
 
     private final Path mask = new Path();
+    private final Region hit = new Region(), bounds = new Region();
+    private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private boolean insetFocus, tracking;
     private final Paint falloff = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Drawable icon;
     private int iconSizeDp;
@@ -77,6 +83,9 @@ public class EdgeButton extends TextView {
         density = getResources().getDisplayMetrics().density;
         pad = Ui.dp(c, 3);
         setTextSize(15);
+        setIncludeFontPadding(false);
+        ring.setStyle(Paint.Style.STROKE);
+        ring.setColor(0xffeee59a);
         WearTheme.Font.LABEL.apply(this);
         if (android.os.Build.VERSION.SDK_INT >= 21) setLetterSpacing(.4f / 15);
         setPadding(0, Ui.dp(c, 6), 0, Ui.dp(c, 8));
@@ -98,9 +107,20 @@ public class EdgeButton extends TextView {
 
     public void setSize(Size size) {
         this.size = size;
+        // TextView.setHeight resets the max-lines mode. Size the viewport in onMeasure.
         setMaxLines(size.lines);
-        setHeight(preferredHeight());
         requestLayout();
+    }
+
+    public void setInsetFocusRing(boolean enabled) {
+        insetFocus = enabled;
+        if (android.os.Build.VERSION.SDK_INT >= 26) setDefaultFocusHighlightEnabled(!enabled);
+        invalidate();
+    }
+
+    public void setFocusRingColor(int color) {
+        ring.setColor(color);
+        invalidate();
     }
 
     /** Show a single icon in place of the label. Zero restores the label. */
@@ -143,7 +163,8 @@ public class EdgeButton extends TextView {
             int side = Math.max(0, Math.round((w - widthFor(w, size.dp * density, ry)) / 2));
             if (side != getPaddingLeft()) setPadding(side, getPaddingTop(), side, getPaddingBottom());
         }
-        super.onMeasure(widthSpec, heightSpec);
+        int height = resolveSize(preferredHeight(), heightSpec);
+        super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
     }
 
     // Keep the measured size fixed so changing the visible height does not
@@ -182,8 +203,14 @@ public class EdgeButton extends TextView {
         invalidate();
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (getHeight() > 0) updateMask();
+    }
+
     @Override protected void onDetachedFromWindow() {
         if (settle != null) settle.cancel();
+        tracking = false;
         targetHeight = -1;
         available = Integer.MAX_VALUE;
         super.onDetachedFromWindow();
@@ -209,6 +236,13 @@ public class EdgeButton extends TextView {
         float dp = (h - 2 * pad) / density;
         containerAlpha = fade(dp, 4, 30);
         textAlpha = fade(dp, 30, 38);
+        if (tracking && !actionable()) {
+            tracking = false;
+            long now = android.os.SystemClock.uptimeMillis();
+            MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+            super.dispatchTouchEvent(cancel);
+            cancel.recycle();
+        }
         if (android.os.Build.VERSION.SDK_INT >= 16) setImportantForAccessibility(actionable() ? IMPORTANT_FOR_ACCESSIBILITY_AUTO
                 : IMPORTANT_FOR_ACCESSIBILITY_NO);
         mask.reset();
@@ -241,9 +275,30 @@ public class EdgeButton extends TextView {
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN &&
-                (!actionable() || event.getY() < hidden)) return false;
-        return super.dispatchTouchEvent(event);
+        int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            if (!actionable() || !isEnabled()) return false;
+            // Rasterize only on touch-down. Transparent corners belong to the list below.
+            bounds.set(0, 0, getWidth(), getHeight());
+            hit.setPath(mask, bounds);
+            if (!hit.contains((int) event.getX(), (int) event.getY())) return false;
+            tracking = true;
+        } else if (!tracking) return false;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) tracking = false;
+        boolean handled = super.dispatchTouchEvent(event);
+        if (!handled && action == MotionEvent.ACTION_DOWN) tracking = false;
+        return handled;
+    }
+
+    @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        info.setClassName("android.widget.Button");
+        info.setClickable(isClickable() && actionable() && isEnabled());
+    }
+
+    @Override public void onInitializeAccessibilityEvent(AccessibilityEvent event) {
+        super.onInitializeAccessibilityEvent(event);
+        event.setClassName("android.widget.Button");
     }
 
     @Override public boolean performClick() {
@@ -290,6 +345,16 @@ public class EdgeButton extends TextView {
         super.draw(canvas);
         if (android.os.Build.VERSION.SDK_INT < 23 && isEnabled() && isPressed())
             canvas.drawColor(0x33000000);
+        if (insetFocus && isFocused() && isEnabled() && actionable()) {
+            // The clip keeps only the inner half of each stroke.
+            int outer = ring.getColor();
+            ring.setColor(WearTheme.color(getContext(), R.color.wear_background));
+            ring.setStrokeWidth(8 * density);
+            canvas.drawPath(mask, ring);
+            ring.setColor(outer);
+            ring.setStrokeWidth(4 * density);
+            canvas.drawPath(mask, ring);
+        }
         canvas.restoreToCount(save);
     }
 }

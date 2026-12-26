@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.34.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
+0.35.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
 
 ## 统计方法
 
@@ -19,7 +19,7 @@
 | CircularProgressIndicator | 对应 | WearProgress |
 | DatePicker | 对应 | WearDatePicker |
 | DurationPicker | 对应 | WearDurationPicker |
-| EdgeButton | 对应 | EdgeButton |
+| EdgeButton | 对应 | EdgeButton，动态高度、分档行数、省略号、轮廓点击和可选焦点环 |
 | FadingExpandingLabel | 对应 | WearExpandingLabel |
 | IconButton | 对应 | IconButton |
 | IconToggleButton | 对应 | WearToggleButton |

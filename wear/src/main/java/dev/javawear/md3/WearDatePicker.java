@@ -82,10 +82,13 @@ public final class WearDatePicker extends WearPickerGroup {
 
     @Override protected void onSelectionChanged(int index) {
         boolean last = index >= 2;
+        // Enabling restores the previous palette. Apply the new action colors afterwards.
+        boolean enabled = !last || isDateValid();
+        if (enabled) confirm.setEnabled(true);
         confirm.setTextColor(WearTheme.color(getContext(), last ? R.color.wear_on_primary : R.color.wear_primary));
         confirm.setBackgroundColor(WearTheme.color(getContext(),
                 last ? R.color.wear_primary_dim : R.color.wear_surface_container));
-        confirm.setEnabled(!last || isDateValid());
+        if (!enabled) confirm.setEnabled(false);
         if (last) confirm.setCheckIcon(21);
         else {
             confirm.setIcon(R.drawable.wear_next, 21);

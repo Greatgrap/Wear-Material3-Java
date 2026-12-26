@@ -10,6 +10,12 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.35.0 动态底部按钮
+
+四档按钮分别限制为 1、2、2、3 行，超长文字末尾显示省略号。透明角落的触摸可传给下层列表。按钮在按压过程中收起至不可操作时，本次点击取消。键盘和方向键导航可启用沿按钮轮廓绘制的焦点环。
+
+[7 组底部按钮对照](docs/visual-report.md)的 RGB 平均绝对误差由 1.642 降至 1.500，5 组改善，2 组不变。其余 228 组参考图对照结果与 0.34.0 相同。
+
 ## 0.34.0 选择器排版
 
 日期、时间和时长滚轮将行距与文字缩放分开计算。API 28 起，数字、月份、时段和冒号共用测得的文字基线。旧系统继续使用字体回退和字形居中校正。
@@ -488,12 +494,15 @@ WearScreen screen = new WearScreen(this).header("设置");
 // 使用 add(...) 或 setAdapter(...) 添加列表内容
 EdgeButton save = new EdgeButton(this);
 save.setSize(EdgeButton.Size.SMALL);
+save.setInsetFocusRing(true);
 save.setText("完成");
 save.setOnClickListener(v -> finish());
 setContentView(screen.setEdgeButton(save));
 ```
 
 `WearScreen.setEdgeButton()` 根据最后一行变换后的底边实时更新按钮轮廓。内高 4–30dp 淡入背景，30–38dp 淡入文字；文字完全隐藏时不接收点击。`EXTRA_SMALL`、`SMALL`、`MEDIUM`、`LARGE` 的最大内高为 46、56、70、96dp，另有上下各 3dp 留白。传 `null` 可移除。普通 `FrameLayout` 中仍能使用固定按钮。
+
+焦点环默认关闭。调用 `setInsetFocusRing(true)` 启用，`setFocusRingColor(int)` 设置外圈颜色。
 
 默认仍为 `SMALL`。示例用 `setSize(EdgeButton.Size.adaptive(this))` 按屏宽选尺寸：小于 225dp 选小，225–279dp 选中，280dp 起选大。这是本项目的可选适配规则。`setCheckIcon()` 显示对勾，`setIcon(resource)` 使用自定义图标（需提供 `contentDescription`），`setIcon(0)` 恢复文字。四档分别支持 1、2、2、3 行文字。滚动时高度跟手，较大的非滚动布局变化用弹簧过渡。
 

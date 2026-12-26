@@ -412,6 +412,7 @@ public class MainActivity extends Activity {
         }
         details.setContent(rows);
         EdgeButton overview = new EdgeButton(theme);
+        overview.setInsetFocusRing(true);
         overview.setText("回到概览");
         overview.setOnClickListener(v -> pager.setCurrentPage(0, true));
         details.setEdgeButton(overview);
@@ -972,6 +973,7 @@ public class MainActivity extends Activity {
 
     private EdgeButton edge(String text, View.OnClickListener click) {
         EdgeButton b = new EdgeButton(this);
+        b.setInsetFocusRing(true);
         b.setText(text);
         b.setOnClickListener(click);
         return b;

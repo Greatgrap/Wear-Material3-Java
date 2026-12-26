@@ -600,6 +600,19 @@ public final class GoldenCapture extends Instrumentation {
 
     private void checkEdge(Context context) {
         EdgeButton edge = new EdgeButton(context);
+        edge.setLayoutParams(new android.widget.FrameLayout.LayoutParams(-1, -2));
+        edge.setText("A long label for the bottom action with enough words to fill more than three lines");
+        int width = View.MeasureSpec.makeMeasureSpec(504, View.MeasureSpec.EXACTLY);
+        for (EdgeButton.Size size : EdgeButton.Size.values()) {
+            edge.setSize(size);
+            edge.measure(width, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            edge.layout(0, 0, 504, edge.getMeasuredHeight());
+            android.text.Layout layout = edge.getLayout();
+            if (edge.getMeasuredHeight() != edge.preferredHeight() || edge.getMaxLines() != size.lines
+                    || layout.getLineCount() != size.lines || layout.getEllipsisCount(size.lines - 1) == 0)
+                throw new AssertionError("Edge text limit " + size + " lines=" + layout.getLineCount());
+        }
+        edge.setSize(EdgeButton.Size.SMALL);
         edge.setText("Text");
         int height = edge.preferredHeight();
         edge.measure(View.MeasureSpec.makeMeasureSpec(504, View.MeasureSpec.EXACTLY),
@@ -608,6 +621,23 @@ public final class GoldenCapture extends Instrumentation {
         Bitmap frame = Bitmap.createBitmap(504, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(frame);
         edge.setOnClickListener(v -> {});
+        if (edgeTouch(edge, MotionEvent.ACTION_DOWN, 2, height / 2))
+            throw new AssertionError("Transparent corner intercepted a tap");
+        if (!edgeTouch(edge, MotionEvent.ACTION_DOWN, 252, height / 2))
+            throw new AssertionError("Missing center hit");
+        edge.fitBottom(0);
+        edge.fitBottom(height);
+        if (edge.isPressed() || edgeTouch(edge, MotionEvent.ACTION_UP, 252, height / 2))
+            throw new AssertionError("Resurrected edge press");
+        edge.setInsetFocusRing(true);
+        edge.setFocusRingColor(Color.GREEN);
+        edge.setFocusableInTouchMode(true);
+        if (!edge.requestFocus()) throw new AssertionError("Missing edge focus");
+        edge.draw(canvas);
+        int point = Ui.dp(context, 4);
+        if (frame.getPixel(252, point) != Color.GREEN) throw new AssertionError("Missing edge focus outline");
+        edge.setInsetFocusRing(false);
+        edge.clearFocus();
         for (int available : new int[]{0, 79, Ui.dp(context, 38), height, Ui.dp(context, 38), 79, 0}) {
             edge.fitBottom(available);
             frame.eraseColor(Color.BLACK);
@@ -616,9 +646,23 @@ public final class GoldenCapture extends Instrumentation {
                 throw new AssertionError("Missing or stale edge background at " + available);
             if (frame.getPixel(252, 20) != Color.BLACK && available != height)
                 throw new AssertionError("Edge overlaps content");
+            android.view.accessibility.AccessibilityNodeInfo node =
+                    android.view.accessibility.AccessibilityNodeInfo.obtain();
+            edge.onInitializeAccessibilityNodeInfo(node);
+            if (!"android.widget.Button".contentEquals(node.getClassName())
+                    || node.isClickable() != (available == height))
+                throw new AssertionError("Edge accessibility at " + available);
+            node.recycle();
             if (edge.performClick() != (available == height))
                 throw new AssertionError("Hidden action still clickable");
         }
+    }
+
+    private boolean edgeTouch(EdgeButton edge, int action, int x, int y) {
+        long now = android.os.SystemClock.uptimeMillis();
+        MotionEvent e = MotionEvent.obtain(now, now, action, x, y, 0);
+        try { return edge.dispatchTouchEvent(e); }
+        finally { e.recycle(); }
     }
 
     // Draw consecutive positions in one UI callback. Waiting for an animation

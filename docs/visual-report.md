@@ -2,7 +2,7 @@
 
 核对 [覆盖清单](coverage.md) 中的 48 个 Kotlin 文件名均存在于 1.8.0-beta01 源码包。按主测组件归类，235 张[固定版本参考图](comparison.md)覆盖 23 组。组合场景只计一次，空行标记为「未单测」。文件名核对不代表 API 或行为等价。
 
-每个场景等权。RGB MAE 均值 0.715，中位数 0.540，P95 2.058（向上取整），最大 2.989，范围 0–255。
+每个场景等权。RGB MAE 均值 0.711，中位数 0.540，P95 2.026（向上取整），最大 2.884，范围 0–255。
 
 为减少黑底对均值的影响，另列任一通道差值超过 16 的像素数，占两图非纯黑区域并集的比例。组内按像素汇总。纯黑对纯黑没有分母，记为 —。此项会受抗锯齿、字体回退及背景颜色影响。两项指标均排除 4px 分隔条，均不衡量动画、延迟或手感。
 
@@ -19,7 +19,7 @@
 | CircularProgressIndicator | 12 | 0.064 | 0.93% | [0.132](comparisons/progress_indicator_overflow_SMALL.png) |
 | DatePicker | 14 | 1.061 | 6.38% | [1.971](comparisons/datePicker_dayMonthYear_monthFocused_SMALL.png) |
 | DurationPicker | 7 | 0.708 | 5.27% | [0.920](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_LARGE.png) |
-| EdgeButton | 7 | 1.642 | 3.62% | [2.989](comparisons/edge_button_xsmall.png) |
+| EdgeButton | 7 | 1.500 | 3.50% | [2.720](comparisons/edge_button_xsmall.png) |
 | FadingExpandingLabel | 0 | — | — | 未单测 |
 | IconButton | 17 | 0.434 | 3.21% | [1.592](comparisons/icon_button_inset_focus_ring.png) |
 | IconToggleButton | 2 | 1.632 | 2.45% | [1.857](comparisons/icon_toggle_button_animated_shapes_inset_focus_ring.png) |
@@ -63,21 +63,21 @@
 
 | 场景 | 组件 | MAE | 差值 >16 |
 | --- | --- | ---: | ---: |
-| [edge_button_xsmall](comparisons/edge_button_xsmall.png) | EdgeButton | 2.989 | 5.62% |
 | [compact_button_enabled](comparisons/compact_button_enabled.png) | Button | 2.884 | 4.66% |
 | [timePicker12h_japanese_LARGE](comparisons/timePicker12h_japanese_LARGE.png) | TimePicker | 2.799 | 12.75% |
-| [edge_button_default](comparisons/edge_button_default.png) | EdgeButton | 2.509 | 4.28% |
+| [edge_button_xsmall](comparisons/edge_button_xsmall.png) | EdgeButton | 2.720 | 5.47% |
 | [text_toggle_button_animated_shapes_inset_focus_ring](comparisons/text_toggle_button_animated_shapes_inset_focus_ring.png) | TextToggleButton | 2.455 | 3.12% |
+| [edge_button_default](comparisons/edge_button_default.png) | EdgeButton | 2.288 | 4.16% |
 | [timePicker12h_chinese_LARGE](comparisons/timePicker12h_chinese_LARGE.png) | TimePicker | 2.173 | 10.96% |
 | [timePicker12h_japanese_SMALL](comparisons/timePicker12h_japanese_SMALL.png) | TimePicker | 2.099 | 10.00% |
 | [text_button_inset_focus_ring](comparisons/text_button_inset_focus_ring.png) | TextButton | 2.095 | 9.72% |
-| [edge_button_medium](comparisons/edge_button_medium.png) | EdgeButton | 2.092 | 3.28% |
-| [edge_button_small_slightly_limited](comparisons/edge_button_small_slightly_limited.png) | EdgeButton | 2.071 | 8.37% |
 | [title_card_Disabled_Ltr](comparisons/title_card_Disabled_Ltr.png) | Card | 2.062 | 3.38% |
 | [text_toggle_button_inset_focus_ring](comparisons/text_toggle_button_inset_focus_ring.png) | TextToggleButton | 2.058 | 6.64% |
 | [listsubheader_textonly_rtl](comparisons/listsubheader_textonly_rtl.png) | ListHeader | 2.048 | 16.68% |
 | [title_card_Time_NoSubtitle_Content_Ltr](comparisons/title_card_Time_NoSubtitle_Content_Ltr.png) | Card | 2.026 | 3.32% |
 | [datePicker_dayMonthYear_monthFocused_SMALL](comparisons/datePicker_dayMonthYear_monthFocused_SMALL.png) | DatePicker | 1.971 | 8.82% |
+| [edge_button_medium](comparisons/edge_button_medium.png) | EdgeButton | 1.899 | 3.18% |
+| [edge_button_small_slightly_limited](comparisons/edge_button_small_slightly_limited.png) | EdgeButton | 1.896 | 7.97% |
 | [app_card_Enabled_Ltr](comparisons/app_card_Enabled_Ltr.png) | Card | 1.890 | 2.81% |
 | [app_card_Disabled_Ltr](comparisons/app_card_Disabled_Ltr.png) | Card | 1.890 | 2.81% |
 | [outlined_text_button_enabled](comparisons/outlined_text_button_enabled.png) | TextButton | 1.881 | 23.11% |
@@ -96,7 +96,6 @@
 | [title_card_Time_Subtitle_Content_Ltr](comparisons/title_card_Time_Subtitle_Content_Ltr.png) | Card | 1.586 | 2.63% |
 | [button_outlined_enabled](comparisons/button_outlined_enabled.png) | Button | 1.572 | 19.31% |
 | [datePicker_dayMonthYear_yearFocused_LARGE](comparisons/datePicker_dayMonthYear_yearFocused_LARGE.png) | DatePicker | 1.528 | 9.22% |
-| [edge_button_large](comparisons/edge_button_large.png) | EdgeButton | 1.502 | 2.09% |
 | [filled_text_button_enabled](comparisons/filled_text_button_enabled.png) | TextButton | 1.469 | 3.73% |
 | [split_toggle_button_unchecked_switch_rtl](comparisons/split_toggle_button_unchecked_switch_rtl.png) | SwitchButton | 1.463 | 3.13% |
 | [card_Enabled_Rtl](comparisons/card_Enabled_Rtl.png) | Card | 1.430 | 2.36% |
@@ -105,6 +104,7 @@
 | [icon_toggle_button_inset_focus_ring](comparisons/icon_toggle_button_inset_focus_ring.png) | IconToggleButton | 1.407 | 4.64% |
 | [split_toggle_button_unchecked_checkbox_rtl](comparisons/split_toggle_button_unchecked_checkbox_rtl.png) | CheckboxButton | 1.401 | 3.03% |
 | [button_group_3_items_different_sizes](comparisons/button_group_3_items_different_sizes.png) | ButtonGroup | 1.393 | 2.68% |
+| [edge_button_large](comparisons/edge_button_large.png) | EdgeButton | 1.362 | 2.02% |
 | [listsubheader_text_and_icon_rtl](comparisons/listsubheader_text_and_icon_rtl.png) | ListHeader | 1.331 | 16.64% |
 | [button_enabled](comparisons/button_enabled.png) | Button | 1.311 | 2.81% |
 | [title_card_Disabled_Rtl](comparisons/title_card_Disabled_Rtl.png) | Card | 1.286 | 2.56% |

@@ -162,7 +162,7 @@ public final class WearScreenScaffold extends FrameLayout {
         int y = offset();
         if (edge != null) {
             int remaining = scrolling ? Math.max(0, body.getHeight() - y - scroll.getHeight()) : 0;
-            edge.fitBottom(edge.preferredHeight() - remaining, y != lastY);
+            edge.fitBottom(edge.preferredHeight() - remaining, dragging || y != lastY);
         }
         if ((dragging != wasDragging || (!dragging && y != lastY)) && showIndicator && scrolling) {
             bar.animate().cancel();
