@@ -74,7 +74,7 @@ final class HomeMenu extends BaseAdapter implements View.OnClickListener {
         }
         WearButton button = (WearButton) old;
         if (button == null) {
-            button = new WearButton(parent.getContext()).setVariant(
+            button = WearButton.create(parent.getContext(),
                     type == PRIMARY ? WearButton.Variant.FILLED : WearButton.Variant.TONAL);
             button.setOnClickListener(this);
         }

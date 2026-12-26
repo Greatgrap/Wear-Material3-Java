@@ -11,6 +11,15 @@ import android.view.ViewGroup;
 
 /** Exercise real page creation, attachment, layout and drawing without a test framework. */
 public final class LegacySmoke extends Instrumentation {
+    private static void assertFlat(android.widget.ListView list) {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View child = list.getChildAt(i);
+            if (child.getScaleX() != 1 || child.getScaleY() != 1 ||
+                    child.getAlpha() != 1 || child.getTranslationY() != 0)
+                throw new AssertionError("Unexpected edge transform on row " + i);
+        }
+    }
+
     // Read the rendered thumb, including overscan and round/straight geometry.
     private static int thumbCenter(Bitmap image, float density) {
         int sum = 0, count = 0;
@@ -149,6 +158,20 @@ public final class LegacySmoke extends Instrumentation {
                             if (center <= previous || (row == 500 && Math.abs(center - 160) > 4))
                                 throw new AssertionError("Thumb at row " + row + " moved from " + previous + " to " + center);
                             previous = center;
+                            if (android.os.Build.VERSION.SDK_INT < 23 ||
+                                    !page.getResources().getConfiguration().isScreenRound()) {
+                                if (list.getHeight() != page.getHeight())
+                                    throw new AssertionError("Unexpected rectangular overscan");
+                                assertFlat(list);
+                                if (row == 500) {
+                                    dev.javawear.md3.WearList wearList = (dev.javawear.md3.WearList) list;
+                                    wearList.setTransformEnabled(true);
+                                    page.draw(new Canvas(image));
+                                    wearList.setTransformEnabled(false);
+                                    page.draw(new Canvas(image));
+                                    assertFlat(list);
+                                }
+                            }
                         }
                     }
                     if ("progress".equals(route)) {

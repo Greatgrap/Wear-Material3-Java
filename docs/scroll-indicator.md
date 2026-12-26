@@ -34,6 +34,6 @@
 
 AndroidX Wear Compose 1.8.0-beta01 的 `ScrollIndicator.kt` 第 355–356 行将滑块长度比例限制在 0.3–0.7。千行列表每移动一行，在 50dp 轨道上的位移约为 0.04dp。滑块长度会保持下限，位置随滚动变化。示例开启 `WearList.setScrollPercentageEnabled(true)`，用同一位置比例绘制百分比，精确到 0.1%。读数是本项目的可选扩展，默认关闭。
 
-`ResponsiveTransformationSpec.kt` 的 `rememberTransformationSpec()` 读取屏宽和 `LocalReduceMotion`，没有按圆屏与方屏分支。启用变换的列表在两种屏幕上都能看到靠近边缘的行缩小、变淡。Java 版在 `WearScreen` 上下额外布局行以填补缩放空间。调用 `screen.getList().setTransformEnabled(false)` 或启用减少动态效果会恢复等比例显示。独立滚动条示例使用普通 ScrollView，添加指示器不会开启缩放。
+`ResponsiveTransformationSpec.kt` 的 `rememberTransformationSpec()` 读取屏宽和 `LocalReduceMotion`，没有按圆屏与方屏分支。启用变换的列表在两种屏幕上都能看到靠近边缘的行缩小、变淡。从 0.39.0 起，Java 版仅在圆屏默认开启边缘缩放并在 `WearScreen` 上下额外布局行。方屏和手机默认平直，取消屏外预布局。开发者可调用 `screen.getList().setTransformEnabled(true)` 手动开启缩放。调用 `screen.getList().setTransformEnabled(false)` 或启用减少动态效果会恢复等比例显示。独立滚动条示例使用普通 ScrollView，添加指示器不会开启缩放。
 
 [设备测试](../app/src/androidTest/java/dev/javawear/demo/LegacySmoke.java)对第 1、500、1,000 项处绘制的滑块取样，检查其中心依次下移且中点接近屏幕中心。

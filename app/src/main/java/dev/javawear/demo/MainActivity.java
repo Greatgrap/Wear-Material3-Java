@@ -115,7 +115,7 @@ public class MainActivity extends Activity {
     }
 
     private WearButton button(String label, WearButton.Variant style, View.OnClickListener click) {
-        WearButton b = new WearButton(this).setVariant(style).setLabel(label);
+        WearButton b = WearButton.create(this, style).setLabel(label);
         b.setOnClickListener(click);
         return b;
     }
@@ -945,7 +945,12 @@ public class MainActivity extends Activity {
 
     private View longList(Bundle state) {
         WearPullToRefresh screen = new WearPullToRefresh(this);
-        class Rows extends BaseAdapter implements Runnable {
+        class Rows extends BaseAdapter implements Runnable, View.OnClickListener {
+            @Override public void onClick(View row) {
+                int position = screen.getList().getPositionForView(row) - screen.getList().getHeaderViewsCount();
+                if (position == 0) refresh();
+                else if (position > 0 && position < getCount()) confirm("已选择", getItem(position));
+            }
             void refresh() {
                 if (screen.isRefreshing()) return;
                 screen.setRefreshing(true);
@@ -961,17 +966,14 @@ public class MainActivity extends Activity {
             @Override public String getItem(int i) { return "项目 " + (i+1); }
             @Override public long getItemId(int i) { return i; }
             @Override public View getView(int i, View old, ViewGroup parent) {
-                WearButton row = old == null ? new WearButton(MainActivity.this).setVariant(TONAL) : (WearButton) old;
+                WearButton row = old == null ? WearButton.create(MainActivity.this, TONAL) : (WearButton) old;
+                if (old == null) row.setOnClickListener(this);
                 row.setLabel(getItem(i));
                 if (i == 0) {
                     int count = state.getInt("refreshCount");
                     row.setSecondaryLabel(screen.isRefreshing() ? "正在刷新…" :
                             count == 0 ? "下拉或点按刷新" : "已刷新 " + count + " 次 · 点按刷新");
-                    row.setOnClickListener(v -> refresh());
-                } else {
-                    row.setSecondaryLabel(null);
-                    row.setOnClickListener(v -> confirm("已选择", getItem(i)));
-                }
+                } else row.setSecondaryLabel(null);
                 return row;
             }
         }

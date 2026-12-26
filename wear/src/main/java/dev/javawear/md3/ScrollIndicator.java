@@ -83,7 +83,10 @@ final class ScrollIndicator {
         float alpha = scrolling || gesture != null ? 1 : Ui.clamp((IDLE_MS + FADE_MS - elapsed) / (float) FADE_MS);
         if (alpha <= 0) return;
         render(c, position, fraction, gesture, alpha);
-        if (!scrolling && gesture == null && elapsed >= IDLE_MS) owner.postInvalidateDelayed(16);
+        if (!scrolling && gesture == null && elapsed >= IDLE_MS) {
+            if (android.os.Build.VERSION.SDK_INT >= 16) owner.postInvalidateOnAnimation();
+            else owner.postInvalidateDelayed(16);
+        }
     }
 
     void render(Canvas c, float position, float fraction, WearGestureIndicator gesture, float alpha) {

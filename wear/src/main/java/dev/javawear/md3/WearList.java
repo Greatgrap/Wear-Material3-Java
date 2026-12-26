@@ -19,12 +19,14 @@ public class WearList extends ListView {
     private android.graphics.Paint percentage;
     private final android.graphics.RectF badge = new android.graphics.RectF();
     private int lastTenths = -1;
-    private String percentageText;
+    private char[] percentageText;
+    private int textStart;
 
     /** Optional detail for very long lists where moving a row is less than one pixel. */
     public void setScrollPercentageEnabled(boolean enabled) {
         percentage = enabled ? new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) : null;
         if (enabled) {
+            if (percentageText == null) percentageText = "000.0%".toCharArray();
             percentage.setTextSize(Ui.dp(getContext(), 13));
             percentage.setTextAlign(android.graphics.Paint.Align.CENTER);
         }
@@ -66,7 +68,7 @@ public class WearList extends ListView {
         clientListener = listener;
         super.setOnScrollListener(listeners);
     }
-    private boolean transform = true, systemReduced;
+    private boolean transform, systemReduced, hasTransformedRows;
     private final RotaryInput rotary = new RotaryInput(this);
     private final ValueAnimator rotation = ValueAnimator.ofFloat(0, 1);
     private float pendingPixels, velocity, initialDistance, initialVelocity, hapticDistance;
@@ -93,6 +95,7 @@ public class WearList extends ListView {
         extra = overscan;
         responsive = new ResponsiveTransform(getResources().getConfiguration().screenWidthDp);
         round = Compat.round(getResources());
+        transform = round;
         setVerticalScrollBarEnabled(false);
         setDivider(new ColorDrawable(Color.TRANSPARENT));
         setDividerHeight(Ui.dp(c, 4));
@@ -103,13 +106,13 @@ public class WearList extends ListView {
         int side = Ui.dp(c, (float) Math.ceil(getResources().getConfiguration().screenWidthDp * .052f));
         setPadding(side, 0, side, 0);
         addHeaderView(spacer(c, 24), null, false);
-        footer = spacer(c, 42);
+        footer = spacer(c, round ? 42 : 16);
         addFooterView(footer, null, false);
         super.setOnScrollListener(listeners);
     }
 
     void reserveBottom(int pixels) {
-        int height = extra + (pixels == 0 ? Ui.dp(getContext(), 42)
+        int height = extra + (pixels == 0 ? Ui.dp(getContext(), round ? 42 : 16)
                 : Math.max(0, pixels - getDividerHeight()));
         if (footer.getLayoutParams().height == height) return;
         footer.getLayoutParams().height = height;
@@ -124,8 +127,9 @@ public class WearList extends ListView {
         int index = getCount() - 2 - getFirstVisiblePosition();
         if (index < 0) return getHeight() - 2 * extra;
         if (index >= getChildCount()) return 0;
-        transformRows();
         View last = getChildAt(index);
+        if (!transform || systemReduced) return getHeight() - extra - last.getBottom();
+        transformRows();
         float bottom = last.getY() + last.getPivotY() * (1 - last.getScaleY())
                 + last.getHeight() * last.getScaleY();
         return Math.round(getHeight() - extra - bottom);
@@ -137,7 +141,9 @@ public class WearList extends ListView {
         return space;
     }
 
+    /** Round screens scale edge rows by default. Rectangular screens opt in explicitly. */
     public void setTransformEnabled(boolean enabled) {
+        if (transform == enabled) return;
         transform = enabled;
         invalidate();
     }
@@ -229,9 +235,13 @@ public class WearList extends ListView {
     }
 
     private void transformRows() {
+        // Recycled children can retain transforms after switching modes. A flat list
+        // that has never scaled a row needs no property writes or child traversal.
+        if (!transform && !hasTransformedRows) return;
         int count = getChildCount();
         float h = getHeight() - 2f * extra;
         if (transform && !systemReduced && h > 0 && count > 0) {
+            hasTransformedRows = true;
             int anchor = centerAnchor();
             View center = getChildAt(anchor);
             boolean above = center.getTop() + center.getBottom() < getHeight();
@@ -247,7 +257,7 @@ public class WearList extends ListView {
                 View row = getChildAt(i);
                 shift = responsive.apply(row, h, getHeight() - extra - row.getTop(), shift, false);
             }
-        } else for (int i = 0; i < count; i++) {
+        } else if (hasTransformedRows) for (int i = 0; i < count; i++) {
             View v = getChildAt(i);
             v.setTranslationY(0);
             v.setScaleX(1);
@@ -278,11 +288,13 @@ public class WearList extends ListView {
     @Override public void draw(Canvas c) {
         super.draw(c);
         boolean hint = gesture != null && gesture.isShowing();
-        if ((!hint && !indicator.visible()) || getChildCount() == 0 || (!canScrollVertically(1) && !canScrollVertically(-1))) return;
+        if ((!hint && !indicator.visible()) || getChildCount() == 0) return;
+        boolean up = canScrollVertically(-1), down = canScrollVertically(1);
+        if (!up && !down) return;
         // Exclude overscan rows. Count partial rows using the same transformed bounds as drawing.
         float first = itemAt(extra), last = itemAt(getHeight() - extra);
         float remaining = Math.max(0, getCount() - last);
-        float position = !canScrollVertically(-1) ? 0 : !canScrollVertically(1) ? 1
+        float position = !up ? 0 : !down ? 1
                 : first / Math.max(.001f, first + remaining);
         indicator.draw(c, position, (last - first) / Math.max(1, getCount()), hint ? gesture : null);
         // Share the clock slot only after ScrollAway has moved the clock offscreen.
@@ -296,7 +308,14 @@ public class WearList extends ListView {
         int tenths = Math.round(position * 1000);
         if (tenths != lastTenths) {
             lastTenths = tenths;
-            percentageText = tenths / 10 + "." + tenths % 10 + "%";
+            // Format in place so a fast fling doesn't allocate a string per frame.
+            percentageText[4] = (char) ('0' + tenths % 10);
+            textStart = 3;
+            int whole = tenths / 10;
+            do {
+                percentageText[--textStart] = (char) ('0' + whole % 10);
+                whole /= 10;
+            } while (whole > 0);
         }
         float x = getWidth() * .5f, y = extra + Ui.dp(getContext(), round ? 17 : 12);
         float radius = Ui.dp(getContext(), 10), half = Ui.dp(getContext(), 32);
@@ -304,7 +323,8 @@ public class WearList extends ListView {
         percentage.setColor(0xe6000000);
         c.drawRoundRect(badge, radius, radius, percentage);
         percentage.setColor(indicator.thumbColor);
-        c.drawText(percentageText, x, y - (percentage.ascent() + percentage.descent()) / 2, percentage);
+        c.drawText(percentageText, textStart, percentageText.length - textStart, x,
+                y - (percentage.ascent() + percentage.descent()) / 2, percentage);
     }
 
     private float itemAt(float y) {

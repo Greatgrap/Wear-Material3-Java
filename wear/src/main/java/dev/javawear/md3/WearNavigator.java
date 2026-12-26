@@ -428,10 +428,13 @@ public class WearNavigator extends FrameLayout {
         y += group.getScrollY();
         for (int i = group.getChildCount() - 1; i >= 0; i--) {
             View child = group.getChildAt(i);
-            if (child.getScaleX() == 0 || child.getScaleY() == 0) continue;
-            float localX = (x - child.getX() - child.getPivotX()) / child.getScaleX() + child.getPivotX();
-            float localY = (y - child.getY() - child.getPivotY()) / child.getScaleY() + child.getPivotY();
-            if (child.getVisibility() == VISIBLE && localX >= 0 && localY >= 0 &&
+            if (child.getVisibility() != VISIBLE) continue;
+            float sx = child.getScaleX(), sy = child.getScaleY();
+            if (sx == 0 || sy == 0) continue;
+            float localX = x - child.getX(), localY = y - child.getY();
+            if (sx != 1) localX = (localX - child.getPivotX()) / sx + child.getPivotX();
+            if (sy != 1) localY = (localY - child.getPivotY()) / sy + child.getPivotY();
+            if (localX >= 0 && localY >= 0 &&
                     localX < child.getWidth() && localY < child.getHeight() &&
                     handlesRightDrag(child, localX, localY)) return true;
         }

@@ -63,7 +63,14 @@ public class WearButton extends LinearLayout implements Checkable {
 
     public WearButton(Context c) { this(c, null); }
 
-    public WearButton(Context c, AttributeSet attrs) {
+    /** Apply the requested variant once, without first building the default shape and ripple. */
+    public static WearButton create(Context context, Variant variant) {
+        return new WearButton(context, null, variant);
+    }
+
+    public WearButton(Context c, AttributeSet attrs) { this(c, attrs, null); }
+
+    private WearButton(Context c, AttributeSet attrs, Variant initial) {
         super(c, attrs);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER);
@@ -85,22 +92,29 @@ public class WearButton extends LinearLayout implements Checkable {
         TypedArray a = c.obtainStyledAttributes(attrs, R.styleable.WearButton);
         checked = a.getBoolean(R.styleable.WearButton_android_checked, false);
         mark.progress = checked ? 1 : 0;
-        setVariant(Variant.values()[a.getInt(R.styleable.WearButton_wearVariant, 0)]);
-        setLabel(a.getText(R.styleable.WearButton_wearLabel));
-        setSecondaryLabel(a.getText(R.styleable.WearButton_wearSecondaryLabel));
-        setIcon(a.getResourceId(R.styleable.WearButton_wearIcon, 0));
+        int resource = a.getResourceId(R.styleable.WearButton_wearIcon, 0);
+        if (resource != 0) icon.setImageResource(resource);
+        else icon.setVisibility(GONE);
+        title.setText(a.getText(R.styleable.WearButton_wearLabel));
+        detail.setText(a.getText(R.styleable.WearButton_wearSecondaryLabel));
+        Variant style = initial != null ? initial : Variant.values()[a.getInt(R.styleable.WearButton_wearVariant, 0)];
         a.recycle();
+        setVariant(style);
     }
 
     public WearButton setLabel(CharSequence text) {
+        boolean wasEmpty = TextUtils.isEmpty(title.getText());
         title.setText(text);
-        align();
+        // Rebinding a recycled row changes the text, rarely its alignment.
+        if (wasEmpty != TextUtils.isEmpty(title.getText())) align();
         return this;
     }
 
     public WearButton setSecondaryLabel(CharSequence text) {
+        boolean wasEmpty = TextUtils.isEmpty(detail.getText());
+        if (text == null && wasEmpty) return this;
         detail.setText(text);
-        align();
+        if (wasEmpty != TextUtils.isEmpty(detail.getText())) align();
         return this;
     }
 

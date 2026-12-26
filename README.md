@@ -10,7 +10,7 @@
 
 | 圆屏首页 | 千行列表 | 关于与下载 |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/home-038.png" width="210" alt="圆屏组件目录"> | <img src="docs/screenshots/list-038.png" width="210" alt="方屏滚动时显示百分比"> | <img src="docs/screenshots/about-038.png" width="210" alt="方屏关于页面"> |
+| <img src="docs/screenshots/home-038.png" width="210" alt="圆屏组件目录"> | <img src="docs/screenshots/list-039.png" width="210" alt="方屏滚动时显示百分比"> | <img src="docs/screenshots/about-039.png" width="210" alt="方屏关于页面"> |
 
 ## 先试一试
 
@@ -27,6 +27,7 @@
 | 组件用法与交互 | [常用 API](docs/components.md) · [中文示例源码](app/src/main/java/dev/javawear/demo/MainActivity.java) |
 | 与 AndroidX 的差异 | [覆盖范围与限制](docs/coverage.md) · [上游源码清单](docs/source-inventory.md) · [滚动与缩放规则](docs/scroll-indicator.md) |
 | 视觉效果 | [235 组并排截图与复现步骤](docs/comparison.md) · [逐图误差](docs/visual-report.md) |
+| 性能 | [方屏列表测试条件和逐轮帧耗时](docs/performance-039.md) |
 | 本地开发 | [构建](#从源码构建) · [签名与发布](#自动构建与发布) |
 
 ## 在自己的应用中使用
@@ -103,7 +104,7 @@ adb shell am start -n dev.javawear.demo/.MainActivity
 
 已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 37 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
 
-这是独立的 View 实现。圆屏和方屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
+这是独立的 View 实现。方屏与手机上的列表默认保持原始尺寸和不透明度，调用 `screen.getList().setTransformEnabled(true)` 可开启边缘缩放。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
 
 许可证见 [LICENSE](LICENSE) 和 [NOTICE](NOTICE)。
 

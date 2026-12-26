@@ -500,8 +500,9 @@ public class WearPicker extends ListView {
         v.setPivotX(v.getWidth() / 2f);
         v.setPivotY(above ? v.getHeight() - inset : inset);
         float offset = above ? shift : -shift;
-        if (sharedBaseline != 0 && v.getBaseline() >= 0) {
-            offset += scale * (sharedBaseline - v.getBaseline());
+        int baseline = sharedBaseline == 0 ? -1 : v.getBaseline();
+        if (baseline >= 0) {
+            offset += scale * (sharedBaseline - baseline);
         } else if (timeField && formatter != null) {
             // A fallback font can have a different baseline from the numeric font.
             float correction = ((OptionRow) v).correction();
