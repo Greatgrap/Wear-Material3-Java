@@ -10,7 +10,9 @@ import android.view.View;
 final class ScrollIndicator {
     private final View owner;
     private final Paint indicator = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int length, inset;
+    private final float length, inset, gap;
+    private int lastWidth = -1;
+    private float gapAngle, sweep;
     private final boolean round;
     private boolean scheduled;
     int thumbColor, trackColor;
@@ -32,11 +34,13 @@ final class ScrollIndicator {
         thumbColor = WearTheme.color(c, R.color.wear_neutral_80);
         trackColor = WearTheme.color(c, R.color.wear_neutral_20);
         round = Compat.round(owner.getResources());
-        length = Ui.dp(c, 50);
-        inset = Ui.dp(c, 2);
+        float density = c.getResources().getDisplayMetrics().density;
+        length = 50 * density;
+        inset = 2 * density;
         indicator.setStrokeCap(Paint.Cap.ROUND);
         indicator.setStyle(Paint.Style.STROKE);
-        indicator.setStrokeWidth(Ui.dp(c, owner.getResources().getConfiguration().screenWidthDp >= 225 ? 6 : 5));
+        indicator.setStrokeWidth(density * (owner.getResources().getConfiguration().screenWidthDp >= 225 ? 6 : 5));
+        gap = indicator.getStrokeWidth() + 3 * density;
     }
 
     void show() {
@@ -101,18 +105,31 @@ final class ScrollIndicator {
         float cy = owner.getHeight() / 2f;
         float margin = inset + indicator.getStrokeWidth() / 2;
         float x = owner.getWidth() - margin;
-        float gap = indicator.getStrokeWidth() + Ui.dp(owner.getContext(), 3);
         if (round) {
             float diameter = owner.getWidth() - 2f * inset;
             if (diameter <= length) return;
-            float gapAngle = (float) Math.toDegrees(2 * Math.asin(gap / diameter));
-            float sweep = (float) Math.toDegrees(2 * Math.asin(length / diameter)) + gapAngle;
+            if (lastWidth != owner.getWidth()) {
+                lastWidth = owner.getWidth();
+                gapAngle = (float) Math.toDegrees(2 * Math.asin(gap / diameter));
+                sweep = (float) Math.toDegrees(2 * Math.asin(length / diameter)) + gapAngle;
+            }
             Ui.arc(c, indicator, owner.getWidth() / 2f, cy, owner.getWidth() / 2f - margin,
                     (start - .5f) * sweep, size * sweep, gapAngle);
         } else {
             float y = cy + (start - .5f) * (length + gap) + gap / 2;
             float span = size * (length + gap) - gap;
-            if (span > 0) c.drawLine(x, y, x, y + span, indicator);
+            if (span > 0) {
+                c.drawLine(x, y, x, y + span, indicator);
+            } else {
+                // Same shrinking round cap as drawCurvedIndicatorSegment near either endpoint.
+                float ratio = size * (length + gap) / gap;
+                int alpha = indicator.getAlpha();
+                indicator.setAlpha(Math.round(alpha * ratio));
+                indicator.setStyle(Paint.Style.FILL);
+                c.drawCircle(x, y + span / 2, indicator.getStrokeWidth() * ratio / 2, indicator);
+                indicator.setStyle(Paint.Style.STROKE);
+                indicator.setAlpha(alpha);
+            }
         }
     }
 }

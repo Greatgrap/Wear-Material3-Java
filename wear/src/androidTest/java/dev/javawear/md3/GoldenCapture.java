@@ -596,6 +596,18 @@ public final class GoldenCapture extends Instrumentation {
             throw new AssertionError("Blank or missing screen during entrance");
         if (frame.getPixel(80, 80) != Color.RED)
             throw new AssertionError("Incoming page is not clipped to a circle");
+        stack.setPageFactory((route, state) -> {
+            View next = new View(context);
+            next.setBackgroundColor(Color.GREEN);
+            return next;
+        });
+        stack.navigate("direct", new Bundle(), false);
+        stack.measure(spec, spec);
+        stack.layout(0, 0, 504, 504);
+        stack.draw(new Canvas(frame));
+        if (frame.getPixel(252, 252) != Color.GREEN || second.getVisibility() == View.VISIBLE)
+            throw new AssertionError("Direct entrance still blends pages");
+        frame.recycle();
     }
 
     private void checkEdge(Context context) {

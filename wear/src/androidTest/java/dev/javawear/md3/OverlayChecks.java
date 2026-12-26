@@ -71,9 +71,60 @@ final class OverlayChecks {
         indicator.setReverseDirection(true);
         manual.setScroll(0, 1 / 3f);
         if (!render(indicator).sameAs(render(manual))) throw new AssertionError("Reversed scroll");
+        indicator.setReverseDirection(false);
+        scroll.setPadding(0, 20, 0, 12);
+        layout(root);
+        scroll.scrollTo(0, 336);
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        manual.setScroll(.5f, .3f);
+        if (!render(indicator).sameAs(render(manual))) throw new AssertionError("Padded viewport");
+        // Manual input must detach the old source, and unbind must clear manual state too.
+        indicator.setScroll(0, .1f);
+        scroll.scrollTo(0, 672);
+        root.getViewTreeObserver().dispatchOnPreDraw();
+        manual.setScroll(0, .3f);
+        if (!render(indicator).sameAs(render(manual))) throw new AssertionError("Manual or minimum size");
+        indicator.bind(null);
+        if (!blank.sameAs(render(indicator))) throw new AssertionError("Unbound indicator still visible");
+        indicator.bind(scroll);
+        manual.setScroll(1, .3f);
+        if (!render(indicator).sameAs(render(manual))) throw new AssertionError("Rebind at bottom");
         scroll.removeAllViews();
         root.getViewTreeObserver().dispatchOnPreDraw();
         if (!blank.sameAs(render(indicator))) throw new AssertionError("Empty viewport");
+        manual.setScroll(.25f, .9f);
+        Bitmap capped = render(manual);
+        manual.setScroll(.25f, .7f);
+        if (!capped.sameAs(render(manual))) throw new AssertionError("Maximum size");
+        manual.setColors(0, 0xffffffff);
+        manual.setScroll(.16f, .3f);
+        // The upper track is shorter than the gap. It should shrink to a dot before vanishing.
+        Bitmap dot = render(manual);
+        int topPixels = 0;
+        float density = host.getResources().getDisplayMetrics().density;
+        for (int y = 0; y < 160 - 15 * density; y++)
+            for (int x = 160; x < 320; x++)
+                if ((dot.getPixel(x, y) >>> 24) > 20) topPixels++;
+        if (topPixels == 0) throw new AssertionError("Short track disappeared");
+        manual.setColors(0xffffffff, 0);
+        manual.setScroll(0, .3f);
+        for (boolean rtl : new boolean[]{false, true}) {
+            manual.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            layout(manual);
+            for (boolean reverse : new boolean[]{false, true}) {
+                manual.setReverseDirection(reverse);
+                Bitmap sample = render(manual);
+                int ink = 0;
+                for (int y = 0; y < 320; y++) for (int x = 0; x < 320; x++) {
+                    if ((sample.getPixel(x, y) >>> 24) <= 30) continue;
+                    if ((x < 160) != rtl || (y > 160) != reverse)
+                        throw new AssertionError("Thumb side or direction");
+                    ink++;
+                }
+                if (ink == 0) throw new AssertionError("Missing thumb");
+                sample.recycle();
+            }
+        }
     }
 
     private static void layout(View view) {

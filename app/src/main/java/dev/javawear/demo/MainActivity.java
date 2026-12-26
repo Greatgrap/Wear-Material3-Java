@@ -252,7 +252,39 @@ public class MainActivity extends Activity {
     }
 
     private View scrollOverlay(Bundle state) {
-        FrameLayout root = new FrameLayout(this);
+        WearScrollIndicator indicator = new WearScrollIndicator(this);
+        // The sample labels are non-interactive. One layout avoids inflating dozens of rows
+        // during navigation on a tall phone. Keep a constant pitch across window resizes.
+        TextView items = label("", 16);
+        items.setIncludeFontPadding(false);
+        int lineHeight = items.getPaint().getFontMetricsInt(null);
+        int pitch = Math.max(dp(50), lineHeight);
+        items.setLineSpacing(pitch - lineHeight, 1);
+        FrameLayout root = new FrameLayout(this) {
+            private int count;
+
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int viewport = MeasureSpec.getMode(heightSpec) == MeasureSpec.UNSPECIFIED
+                        ? 0 : MeasureSpec.getSize(heightSpec);
+                int needed = Math.max(15, (2 * viewport + pitch - 1) / pitch);
+                if (count != needed) {
+                    count = needed;
+                    StringBuilder text = new StringBuilder();
+                    for (int i = 1; i <= count; i++) {
+                        if (i > 1) text.append('\n');
+                        text.append("第 ").append(i).append(" 项");
+                    }
+                    items.setText(text);
+                    items.setMinHeight(count * pitch);
+                }
+                super.onMeasure(widthSpec, heightSpec);
+            }
+
+            @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
+                return indicator.handleRotaryEvent(event) || super.dispatchGenericMotionEvent(event);
+            }
+        };
+        root.setBackgroundColor(WearTheme.color(this, dev.javawear.md3.R.color.wear_background));
         android.widget.ScrollView scroll = new android.widget.ScrollView(this) {
             private boolean restored;
             @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
@@ -268,7 +300,6 @@ public class MainActivity extends Activity {
             }
         };
         scroll.setVerticalScrollBarEnabled(false);
-        WearScrollIndicator indicator = new WearScrollIndicator(this);
         android.widget.LinearLayout rows = new android.widget.LinearLayout(this);
         rows.setOrientation(android.widget.LinearLayout.VERTICAL);
         int side = Math.max(dp(22), Math.round(getResources().getDisplayMetrics().widthPixels * .13f));
@@ -279,10 +310,12 @@ public class MainActivity extends Activity {
             state.putBoolean("reverse", enabled);
             indicator.setReverseDirection(enabled);
         });
+        reverse.setSecondaryLabel("仅改变滑块方向");
         reverse.setChecked(state.getBoolean("reverse"));
         indicator.setReverseDirection(reverse.isChecked());
         rows.addView(reverse, -1, -2);
-        for (int i = 1; i <= 15; i++) rows.addView(label("第 " + i + " 项", 16), -1, dp(50));
+        rows.addView(items, -1, -2);
+        rows.addView(button("回到顶部", TONAL, v -> scroll.scrollTo(0, 0)), -1, -2);
         scroll.addView(rows, -1, -2);
         root.addView(scroll, -1, -1);
         root.addView(indicator, -1, -1);

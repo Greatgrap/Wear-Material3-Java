@@ -74,10 +74,15 @@ public class WearNavigator extends FrameLayout {
     public void navigate(String route) { navigate(route, new Bundle()); }
 
     public void navigate(String route, Bundle arguments) {
+        navigate(route, arguments, true);
+    }
+
+    /** Choose the entrance for this destination without changing swipe-back behavior. */
+    public void navigate(String route, Bundle arguments, boolean animateEntrance) {
         if (settling || velocity != null) return;
         View page = createPage(route, new Bundle(arguments));
         if (page == null) throw new IllegalArgumentException("Unknown page " + route);
-        push(page);
+        push(page, animateEntrance);
     }
 
     private View createPage(String route, Bundle state) {
@@ -202,14 +207,16 @@ public class WearNavigator extends FrameLayout {
     }
     private View previous() { return getChildCount() < 2 ? null : getChildAt(getChildCount() - 2); }
 
-    public void push(View page) {
+    public void push(View page) { push(page, true); }
+
+    private void push(View page, boolean animateEntrance) {
         if (settling || velocity != null) return;
         completeEntrance();
         // Leave the old screen underneath until the incoming page completely covers it.
         addView(page, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         if (getChildCount() > 1) {
             entering = page;
-            if (reduceMotion || systemReduced || (android.os.Build.VERSION.SDK_INT >= 26
+            if (!animateEntrance || reduceMotion || systemReduced || (android.os.Build.VERSION.SDK_INT >= 26
                     && !ValueAnimator.areAnimatorsEnabled())) finishEntrance();
             else applyEntrance(0);
         }

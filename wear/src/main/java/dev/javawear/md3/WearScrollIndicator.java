@@ -3,6 +3,7 @@ package dev.javawear.md3;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.util.AttributeSet;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.widget.ScrollView;
@@ -12,6 +13,8 @@ public final class WearScrollIndicator extends View {
     private final ScrollIndicator renderer = new ScrollIndicator(this);
     private ScrollView source;
     private boolean reversed;
+    private RotaryInput rotary;
+    private float remainder;
     private float position, fraction = 1;
     private final ViewTreeObserver.OnPreDrawListener sample = () -> {
         readViewport();
@@ -26,11 +29,37 @@ public final class WearScrollIndicator extends View {
 
     /** Follow a ScrollView in the same window, without taking over its listeners. */
     public void bind(ScrollView view) {
-        if (source == view) return;
+        if (source == view) {
+            if (view == null) update(0, 1);
+            return;
+        }
+        resetRotary();
         if (Compat.attached(this)) stopSampling();
         source = view;
         if (view == null) update(0, 1);
         else if (Compat.attached(this)) startSampling();
+    }
+
+    /** Forward rotary events from the page without requiring focus on an overlay or its source. */
+    public boolean handleRotaryEvent(MotionEvent event) {
+        if (source == null || !source.isEnabled() || !RotaryInput.matches(event)) return false;
+        if (rotary == null) rotary = new RotaryInput(source);
+        float delta = rotary.pixels(event);
+        if (delta * remainder < 0) remainder = 0;
+        remainder += delta;
+        int pixels = (int) remainder;
+        remainder -= pixels;
+        if (pixels != 0) {
+            int before = source.getScrollY();
+            source.scrollBy(0, pixels);
+            if (source.getScrollY() == before) rotary.feedback(true);
+        }
+        return true;
+    }
+
+    private void resetRotary() {
+        rotary = null;
+        remainder = 0;
     }
 
     /** Switch to manual updates. Position spans the scrollable range, fraction is viewport/content. */
@@ -51,7 +80,7 @@ public final class WearScrollIndicator extends View {
         if (source == null) return;
         int viewport = source.getHeight() - source.getPaddingTop() - source.getPaddingBottom();
         int content = source.getChildCount() == 0 ? 0 : source.getChildAt(0).getHeight();
-        if (viewport <= 0 || content <= viewport || !source.isShown()) update(0, 1);
+        if (viewport <= 0 || content <= viewport || !source.isShown() || source.getWindowToken() != getWindowToken()) update(0, 1);
         else update(Ui.clamp(source.getScrollY() / (float) (content - viewport)), viewport / (float) content);
     }
 
@@ -73,6 +102,7 @@ public final class WearScrollIndicator extends View {
 
     @Override protected void onDetachedFromWindow() {
         stopSampling();
+        resetRotary();
         super.onDetachedFromWindow();
     }
 

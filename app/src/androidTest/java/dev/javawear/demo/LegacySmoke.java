@@ -27,6 +27,22 @@ public final class LegacySmoke extends Instrumentation {
         }
     }
 
+    @android.annotation.TargetApi(26)
+    private static void turn(View root, float delta) {
+        android.view.MotionEvent.PointerProperties p = new android.view.MotionEvent.PointerProperties();
+        p.id = 0;
+        android.view.MotionEvent.PointerCoords coords = new android.view.MotionEvent.PointerCoords();
+        coords.setAxisValue(android.view.MotionEvent.AXIS_SCROLL, delta);
+        long now = android.os.SystemClock.uptimeMillis();
+        android.view.MotionEvent event = android.view.MotionEvent.obtain(now, now,
+                android.view.MotionEvent.ACTION_SCROLL, 1,
+                new android.view.MotionEvent.PointerProperties[]{p},
+                new android.view.MotionEvent.PointerCoords[]{coords},
+                0, 0, 1, 1, 0, 0, android.view.InputDevice.SOURCE_ROTARY_ENCODER, 0);
+        try { root.dispatchGenericMotionEvent(event); }
+        finally { event.recycle(); }
+    }
+
     @Override public void onStart() {
         Intent intent = new Intent(getTargetContext(), MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -112,6 +128,9 @@ public final class LegacySmoke extends Instrumentation {
         runOnMainSync(() -> {
             Bundle saved = new Bundle();
             View original = host.createPage("scrollOverlay", saved);
+            if (original.getBackground() == null ||
+                    original.getBackground().getOpacity() != android.graphics.PixelFormat.OPAQUE)
+                throw new AssertionError("Transparent scroll page");
             int spec = View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY);
             original.measure(spec, spec);
             original.layout(0, 0, 320, 320);
@@ -127,6 +146,24 @@ public final class LegacySmoke extends Instrumentation {
             android.widget.Checkable toggle = (android.widget.Checkable) ((ViewGroup) scroll.getChildAt(0)).getChildAt(1);
             if (scroll.getScrollY() != 180 || !toggle.isChecked())
                 throw new AssertionError("Scroll position or direction lost");
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                turn(restored, -1);
+                if (scroll.getScrollY() <= 180) throw new AssertionError("Independent rotary stalled");
+                turn(restored, 1);
+                if (Math.abs(scroll.getScrollY() - 180) > 1) throw new AssertionError("Reverse rotary drift");
+            }
+            // Simulate a tall phone, then resize the same view back to watch dimensions.
+            for (int h : new int[]{2064, 320}) {
+                int w = h == 320 ? 320 : 720;
+                restored.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+                restored.layout(0, 0, w, h);
+                scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
+                if (scroll.getScrollY() < h) throw new AssertionError("Insufficient content at " + h);
+                ViewGroup rows = (ViewGroup) scroll.getChildAt(0);
+                rows.getChildAt(rows.getChildCount() - 1).performClick();
+                if (scroll.getScrollY() != 0) throw new AssertionError("Return to top");
+            }
         });
         ScreenChecks.run(this, host);
         new WheelGestures(this).run(host);

@@ -84,5 +84,10 @@ final class HomeMenu extends BaseAdapter implements View.OnClickListener {
         return button;
     }
 
-    @Override public void onClick(View v) { navigator.navigate(((Row) v.getTag()).route); }
+    @Override public void onClick(View v) {
+        String route = ((Row) v.getTag()).route;
+        // Avoid compositing two full-height lists on tall phone displays.
+        boolean tall = navigator.getHeight() > navigator.getWidth() * 1.4f;
+        navigator.navigate(route, new android.os.Bundle(), !tall || !"scrollOverlay".equals(route));
+    }
 }

@@ -10,6 +10,12 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.37.0 独立滚动条
+
+高屏手机上，示例按窗口高度生成至少两屏编号内容，使用不透明背景并可从底部返回顶部。视口高度超过宽度 1.4 倍时，首页直接打开这个示例，避免两页叠加。手表常用比例保留进场动画。独立示例与脚手架共用表冠处理，反向开关仅改变滑块方向。
+
+[问题复现与滚动条源码对比](docs/scroll-indicator.md) · [官方源码入口清单](docs/source-inventory.md) · [功能覆盖和限制](docs/coverage.md)
+
 ## 0.36.0 滑动返回和侧滑操作
 
 右滑返回支持双指换手。页面滚动后，导航按控件当前的位置判断手势归属，左侧 12% 区域继续保留给返回。侧滑操作行在弹簧回弹中再次拖动时保留拉伸距离。开启减少动态效果后，侧滑松手立即归位，撤销操作直接显示。
@@ -115,7 +121,7 @@ root.addView(bar, -1, -1);
 bar.bind(scrollView);
 ```
 
-- 独立滚动条在内容超过一屏时常显。每次绘制前读取位置，不占用滚动监听器。调用 `bar.bind(null)` 解除绑定。自定义容器可用 `bar.setScroll(position, fraction)` 切换到手动模式，分别传入已滚动距离占可滚动距离的比例、可见高度占内容高度的比例。两项都在 0 到 1 之间。内置滚动条仍会自动淡出。
+- 独立滚动条在内容超过一屏时常显。API 26 起，页面可在 `dispatchGenericMotionEvent` 中先调用 `bar.handleRotaryEvent(event)`，返回 true 时直接消费事件，避免重复滚动。每次绘制前读取位置，不占用滚动监听器。调用 `bar.bind(null)` 解除绑定。自定义容器可用 `bar.setScroll(position, fraction)` 切换到手动模式，分别传入已滚动距离占可滚动距离的比例、可见高度占内容高度的比例。两项都在 0 到 1 之间。内置滚动条仍会自动淡出。
 - 在分页器上层放置 `WearPageIndicator dots`，调用 `pager.setPageIndicator(dots)` 同步方向和拖动进度，传入 `null` 恢复内置页码。独立使用时，`dots.setPages(8, 1.5f)` 表示共八页、滑到第二和第三页之间。`setVertical(true)` 将页码放到侧边。页码与滚动条都支持 `setColors(...)` 设置 ARGB 颜色。
 - 在步进器上层放置 `WearLevelIndicator gauge`，调用 `stepper.setLevelIndicator(gauge)` 同步数值、范围和启用状态。传入 `null` 停止同步，保留刻度的最后状态。应用仍可单独设置数值监听器。
 

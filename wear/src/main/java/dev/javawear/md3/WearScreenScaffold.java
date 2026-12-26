@@ -15,8 +15,6 @@ public final class WearScreenScaffold extends FrameLayout {
     private final ScrollView scroll;
     private final FrameLayout body;
     private final WearScrollIndicator bar;
-    private final RotaryInput rotary = new RotaryInput(this);
-    private float remainder;
     private boolean dragging, wasDragging;
     private EdgeButton edge;
     private int spacing, bottom, lastY = -1, pendingOffset = -1;
@@ -143,13 +141,7 @@ public final class WearScreenScaffold extends FrameLayout {
     @Override public boolean dispatchGenericMotionEvent(android.view.MotionEvent event) {
         if (!RotaryInput.matches(event) || !isEnabled()) return super.dispatchGenericMotionEvent(event);
         if (!scrolling) return body.getChildCount() > 0 && body.getChildAt(0).dispatchGenericMotionEvent(event);
-        remainder += rotary.pixels(event);
-        int pixels = (int) remainder;
-        remainder -= pixels;
-        int before = offset();
-        scroll.scrollBy(0, pixels);
-        if (pixels != 0 && offset() == before) rotary.feedback(true);
-        return true;
+        return bar.handleRotaryEvent(event);
     }
 
     private void hideBar() {
@@ -184,8 +176,6 @@ public final class WearScreenScaffold extends FrameLayout {
         removeCallbacks(hide);
         bar.animate().cancel();
         dragging = wasDragging = false;
-        remainder = 0;
-        rotary.reset();
         lastY = -1;
         super.onDetachedFromWindow();
     }

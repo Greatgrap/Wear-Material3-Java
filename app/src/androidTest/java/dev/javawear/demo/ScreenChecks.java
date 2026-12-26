@@ -24,7 +24,10 @@ final class ScreenChecks {
                 throw new AssertionError("Picker summary");
             WearScreen page = new WearScreen(host);
             screen[0] = page;
-            for (int i = 0; i < 18; i++) page.add(new WearButton(host).setLabel("Row " + i));
+            // Leave a full viewport after item 8, even on a tall phone.
+            android.util.DisplayMetrics metrics = host.getResources().getDisplayMetrics();
+            int rows = Math.max(18, 10 + (int) Math.ceil(metrics.heightPixels / (48 * metrics.density)));
+            for (int i = 0; i < rows; i++) page.add(new WearButton(host).setLabel("Row " + i));
             page.getList().setOnScrollListener(new AbsListView.OnScrollListener() {
                 @Override public void onScrollStateChanged(AbsListView v, int state) {}
                 @Override public void onScroll(AbsListView v, int first, int visible, int total) {
