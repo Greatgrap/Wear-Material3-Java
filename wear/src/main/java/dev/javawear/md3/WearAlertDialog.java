@@ -37,8 +37,8 @@ public final class WearAlertDialog extends WearDialog {
         });
     }
 
-    @android.annotation.SuppressLint("ViewConstructor") // Internal, programmatic dialog content.
-    static final class Content extends LinearLayout {
+    @android.annotation.SuppressLint("ViewConstructor")
+    public static final class Content extends LinearLayout {
         final View confirm, dismiss;
         private final LinearLayout actions;
         private final View spacer;
@@ -48,7 +48,12 @@ public final class WearAlertDialog extends WearDialog {
         private float remainder;
         private final ScrollIndicator indicator = new ScrollIndicator(this);
 
-        Content(Context c, CharSequence heading, CharSequence message, CharSequence edgeLabel) {
+        public View getConfirmButton() { return confirm; }
+        /** Null when using the single edge action. */
+        public View getDismissButton() { return dismiss; }
+        public ScrollView getScrollView() { return scroll; }
+
+        public Content(Context c, CharSequence heading, CharSequence message, CharSequence edgeLabel) {
             super(c);
             setOrientation(VERTICAL);
             setBackgroundColor(WearTheme.color(c, R.color.wear_background));

@@ -53,6 +53,10 @@ public class MainActivity extends Activity {
             case "boundedDate": return showDate(route);
             case "duration":
             case "boundedDuration": return showDuration(route);
+            case "inlineAlert": return inlineAlert();
+            case "linearResult": return reminder(true);
+            case "connectionResult": return new WearConfirmationDialog.Content(this,
+                    WearConfirmationDialog.Result.CONNECTION_FAILURE, "手机未连接");
             case "dialogs": return dialogs();
             case "scrollOverlay": return scrollOverlay();
             case "gestures": return gestures();
@@ -320,6 +324,21 @@ public class MainActivity extends Activity {
                 }).show()));
         screen.add(button("成功反馈", TONAL, v -> feedback(true, "同步成功")));
         screen.add(button("失败反馈", TONAL, v -> feedback(false, "同步失败")));
+        screen.add(button("连接失败", TONAL, v -> new WearConfirmationDialog(this,
+                WearConfirmationDialog.Result.CONNECTION_FAILURE, "手机未连接").show()));
+        screen.add(button("多行确认", TONAL, v -> new WearConfirmationDialog(reminder(true)).show()));
+        screen.add(button("弧形确认", TONAL, v -> new WearConfirmationDialog(reminder(false)).show()));
+        screen.add(button("嵌入式警告", TONAL, v -> navigator.navigate("inlineAlert")));
+        screen.add(button("自定义弹窗", TONAL, v -> {
+            WearScreen panel = new WearScreen(this).header("运动提醒预览");
+            WearDialog dialog = new WearDialog(this, panel);
+            panel.add(button("十分钟后提醒", FILLED, action -> {
+                dialog.dismiss();
+                new WearConfirmationDialog(reminder(false)).show();
+            }));
+            panel.add(button("关闭", TONAL, action -> dialog.cancel()));
+            dialog.show();
+        }));
         screen.add(button("请查看手机", TONAL, v -> new WearOpenOnPhoneDialog(this).show())
                 .setSecondaryLabel("仅演示接续提示"));
         screen.add(button("长消息与底部按钮", TONAL, v -> new WearAlertDialog(this,
@@ -329,6 +348,18 @@ public class MainActivity extends Activity {
                 + "离线期间，运动记录会保留在手表中。重新连接后，在手机上打开运动历史页面，向下滑动即可刷新记录。",
                 "知道了", null).show()));
         return screen;
+    }
+
+    private WearConfirmationDialog.Content reminder(boolean linear) {
+        return new WearConfirmationDialog.Content(this, new WearIcon(this, R.drawable.ic_clock, null),
+                linear ? "十分钟后\n提醒你继续运动" : "提醒已设置", linear);
+    }
+
+    private View inlineAlert() {
+        WearAlertDialog.Content page = new WearAlertDialog.Content(this,
+                "结束预览？", "确认后返回对话框列表。", "返回列表");
+        page.getConfirmButton().setOnClickListener(v -> navigator.pop());
+        return page;
     }
 
     private void feedback(boolean success, String label) {

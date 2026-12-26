@@ -11,13 +11,13 @@ import android.animation.ValueAnimator;
 import android.view.animation.LinearInterpolator;
 
 /** A modal window using the same circular dismissal gesture as the page stack. */
-abstract class WearDialog extends Dialog {
+public class WearDialog extends Dialog {
     private final WearNavigator host;
     private final ValueAnimator entrance = ValueAnimator.ofFloat(0, 1);
     private boolean reduceMotion;
     private boolean cancelable = true;
 
-    WearDialog(Context c, View content) {
+    public WearDialog(Context c, View content) {
         super(c, R.style.WearDialogTheme);
         host = new WearNavigator(c);
         host.setBackgroundColor(Color.TRANSPARENT);

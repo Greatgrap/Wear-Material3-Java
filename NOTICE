@@ -34,6 +34,9 @@ Foundation BasicSwipeToDismissBox. SwipeToReveal uses the Material 3
 single-action anchor ratio with a custom elastic limit for tap-only mode.
 WearDialog, WearAlertDialog and WearConfirmationDialog adapt the layout,
 shapes and timeout behavior of Dialog, AlertDialog and ConfirmationDialog.
+WearIcon adapts sizing and tint behavior from Material Core and Material 3 Icon.kt.
+ConnectionFailureIcon adapts the path, viewport transform and trim timing of
+res/drawable/wear_m3c_failure_animation.xml from the compose-material3 AAR.
 WearConfirmationDialog adapts the path, viewport transform and trim timing of
 res/drawable/wear_m3c_check_animation.xml from the compose-material3 AAR.
 WearScreen and EdgeButton adapt the dynamic bottom spacing, outline and

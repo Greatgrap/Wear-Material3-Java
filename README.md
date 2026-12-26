@@ -10,6 +10,23 @@
 
 <img src="docs/screenshots/home-010.png" width="210" alt="圆屏首页"> <img src="docs/screenshots/metric.png" width="210" alt="分页数字"> <img src="docs/screenshots/wheel.png" width="210" alt="循环滚轮测试布局">
 
+## 0.30.0 对话框、确认动画与图标
+
+<img src="docs/screenshots/connection030.png" width="210" alt="手机未连接"> <img src="docs/screenshots/curved030.png" width="210" alt="弧形确认"> <img src="docs/screenshots/linear030.png" width="210" alt="多行确认">
+
+进入「对话框」可预览成功、通用错误、连接失败、弧形和多行确认。原有 `Result.FAILURE` 保留通用错误图标，连接中断使用 `Result.CONNECTION_FAILURE`。运动提醒只演示界面，不会创建定时任务。自定义确认图标使用 `WearIcon`，下例的最后一个参数为 `true` 时正文最多三行，传 `false` 时使用圆屏弧形短标签，方屏在底部横排。
+
+```java
+WearIcon icon = new WearIcon(this, R.drawable.ic_clock, null);
+WearConfirmationDialog.Content result = new WearConfirmationDialog.Content(
+        this, icon, "将在十分钟后提醒你继续运动", true);
+new WearConfirmationDialog(result).setDurationMillis(4000).show();
+```
+
+- `WearConfirmationDialog.Content` 也可以直接添加到页面。独立内容由宿主控制退出。可用 `setColors(icon, container, text)` 自定义三种颜色。
+- `new WearDialog(this, view).show()` 打开全屏窗口，调用 `setCancelable(false)` 可禁止返回键和右滑取消。单独嵌入 `WearAlertDialog.Content` 时，应用通过 `getConfirmButton()` 和 `getDismissButton()` 绑定事件。单个底部操作模式下后者返回 `null`。
+- `WearIcon` 继承 `ImageView`，无固有尺寸时默认 24dp。使用 `setTintColor()` 着色或 `clearColorFilter()` 恢复原色。纯装饰图标描述可传 `null`，有独立含义的图标应给出文字说明。旧系统请提供能被对应 Android 版本加载的资源。
+
 ## 0.29.0 独立滚动条、页码与步进器刻度
 
 <img src="docs/screenshots/scroll029.png" width="210" alt="正常滚动方向"> <img src="docs/screenshots/reverse029.png" width="210" alt="反向显示，滑块起点位于底部">
@@ -545,7 +562,7 @@ public class SettingsActivity extends Activity {
 
 ## 验证范围与差异
 
-已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 29 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
+已在 Android 8.1 API 27 [方形模拟器](docs/screenshots/home2.png) 和 Android 11 API 30 Wear OS 圆形模拟器上进行运行与交互检查。另在 Android 4.0.2（API 14，ARM）和 4.4.2（API 19，x86）模拟器上验证了 32 个演示页面的创建、布局和绘制。尚未覆盖所有 4.x 小版本和实体设备。未测量与 Compose 的帧耗时、启动速度或功耗差异。
 
 这是独立的 View 实现。圆屏列表使用 `ResponsiveTransformationSpec` 默认参数、最近中心锚点与向上取整的变换高度，通过 View 属性移动相邻行。滚动范围、回收和滚轮惯性仍由原生 ListView 管理，不能等同于完整 Compose 测量和物理模型。尚未逐帧对照官方应用。表冠测试用合成输入，低位色和防烧屏使用模拟器预览，真实表冠惯性、硬件触觉、常亮功耗及厂商环境回调仍需真表验证。
 

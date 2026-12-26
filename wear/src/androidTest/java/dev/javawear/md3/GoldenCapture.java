@@ -306,6 +306,7 @@ public final class GoldenCapture extends Instrumentation {
                 }
             }
             if ((frame == 0) != (last < 0)) throw new AssertionError("Check visibility " + frame);
+            DialogChecks.connected(bitmap, frame);
             if (frame == 2 || frame == 7 || frame == 14 || frame == 30)
                 capture("checkFrame" + frame, page, 504, 504, 0);
         }
@@ -739,6 +740,7 @@ public final class GoldenCapture extends Instrumentation {
         checkPlaceholder(host);
         RefreshChecks.exercise(this, host);
         PhoneAndTextChecks.exercise(this, host);
+        DialogChecks.exercise(this, host);
         GestureChecks.exercise(this, host);
         runOnMainSync(() -> OverlayChecks.exercise(host));
         runOnMainSync(host::finish);

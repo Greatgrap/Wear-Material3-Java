@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.29.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，37 组有可直接使用的对应控件，11 组仅提供部分功能或内置于其他控件。
+0.30.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，41 组有可直接使用的对应控件，7 组仅提供部分功能或内置于其他控件。
 
 ## 统计方法
 
@@ -47,12 +47,12 @@
 | LevelIndicator | 对应 | WearLevelIndicator，可绑定 WearStepper 或手动传入比例 |
 | PageIndicator | 对应 | WearPageIndicator，可绑定 WearPager 或传入小数页位置 |
 | ScrollIndicator | 对应 | WearScrollIndicator，支持原生 ScrollView 和手动比例，WearList 与对话框保留内置滚动条 |
-| AlertDialog | 部分 | WearAlertDialog，内容布局未单独开放 |
+| AlertDialog | 对应 | WearAlertDialog 及可单独嵌入的 Content，支持双按钮或单个底部操作 |
+| ConfirmationDialog | 对应 | WearConfirmationDialog 及 Content，成功、通用错误、连接失败、自定义图标、弧形和多行文本 |
+| Dialog | 对应 | WearDialog，承载自定义 View，支持右滑关闭、返回键及禁止取消 |
+| Icon | 对应 | WearIcon，按比例适配、着色，支持资源、Drawable 和位图 |
 | AppScaffold | 部分 | WearNavigator、WearScreen 分担导航和时钟，缺共享脚手架 |
-| ConfirmationDialog | 部分 | WearConfirmationDialog，主要覆盖成功和失败 |
 | CurvedText | 部分 | CurvedLayout、TimeText，缺通用弧形富文本 |
-| Dialog | 部分 | WearDialog 为内部基类 |
-| Icon | 部分 | ImageView 和各按钮的图标接口 |
 | MaterialTheme | 部分 | WearTheme，颜色、动态色和部分字体 |
 | PagerScaffold | 部分 | WearPager，页面变换和横纵分页 |
 | ScreenScaffold | 部分 | WearScreen，内置列表和底部按钮 |
