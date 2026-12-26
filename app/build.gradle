@@ -3,13 +3,14 @@ plugins { id 'com.android.application' }
 android {
     namespace = 'dev.javawear.demo'
     compileSdk = 36
+    buildFeatures { buildConfig = true }
     defaultConfig {
         applicationId = 'dev.javawear.demo'
         minSdk = 14
         targetSdk = 36
         testInstrumentationRunner = 'dev.javawear.demo.LegacySmoke'
-        versionCode = 43
-        versionName = '0.37.0'
+        versionCode = 44
+        versionName = '0.38.0'
     }
 }
 dependencies { implementation project(':wear') }

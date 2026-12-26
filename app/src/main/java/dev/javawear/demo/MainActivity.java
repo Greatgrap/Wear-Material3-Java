@@ -89,7 +89,8 @@ public class MainActivity extends Activity {
             case "horizontal": return pager(false);
             case "vertical": return pager(true);
             case "reveal": return reveal();
-            case "buttons": return buttons();
+            case "buttons": return buttons(state);
+            case "about": return about();
             case "split": return splitButtons();
             case "selection": return selection();
             case "progress": return progress(state);
@@ -588,7 +589,36 @@ public class MainActivity extends Activity {
         return page;
     }
 
-    private View buttons() {
+    private View about() {
+        return new WearScreen(this).header("关于")
+                .add(new WearCard(this).setTitle("Wear Material3 Java")
+                        .setBody("Java View 手表组件库").setSubtitle("v" + BuildConfig.VERSION_NAME + " · Apache 2.0"))
+                .add(projectLink("项目主页", "GitHub · Greatgrap", ""))
+                .add(projectLink("下载最新版本", "APK 与 AAR", "/releases/latest"))
+                .add(projectLink("问题反馈", "GitHub Issues", "/issues"));
+    }
+
+    private WearButton projectLink(String title, String detail, String path) {
+        String url = "https://github.com/Greatgrap/Wear-Material3-Java" + path;
+        return button(title, TONAL, v -> {
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse(url)));
+            } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                android.content.ClipboardManager clipboard =
+                        (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(title, url));
+                confirm("已复制链接", url);
+            }
+        }).setSecondaryLabel(detail);
+    }
+
+    private static void bindForecast(WearCard forecast, boolean expanded) {
+        forecast.setBody(expanded ? "晴，18 至 25 °C\n午后有微风，适合户外散步。\n日落时间 18:35。"
+                : "晴，18 至 25 °C").setSubtitle(expanded ? "收起预报" : "展开预报");
+    }
+
+    private View buttons(Bundle state) {
         WearScreen screen = new WearScreen(this).header("按钮与卡片");
         View.OnClickListener click = v -> confirm("已点击", ((WearButton) v).getContentDescription());
         String[] names = {"填充按钮", "色调按钮", "描边按钮", "文字按钮", "信息卡片"};
@@ -675,12 +705,12 @@ public class MainActivity extends Activity {
         activity.setOnClickListener(v -> feedback(true, "已完成 75%"));
         screen.subHeader("卡片").add(reminder).add(activity);
         WearCard forecast = new WearCard(this).setTitle("明日天气")
-                .setBodyAnimationEnabled(true).setBody("晴，18 至 25 °C").setSubtitle("展开预报");
+                .setBodyAnimationEnabled(true);
+        bindForecast(forecast, state.getBoolean("forecastExpanded"));
         forecast.setOnClickListener(v -> {
-            boolean expanded = !v.isSelected();
-            v.setSelected(expanded);
-            forecast.setBody(expanded ? "晴，18 至 25 °C\n午后有微风，适合户外散步。\n日落时间 18:35。"
-                    : "晴，18 至 25 °C").setSubtitle(expanded ? "收起预报" : "展开预报");
+            boolean expanded = !state.getBoolean("forecastExpanded");
+            state.putBoolean("forecastExpanded", expanded);
+            bindForecast(forecast, expanded);
         });
         screen.add(forecast);
         WearButton disabled = button("不可用", FILLED, null);
@@ -771,7 +801,7 @@ public class MainActivity extends Activity {
         status.addView(spinner, dp(24), dp(24));
         TextView caption = label("加载中", 16);
         caption.setPadding(0, dp(12), 0, 0);
-        status.addView(caption);
+        status.addView(caption, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         loading.addView(status, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         circle.setProgress(level * 10);
         segmented.setProgress(level * 10);
@@ -947,6 +977,7 @@ public class MainActivity extends Activity {
         }
         Rows rows = new Rows();
         screen.setAdapter(rows);
+        screen.getList().setScrollPercentageEnabled(true);
         screen.setOnRefreshListener(rows::refresh);
         screen.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) {}

@@ -1,6 +1,6 @@
 # Wear Material 3 功能覆盖清单
 
-0.37.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
+0.38.0 对照 [AndroidX Wear Compose Material 3 1.8.0-beta01 源码包](https://dl.google.com/dl/android/maven2/androidx/wear/compose/compose-material3/1.8.0-beta01/compose-material3-1.8.0-beta01-sources.jar)。按下表的 48 组统计，48 组均已提供相应的 Java View 入口。
 
 [源码入口清单](source-inventory.md)列出锁定源码包内的显式公开顶层函数和 Java 文件链接。独立滚动条详见[逐项对比](scroll-indicator.md)。
 

@@ -16,6 +16,20 @@ import android.widget.Space;
 public class WearList extends ListView {
 
     private WearGestureIndicator gesture;
+    private android.graphics.Paint percentage;
+    private final android.graphics.RectF badge = new android.graphics.RectF();
+    private int lastTenths = -1;
+    private String percentageText;
+
+    /** Optional detail for very long lists where moving a row is less than one pixel. */
+    public void setScrollPercentageEnabled(boolean enabled) {
+        percentage = enabled ? new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) : null;
+        if (enabled) {
+            percentage.setTextSize(Ui.dp(getContext(), 13));
+            percentage.setTextAlign(android.graphics.Paint.Align.CENTER);
+        }
+        invalidate();
+    }
 
     public WearGestureIndicator getGestureIndicator() {
         if (gesture == null) {
@@ -89,13 +103,13 @@ public class WearList extends ListView {
         int side = Ui.dp(c, (float) Math.ceil(getResources().getConfiguration().screenWidthDp * .052f));
         setPadding(side, 0, side, 0);
         addHeaderView(spacer(c, 24), null, false);
-        footer = spacer(c, round ? 42 : 16);
+        footer = spacer(c, 42);
         addFooterView(footer, null, false);
         super.setOnScrollListener(listeners);
     }
 
     void reserveBottom(int pixels) {
-        int height = extra + (pixels == 0 ? Ui.dp(getContext(), round ? 42 : 16)
+        int height = extra + (pixels == 0 ? Ui.dp(getContext(), 42)
                 : Math.max(0, pixels - getDividerHeight()));
         if (footer.getLayoutParams().height == height) return;
         footer.getLayoutParams().height = height;
@@ -217,7 +231,7 @@ public class WearList extends ListView {
     private void transformRows() {
         int count = getChildCount();
         float h = getHeight() - 2f * extra;
-        if (round && transform && !systemReduced && h > 0 && count > 0) {
+        if (transform && !systemReduced && h > 0 && count > 0) {
             int anchor = centerAnchor();
             View center = getChildAt(anchor);
             boolean above = center.getTop() + center.getBottom() < getHeight();
@@ -235,16 +249,10 @@ public class WearList extends ListView {
             }
         } else for (int i = 0; i < count; i++) {
             View v = getChildAt(i);
-            float distance = Math.min(v.getBottom(), h - v.getTop());
-            float t = transform && !systemReduced ? Ui.clamp(1 - distance / (h * .25f + v.getHeight() * .5f)) : 0;
-            float scale = 1 - .13f * t * t;
             v.setTranslationY(0);
-            // Anchor to the edge facing the middle of the screen.
-            v.setPivotX(v.getWidth() / 2f);
-            v.setPivotY(v.getTop() + v.getHeight() / 2f < h / 2 ? v.getHeight() : 0);
-            v.setScaleX(scale);
-            v.setScaleY(scale);
-            v.setAlpha(1 - t * t);
+            v.setScaleX(1);
+            v.setScaleY(1);
+            v.setAlpha(1);
         }
     }
 
@@ -274,8 +282,29 @@ public class WearList extends ListView {
         // Exclude overscan rows. Count partial rows using the same transformed bounds as drawing.
         float first = itemAt(extra), last = itemAt(getHeight() - extra);
         float remaining = Math.max(0, getCount() - last);
-        indicator.draw(c, first / Math.max(.001f, first + remaining),
-                (last - first) / Math.max(1, getCount()), hint ? gesture : null);
+        float position = !canScrollVertically(-1) ? 0 : !canScrollVertically(1) ? 1
+                : first / Math.max(.001f, first + remaining);
+        indicator.draw(c, position, (last - first) / Math.max(1, getCount()), hint ? gesture : null);
+        // Share the clock slot only after ScrollAway has moved the clock offscreen.
+        if (percentage != null && indicator.active() && (getFirstVisiblePosition() > 0
+                || getChildAt(0).getTop() <= -Ui.dp(getContext(), 36))) {
+            drawPercentage(c, position);
+        }
+    }
+
+    private void drawPercentage(Canvas c, float position) {
+        int tenths = Math.round(position * 1000);
+        if (tenths != lastTenths) {
+            lastTenths = tenths;
+            percentageText = tenths / 10 + "." + tenths % 10 + "%";
+        }
+        float x = getWidth() * .5f, y = extra + Ui.dp(getContext(), round ? 17 : 12);
+        float radius = Ui.dp(getContext(), 10), half = Ui.dp(getContext(), 32);
+        badge.set(x - half, y - radius, x + half, y + radius);
+        percentage.setColor(0xe6000000);
+        c.drawRoundRect(badge, radius, radius, percentage);
+        percentage.setColor(indicator.thumbColor);
+        c.drawText(percentageText, x, y - (percentage.ascent() + percentage.descent()) / 2, percentage);
     }
 
     private float itemAt(float y) {

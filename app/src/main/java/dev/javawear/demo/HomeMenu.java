@@ -44,7 +44,8 @@ final class HomeMenu extends BaseAdapter implements View.OnClickListener {
         new Row("列表与显示"),
         new Row("字体动画", "animatedText", R.drawable.ic_tune, "字号、字重与字宽"),
         new Row("长列表", "longList", R.drawable.ic_list, "1,000 行 · 下拉刷新"),
-        new Row("环境模式预览", "ambient", R.drawable.ic_clock, "黑底时钟 · 点按退出")
+        new Row("环境模式预览", "ambient", R.drawable.ic_clock, "黑底时钟 · 点按退出"),
+        new Row("关于", "about", R.drawable.ic_info, "项目主页、下载与反馈")
     };
     private final WearNavigator navigator;
 

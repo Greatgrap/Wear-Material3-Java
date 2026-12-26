@@ -37,9 +37,8 @@ public class WearScreen extends FrameLayout {
     public WearScreen(Context c, AttributeSet attrs) {
         super(c, attrs);
         setBackgroundColor(WearTheme.color(c, R.color.wear_background));
-        // Keep rows alive beyond the visible circle while transformed neighbors shrink.
-        int extra = Compat.round(getResources())
-                ? Math.round(getResources().getDisplayMetrics().heightPixels * .18f) : 0;
+        // Keep rows alive beyond the visible viewport while transformed neighbors shrink.
+        int extra = Math.round(getResources().getDisplayMetrics().heightPixels * .18f);
         list = new WearList(c, null, extra);
         LayoutParams bounds = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         bounds.topMargin = bounds.bottomMargin = -extra;

@@ -57,6 +57,10 @@ final class ScrollIndicator {
         if (!scheduled) owner.invalidate();
     }
 
+    boolean active() {
+        return scrolling || android.os.SystemClock.uptimeMillis() - lastScroll < IDLE_MS;
+    }
+
     boolean visible() {
         if (scrolling || android.os.SystemClock.uptimeMillis() - lastScroll < IDLE_MS + FADE_MS) return true;
         if (lastScroll >= 0) reset();

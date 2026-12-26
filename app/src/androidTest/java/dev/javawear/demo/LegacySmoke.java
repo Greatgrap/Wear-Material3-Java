@@ -11,6 +11,22 @@ import android.view.ViewGroup;
 
 /** Exercise real page creation, attachment, layout and drawing without a test framework. */
 public final class LegacySmoke extends Instrumentation {
+    // Read the rendered thumb, including overscan and round/straight geometry.
+    private static int thumbCenter(Bitmap image, float density) {
+        int sum = 0, count = 0;
+        for (int y = 0; y < 320; y++) {
+            for (int x = 319; x >= 320 - Math.round(11 * density); x--) {
+                if (image.getPixel(x, y) == 0xffc6c6c6) {
+                    sum += y;
+                    count++;
+                    break;
+                }
+            }
+        }
+        if (count == 0) throw new AssertionError("Missing scroll thumb");
+        return sum / count;
+    }
+
     @Override public void onCreate(Bundle args) {
         super.onCreate(args);
         start();
@@ -95,7 +111,7 @@ public final class LegacySmoke extends Instrumentation {
                 "picker", "stepper", "ambient", "confirmation", "animatedText",
                 "gestures", "gestureHorizontal", "gestureVertical", "gestureScroll", "scrollOverlay",
                 "inlineAlert", "linearResult", "connectionResult",
-                "layoutMenu", "activityArc", "activityPages", "dismissBox"};
+                "layoutMenu", "activityArc", "activityPages", "dismissBox", "about"};
         for (String route : routes) {
             Bundle result = new Bundle();
             result.putString("page", route);
@@ -113,11 +129,34 @@ public final class LegacySmoke extends Instrumentation {
                 page.draw(new Canvas(image));
                 if (page instanceof dev.javawear.md3.WearScreen) {
                     android.widget.ListView list = ((dev.javawear.md3.WearScreen) page).getList();
+                    if ("buttons".equals(route)) {
+                        ViewGroup card = (ViewGroup) list.getAdapter().getView(list.getCount() - 3, null, list);
+                        android.widget.TextView action = (android.widget.TextView) card.getChildAt(card.getChildCount() - 1);
+                        card.performClick();
+                        if (!"收起预报".contentEquals(action.getText())) throw new AssertionError("Expand");
+                        card.setSelected(false); // ListView clears selection during layout.
+                        card.performClick();
+                        if (!"展开预报".contentEquals(action.getText())) throw new AssertionError("Collapse");
+                    }
+                    int previous = -1;
                     for (int row = 1; row < list.getCount(); row++) {
                         list.setSelection(row);
                         page.measure(spec, spec);
                         page.layout(0, 0, 320, 320);
                         page.draw(new Canvas(image));
+                        if ("longList".equals(route) && (row == 1 || row == 500 || row == 1000)) {
+                            int center = thumbCenter(image, page.getResources().getDisplayMetrics().density);
+                            if (center <= previous || (row == 500 && Math.abs(center - 160) > 4))
+                                throw new AssertionError("Thumb at row " + row + " moved from " + previous + " to " + center);
+                            previous = center;
+                        }
+                    }
+                    if ("progress".equals(route)) {
+                        ViewGroup loading = (ViewGroup) list.getAdapter().getView(list.getCount() - 2, null, list);
+                        ViewGroup status = (ViewGroup) loading.getChildAt(1);
+                        android.widget.TextView caption = (android.widget.TextView) status.getChildAt(1);
+                        if (caption.getLineCount() != 1 || caption.getWidth() + 1 < caption.getPaint().measureText("加载中"))
+                            throw new AssertionError("Clipped loading caption");
                     }
                 }
                 if (page.getWidth() != 320 || page.getHeight() != 320)

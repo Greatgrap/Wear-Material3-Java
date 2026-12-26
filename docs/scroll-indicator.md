@@ -29,3 +29,11 @@
 | 表冠 | 官方指示器消费状态，输入由滚动容器处理 | 示例与脚手架显式转发表冠事件，按系统垂直滚动系数累积小数像素。指示器不截获触摸、不获取焦点。 |
 
 完整源码入口见[源码清单](source-inventory.md)。现有[视觉对照](visual-report.md)没有独立滚动条的官方参考图。合成事件与模拟器画面用于核对 Java 行为，不能代替实体表冠、硬件帧耗时或 Compose 同机对照。
+
+## 千行列表与方屏缩放
+
+AndroidX Wear Compose 1.8.0-beta01 的 `ScrollIndicator.kt` 第 355–356 行将滑块长度比例限制在 0.3–0.7。千行列表每移动一行，在 50dp 轨道上的位移约为 0.04dp。滑块长度会保持下限，位置随滚动变化。示例开启 `WearList.setScrollPercentageEnabled(true)`，用同一位置比例绘制百分比，精确到 0.1%。读数是本项目的可选扩展，默认关闭。
+
+`ResponsiveTransformationSpec.kt` 的 `rememberTransformationSpec()` 读取屏宽和 `LocalReduceMotion`，没有按圆屏与方屏分支。启用变换的列表在两种屏幕上都能看到靠近边缘的行缩小、变淡。Java 版在 `WearScreen` 上下额外布局行以填补缩放空间。调用 `screen.getList().setTransformEnabled(false)` 或启用减少动态效果会恢复等比例显示。独立滚动条示例使用普通 ScrollView，添加指示器不会开启缩放。
+
+[设备测试](../app/src/androidTest/java/dev/javawear/demo/LegacySmoke.java)对第 1、500、1,000 项处绘制的滑块取样，检查其中心依次下移且中点接近屏幕中心。
