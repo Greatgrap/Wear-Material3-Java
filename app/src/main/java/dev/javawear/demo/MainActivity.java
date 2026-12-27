@@ -1057,7 +1057,7 @@ public class MainActivity extends Activity {
         CharSequence message = state.getCharSequence("message");
         ConfirmationScreen page = new ConfirmationScreen(this);
         page.setTitle(title);
-        page.setMessage("✓\n" + message);
+        page.setSuccessMessage(message);
         page.setAction("完成", v -> navigator.pop());
         return page;
     }

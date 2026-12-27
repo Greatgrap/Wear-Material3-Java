@@ -5,7 +5,7 @@
 在 Android 8.1 手机模拟器上将显示尺寸调至 720 × 2160，保持 320 dpi。v0.36.0 的可用高度为 2064px，最后一项底边在 1732px，加上 96px 底部留白，内容仍短于窗口。系统报告 `scrollable=false`。同样的手势在手表上能滚动。
 
 - [示例页面](../app/src/main/java/dev/javawear/demo/MainActivity.java)使用不透明主题背景。按可用高度生成至少两屏的编号文字，至少 15 行，行距按字体指标和 50dp 取较大值。编号示例合并到一个文本布局，窗口高度变化后重新计算。底部可以直接返回顶部。
-- [首页入口](../app/src/main/java/dev/javawear/demo/HomeMenu.java)在视口高宽比大于 1.4 时直接打开此页，避免进场阶段两页叠加。这个断点是演示应用的适配选择。库默认导航动画和右滑返回保持不变。
+- [首页入口](../app/src/main/java/dev/javawear/demo/HomeMenu.java)从 0.40.0 起与其他页面共用进场动画。0.37.0 至 0.39.0 曾在视口高宽比大于 1.4 时直接打开此页，下文的帧数来自当时的测试。
 - [页面回归](../app/src/androidTest/java/dev/javawear/demo/LegacySmoke.java)覆盖不透明背景、恢复滚动位置与反向状态、旋转输入、同一页面在 720 × 2064 和 320 × 320 间切换、底部回到顶部。[组件回归](../wear/src/androidTest/java/dev/javawear/md3/OverlayChecks.java)另测内边距、解绑重绑、滚动端点、短轨道、RTL 与反向组合。
 
 在同一模拟器上复测，系统报告 `scrollable=true`，向上滑动可到达底部按钮，点按后回到起点。用 `dumpsys gfxinfo` 在点击前重置统计，点击约一秒后读取。旧版正式包单次记录 20 帧中 11 帧超时，修改后的测试包为 10 帧中 4 帧超时。两次采样的构建类型和动画帧数不同，样本很小，无法据此推断真机提速幅度。仍有慢帧。

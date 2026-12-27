@@ -36,9 +36,41 @@ final class DialogChecks {
         if (count != total) throw new AssertionError("Disconnected check at frame " + frame);
     }
 
+    private static void checkHaptics(PickerTestActivity host) {
+        class Probe extends View {
+            int calls, accepted = -1;
+            Probe() { super(host); }
+            @Override public boolean performHapticFeedback(int effect) {
+                calls++;
+                return effect == accepted;
+            }
+        }
+        Probe probe = new Probe();
+        probe.setHapticFeedbackEnabled(true);
+        probe.accepted = 7;
+        WearHaptics.play(probe, 7, 8);
+        if (probe.calls != 1) throw new AssertionError("Repeated accepted haptic");
+        probe.calls = 0;
+        probe.accepted = 8;
+        WearHaptics.play(probe, 7, 8);
+        if (probe.calls != 2) throw new AssertionError("Missing semantic fallback");
+        probe.calls = 0;
+        probe.accepted = android.view.HapticFeedbackConstants.VIRTUAL_KEY;
+        WearHaptics.result(probe, true);
+        if (probe.calls != (android.os.Build.VERSION.SDK_INT >= 30 ? 3 : 2))
+            throw new AssertionError("Missing legacy confirmation");
+        probe.calls = 0;
+        probe.setHapticFeedbackEnabled(false);
+        WearHaptics.result(probe, false);
+        WearHaptics.step(probe, true);
+        WearHaptics.toggle(probe, true);
+        if (probe.calls != 0) throw new AssertionError("Disabled feedback");
+    }
+
     static void exercise(GoldenCapture suite, PickerTestActivity host) {
         WearConfirmationDialog[] dialog = new WearConfirmationDialog[1];
         suite.runOnMainSync(() -> {
+            checkHaptics(host);
             WearIcon icon = new WearIcon(host);
             icon.setImageDrawable(new ColorDrawable(Color.RED));
             icon.setTintColor(Color.BLUE);
@@ -77,6 +109,9 @@ final class DialogChecks {
         SystemClock.sleep(500);
         suite.runOnMainSync(() -> {
             if (!dialog[0].isShowing()) throw new AssertionError("Stale timeout");
+            View parent = (View) dialog[0].getWindow().getDecorView().findViewById(android.R.id.content);
+            if (((android.view.ViewGroup) parent).getChildAt(0).getAlpha() == 0)
+                throw new AssertionError("Reopened dialog stayed transparent");
         });
         SystemClock.sleep(800);
         suite.runOnMainSync(() -> {

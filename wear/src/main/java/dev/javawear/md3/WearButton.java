@@ -362,10 +362,7 @@ public class WearButton extends LinearLayout implements Checkable {
         if (!isEnabled()) return false;
         if (selectable() && (variant != Variant.RADIO || !checked)) {
             setChecked(!checked);
-            if (android.os.Build.VERSION.SDK_INT >= 34)
-                performHapticFeedback(checked ? android.view.HapticFeedbackConstants.TOGGLE_ON
-                        : android.view.HapticFeedbackConstants.TOGGLE_OFF);
-            else performHapticFeedback(Compat.tick());
+            WearHaptics.toggle(this, checked);
         }
         return super.performClick() || selectable();
     }

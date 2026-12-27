@@ -6,7 +6,6 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.HapticFeedbackConstants;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -104,10 +103,7 @@ public class WearStepper extends LinearLayout {
             if (!isEnabled()) return;
             setValue(value + delta);
             boolean boundary = value == min || value == max;
-            if (android.os.Build.VERSION.SDK_INT >= 34)
-                performHapticFeedback(boundary ? HapticFeedbackConstants.GESTURE_END
-                        : HapticFeedbackConstants.SEGMENT_FREQUENT_TICK);
-            else performHapticFeedback(Compat.tick());
+            WearHaptics.step(this, boundary);
         }
 
         @Override public void run() {

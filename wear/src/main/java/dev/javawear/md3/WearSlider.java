@@ -14,7 +14,6 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.util.AttributeSet;
-import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
@@ -240,10 +239,7 @@ public class WearSlider extends SeekBar {
         userStep = true;
         try { incrementProgressBy(delta); }
         finally { userStep = false; }
-        if (Build.VERSION.SDK_INT >= 34)
-            performHapticFeedback(canStep(delta) ? HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
-                    : HapticFeedbackConstants.GESTURE_END);
-        else performHapticFeedback(Compat.tick());
+        WearHaptics.step(this, !canStep(delta));
         return true;
     }
 

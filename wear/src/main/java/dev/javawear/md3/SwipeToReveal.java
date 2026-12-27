@@ -280,7 +280,7 @@ public class SwipeToReveal extends HorizontalGestureLayout {
         display(raw);
         if (fullSwipe && !crossed && offset >= threshold()) {
             crossed = true;
-            performHapticFeedback(Compat.tick());
+            WearHaptics.step(this, false);
         }
     }
 

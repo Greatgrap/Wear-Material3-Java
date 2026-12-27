@@ -3,7 +3,6 @@
 package dev.javawear.md3;
 
 import android.os.Build;
-import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
@@ -64,9 +63,6 @@ final class RotaryInput {
         long now = android.os.SystemClock.uptimeMillis();
         if (now - lastFeedback < 30) return;
         lastFeedback = now;
-        if (Build.VERSION.SDK_INT >= 34)
-            view.performHapticFeedback(edge ? HapticFeedbackConstants.GESTURE_END
-                    : HapticFeedbackConstants.SEGMENT_FREQUENT_TICK);
-        else view.performHapticFeedback(Compat.tick());
+        WearHaptics.step(view, edge);
     }
 }

@@ -10,6 +10,7 @@ import android.widget.TextView;
 public class ConfirmationScreen extends FrameLayout {
     private final TextView title, message;
     private final EdgeButton action;
+    private WearConfirmationDialog.Content success;
     private final CurvedLayout arc;
 
     public ConfirmationScreen(Context c) { this(c, null); }
@@ -33,7 +34,48 @@ public class ConfirmationScreen extends FrameLayout {
     }
 
     public void setTitle(CharSequence text) { title.setText(text); }
-    public void setMessage(CharSequence text) { message.setText(text); }
+    public void setMessage(CharSequence text) {
+        if (success != null) {
+            removeView(success);
+            success = null;
+        }
+        message.setText(text);
+    }
+
+    /** Keep the explicit Done action, but use the same success animation as a result dialog. */
+    public void setSuccessMessage(CharSequence text) {
+        if (success == null) {
+            success = new WearConfirmationDialog.Content(getContext(),
+                    WearConfirmationDialog.Result.SUCCESS, "");
+            if (android.os.Build.VERSION.SDK_INT >= 16)
+                success.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(success, 0, new LayoutParams(0, 0));
+        }
+        message.setText(text);
+    }
+
+    @Override protected void onMeasure(int width, int height) {
+        super.onMeasure(width, height);
+        if (success == null) return;
+        int available = getMeasuredHeight() - title.getMeasuredHeight() - arc.getPaddingTop()
+                - action.getMeasuredHeight();
+        int side = Math.max(0, Math.min(Ui.dp(getContext(), 112),
+                Math.min(getMeasuredWidth(), available - message.getMeasuredHeight())));
+        int exact = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY);
+        success.measure(exact, exact);
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (success == null) return;
+        int start = title.getMeasuredHeight() + arc.getPaddingTop();
+        int size = success.getMeasuredWidth();
+        int x = (getWidth() - size) / 2;
+        int y = start + Math.max(0, (action.getTop() - start - size - message.getMeasuredHeight()) / 2);
+        success.layout(x, y, x + size, y + size);
+        message.offsetTopAndBottom(y + size - message.getTop());
+    }
+
     public void setAction(CharSequence text, OnClickListener listener) {
         action.setText(text);
         action.setOnClickListener(listener);

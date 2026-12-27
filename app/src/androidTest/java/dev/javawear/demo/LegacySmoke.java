@@ -68,6 +68,27 @@ public final class LegacySmoke extends Instrumentation {
         finally { event.recycle(); }
     }
 
+    private static void checkHomeEntrances(MainActivity host) {
+        if (android.os.Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled()) return;
+        dev.javawear.md3.WearNavigator stack = new dev.javawear.md3.WearNavigator(host);
+        stack.setPageFactory((route, args) -> new View(host));
+        stack.push(new View(host));
+        stack.layout(0, 0, 320, 800);
+        HomeMenu home = new HomeMenu(stack);
+        for (int i = 0; i < home.getCount(); i++) {
+            if (!home.isEnabled(i)) continue;
+            int depth = stack.getChildCount();
+            home.getView(i, null, stack).performClick();
+            View page = stack.getChildAt(depth);
+            if (page == null || page.getScaleX() >= 1 || page.getAlpha() >= 1)
+                throw new AssertionError("Skipped entrance at row " + i);
+        }
+        stack.setReduceMotion(true);
+        stack.navigate("reduced");
+        View page = stack.getChildAt(stack.getChildCount() - 1);
+        if (page.getScaleX() != 1 || page.getAlpha() != 1) throw new AssertionError("Reduced entrance");
+    }
+
     @Override public void onStart() {
         Intent intent = new Intent(getTargetContext(), MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -79,6 +100,7 @@ public final class LegacySmoke extends Instrumentation {
         }
         MainActivity host = activity;
         runOnMainSync(() -> {
+            checkHomeEntrances(host);
             float density = host.getResources().getDisplayMetrics().density;
             dev.javawear.md3.WearListHeader title = new dev.javawear.md3.WearListHeader(host);
             int width = View.MeasureSpec.makeMeasureSpec(Math.round(160 * density), View.MeasureSpec.EXACTLY);
@@ -136,6 +158,14 @@ public final class LegacySmoke extends Instrumentation {
                 page.layout(0, 0, 320, 320);
                 image.eraseColor(0);
                 page.draw(new Canvas(image));
+                if ("confirmation".equals(route)) {
+                    ViewGroup confirmation = (ViewGroup) page;
+                    if (!(confirmation.getChildAt(0) instanceof dev.javawear.md3.WearConfirmationDialog.Content)
+                            || confirmation.getChildAt(0).getHeight() <= 0
+                            || confirmation.getChildAt(0).getBottom() > confirmation.getChildAt(2).getTop()
+                            || confirmation.getChildAt(2).getBottom() > confirmation.getChildAt(3).getTop())
+                        throw new AssertionError("Manual confirmation layout");
+                }
                 if (page instanceof dev.javawear.md3.WearScreen) {
                     android.widget.ListView list = ((dev.javawear.md3.WearScreen) page).getList();
                     if ("buttons".equals(route)) {

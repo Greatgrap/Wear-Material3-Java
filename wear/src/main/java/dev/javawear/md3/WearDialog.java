@@ -16,6 +16,14 @@ public class WearDialog extends Dialog {
     private final ValueAnimator entrance = ValueAnimator.ofFloat(0, 1);
     private boolean reduceMotion;
     private boolean cancelable = true;
+    private final android.view.ViewTreeObserver.OnPreDrawListener firstFrame = this::startEntrance;
+
+    private boolean startEntrance() {
+        host.getViewTreeObserver().removeOnPreDrawListener(firstFrame);
+        if (reduceMotion || WearMotion.reduced(host.getContext())) applyEntrance(1);
+        else entrance.start();
+        return true;
+    }
 
     public WearDialog(Context c, View content) {
         super(c, R.style.WearDialogTheme);
@@ -63,14 +71,17 @@ public class WearDialog extends Dialog {
     @Override protected void onStart() {
         super.onStart();
         host.setOnRootDismiss(cancelable ? this::cancel : null);
-        if (reduceMotion || WearMotion.reduced(getContext())) applyEntrance(1);
+        // Dialog.onStart runs before the window is attached. Never spend the
+        // transition waiting for an expensive first measure or window creation.
+        if (reduceMotion || WearMotion.reduced(host.getContext())) applyEntrance(1);
         else {
             applyEntrance(0);
-            entrance.start();
+            host.getViewTreeObserver().addOnPreDrawListener(firstFrame);
         }
     }
 
     @Override protected void onStop() {
+        host.getViewTreeObserver().removeOnPreDrawListener(firstFrame);
         entrance.cancel();
         super.onStop();
     }

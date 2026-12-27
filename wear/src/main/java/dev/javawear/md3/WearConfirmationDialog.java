@@ -11,7 +11,6 @@ import android.os.Build;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.util.TypedValue;
-import android.view.HapticFeedbackConstants;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.view.accessibility.AccessibilityManager;
@@ -87,7 +86,7 @@ public final class WearConfirmationDialog extends WearDialog {
         private float motion = 1, offset;
         private String displayed = "";
         private ValueAnimator animator;
-        private boolean reduced;
+        private boolean reduced, pendingMotion, pendingHaptic;
 
         public Content(Context c, Result result, CharSequence message) {
             this(c, result, message, null, false);
@@ -187,9 +186,17 @@ public final class WearConfirmationDialog extends WearDialog {
 
         @Override protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            if (icon == null && Build.VERSION.SDK_INT >= 30) {
-                performHapticFeedback(success ? HapticFeedbackConstants.CONFIRM : HapticFeedbackConstants.REJECT);
-            }
+            pendingHaptic = icon == null;
+            pendingMotion = true;
+        }
+
+        @Override public void onWindowFocusChanged(boolean focused) {
+            super.onWindowFocusChanged(focused);
+            if (focused && pendingHaptic) invalidate();
+        }
+
+        private void startMotion() {
+            pendingMotion = false;
             if (reduced || WearMotion.reduced(getContext())) {
                 setMotionFraction(1);
                 return;
@@ -212,7 +219,9 @@ public final class WearConfirmationDialog extends WearDialog {
         }
 
         @Override protected void onDetachedFromWindow() {
+            pendingMotion = pendingHaptic = false;
             if (animator != null) animator.cancel();
+            animator = null;
             super.onDetachedFromWindow();
         }
 
@@ -233,6 +242,13 @@ public final class WearConfirmationDialog extends WearDialog {
         }
 
         @Override protected void onDraw(Canvas c) {
+            // Start from a visible frame. A newly attached dialog may not yet
+            // own window focus and a restored back-stack page may be hidden.
+            if (pendingMotion && isShown()) startMotion();
+            if (pendingHaptic && hasWindowFocus() && isShown()) {
+                pendingHaptic = false;
+                WearHaptics.result(this, success);
+            }
             float size = Math.min(getWidth(), getHeight());
             float density = getResources().getDisplayMetrics().density;
             float half = Ui.dp(getContext(), (float) Math.ceil(size * .537 / density)) / 2f;

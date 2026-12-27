@@ -86,7 +86,13 @@ public final class WearToggleButton extends CompoundButton {
         if (enabled) updateColors(false);
     }
 
-    @Override public boolean performClick() { return isEnabled() && super.performClick(); }
+    @Override public boolean performClick() {
+        if (!isEnabled()) return false;
+        boolean before = isChecked();
+        boolean handled = super.performClick();
+        if (before != isChecked()) WearHaptics.toggle(this, isChecked());
+        return handled;
+    }
 
     @Override public void setChecked(boolean checked) {
         if (isChecked() == checked) return;

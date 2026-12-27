@@ -27,6 +27,7 @@
 | 组件用法与交互 | [常用 API](docs/components.md) · [中文示例源码](app/src/main/java/dev/javawear/demo/MainActivity.java) |
 | 与 AndroidX 的差异 | [覆盖范围与限制](docs/coverage.md) · [上游源码清单](docs/source-inventory.md) · [滚动与缩放规则](docs/scroll-indicator.md) |
 | 视觉效果 | [235 组并排截图与复现步骤](docs/comparison.md) · [逐图误差](docs/visual-report.md) |
+| 动画与触觉 | [页面进场、确认勾和系统反馈](docs/feedback.md) |
 | 性能 | [方屏列表测试条件和逐轮帧耗时](docs/performance-039.md) |
 | 本地开发 | [构建](#从源码构建) · [签名与发布](#自动构建与发布) |
 
