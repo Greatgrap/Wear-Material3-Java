@@ -32,6 +32,8 @@ public class WearProgress extends ProgressBar {
     private int segments = 1;
     private boolean[] states;
     private boolean circular = true, arc, clockwise, overflow, reduced, systemReduced;
+    // CircularProgressIndicator.kt reserves a final 5% of travel for closing the seam.
+    private static final float GAP_EXTRA = .05f;
     private boolean animate = true;
     private float requested = Float.NaN, shown, target = Float.NaN, from;
     private int indicator, track, overflowTrack, disabledIndicator, disabledTrack, disabledOverflow;
@@ -77,7 +79,7 @@ public class WearProgress extends ProgressBar {
         change.setInterpolator(new LinearInterpolator());
         change.addUpdateListener(a1 -> {
             shown = interpolate(from, target, a1.getAnimatedFraction(), circular);
-            setOverflowColor(target > 1 && shown >= 1, true);
+            setOverflowColor(overflow && target > 1 && shown >= 1, true);
             invalidate();
         });
         paint.setStrokeCap(Paint.Cap.ROUND);
@@ -166,6 +168,12 @@ public class WearProgress extends ProgressBar {
     }
 
     public void setAllowProgressOverflow(boolean enabled) {
+        if (overflow != enabled) {
+            // Never interpret seam travel as a second lap when switching modes.
+            change.cancel();
+            shown = Ui.clamp(shown);
+            target = Float.NaN;
+        }
         overflow = enabled;
         if (!Float.isNaN(requested)) setProgressFraction(requested, false);
         invalidate();
@@ -232,10 +240,10 @@ public class WearProgress extends ProgressBar {
         return distance <= 1 ? 600 : 650 + Math.min(Integer.MAX_VALUE, (long) ((distance - .365f) * 500));
     }
 
-    static float interpolate(float start, float end, float t, boolean circular) {
+    private float interpolate(float start, float end, float t, boolean circular) {
         if (t >= 1) return end;
         float distance = Math.abs(end - start);
-        if (distance <= 1) {
+        if (!overflow || distance <= 1) {
             // Critically damped slow circular and default linear effects springs.
             double x = Math.sqrt(circular ? 260 : 500) * t * .6;
             return start + (end - start) * (float) (1 - (1 + x) * Math.exp(-x));
@@ -262,23 +270,35 @@ public class WearProgress extends ProgressBar {
         }
     }
 
+    private boolean closedRing() {
+        return circular && sweep == 360 && !overflow && segments == 1 && states == null;
+    }
+
+    // Scale the actual gap angle continuously. A hard switch at 100% drops
+    // both rounded caps in one frame, especially noticeable on small rings.
+    static float remainingGap(float travel, float gap) {
+        if (travel <= 1) return gap;
+        return gap * Ui.clamp((1 + GAP_EXTRA - travel) / GAP_EXTRA);
+    }
+
     float displayProgress() {
         float value = getProgressFraction();
         if (!circular || !overflow) value = Ui.clamp(value);
+        if (closedRing() && value == 1) value += GAP_EXTRA;
         if (value != target || (!animate && (change.isStarted() || fade.isStarted()))) {
             change.cancel();
             if (!animate || Float.isNaN(target) || !Compat.attached(this) || systemReduced || reduced || states != null) {
                 shown = value;
-                setOverflowColor(value > 1, false);
+                setOverflowColor(overflow && value > 1, false);
             } else {
                 from = shown;
-                change.setDuration(duration(Math.abs(value - from)));
+                change.setDuration(overflow ? duration(Math.abs(value - from)) : 600);
                 target = value;
                 change.start();
             }
             target = value;
         }
-        return shown;
+        return circular && overflow ? shown : Ui.clamp(shown);
     }
 
     public void setReduceMotion(boolean enabled) {
@@ -394,7 +414,7 @@ public class WearProgress extends ProgressBar {
             paint.setColor(base);
             Ui.arc(c, paint, cx, cy, r, startAngle + sweep*f, sweep*(1-f), gap);
             paint.setColor(active);
-            Ui.arc(c, paint, cx, cy, r, startAngle, sweep*f, f == 1 && sweep == 360 && !overflow ? 0 : gap);
+            Ui.arc(c, paint, cx, cy, r, startAngle, sweep*f, closedRing() ? remainingGap(shown, gap) : gap);
             return;
         }
         float step = sweep / segments;

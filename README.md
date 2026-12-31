@@ -10,7 +10,7 @@
 
 | 圆屏首页 | 千行列表 | 关于与下载 |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/home-038.png" width="210" alt="圆屏组件目录"> | <img src="docs/screenshots/list-039.png" width="210" alt="方屏滚动时显示百分比"> | <img src="docs/screenshots/about-039.png" width="210" alt="方屏关于页面"> |
+| <img src="docs/screenshots/home-041.png" width="210" alt="圆屏组件目录"> | <img src="docs/screenshots/list-039.png" width="210" alt="方屏滚动时显示百分比"> | <img src="docs/screenshots/about-041.png" width="210" alt="方屏关于页面"> |
 
 ## 先试一试
 

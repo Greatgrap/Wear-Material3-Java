@@ -81,10 +81,30 @@ final class ProgressChecks {
     }
 
     static void exercise(GoldenCapture suite, Activity host) {
+        float previous = 18f;
+        for (int i = 0; i <= 50; i++) {
+            float gap = WearProgress.remainingGap(1 + i / 1000f, 18);
+            if (gap > previous || previous - gap > .37f || gap < 0)
+                throw new AssertionError("Abrupt full-ring gap " + previous + " -> " + gap);
+            previous = gap;
+        }
+        if (previous != 0) throw new AssertionError("Unclosed seam");
         WearProgress[] view = new WearProgress[1];
         suite.runOnMainSync(() -> {
             WearProgress p = view[0] = new WearProgress(host);
             host.setContentView(p);
+            p.setProgress(90, false);
+            if (p.displayProgress() != .9f) throw new AssertionError("Initial ring");
+            p.setProgress(100, true);
+            p.displayProgress();
+        });
+        SystemClock.sleep(720);
+        suite.runOnMainSync(() -> {
+            WearProgress p = view[0];
+            if (p.displayProgress() != 1 || p.getProgressFraction() != 1 || p.getProgress() != 100)
+                throw new AssertionError("Full ring wrapped");
+            p.setProgress(90, true);
+            if (p.displayProgress() != 1) throw new AssertionError("Reversing full ring");
             p.setAllowProgressOverflow(true);
             p.setProgressFraction(2, false);
             if (p.displayProgress() != 2 || p.getProgress() != 100) throw new AssertionError("whole turn");

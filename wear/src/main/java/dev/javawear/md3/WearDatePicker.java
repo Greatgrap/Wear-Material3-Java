@@ -89,9 +89,9 @@ public final class WearDatePicker extends WearPickerGroup {
         confirm.setBackgroundColor(WearTheme.color(getContext(),
                 last ? R.color.wear_primary_dim : R.color.wear_surface_container));
         if (!enabled) confirm.setEnabled(false);
-        if (last) confirm.setCheckIcon(21);
+        if (last) confirm.setCheckIcon(24);
         else {
-            confirm.setIcon(R.drawable.wear_next, 21);
+            confirm.setIcon(R.drawable.wear_next, 24);
             confirm.setContentDescription(getContext().getText(R.string.wear_next));
         }
     }

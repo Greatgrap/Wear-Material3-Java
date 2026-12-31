@@ -939,7 +939,22 @@ public final class GoldenCapture extends Instrumentation {
             date.setOnDatePickedListener((y, m, d) -> confirmed[0] = d);
             saveWindow("boundedMarch", date);
             touch(date, day, MotionEvent.ACTION_DOWN);
-            day.scrollListBy(day.getChildAt(0).getHeight());
+            // Release just past halfway to 11. Snapping to 11 before correcting
+            // to 10 would move farther down the list on the first frames.
+            int pitch = day.getChildAt(0).getHeight();
+            day.scrollListBy(pitch * 3 / 5);
+            int limit = day.getChildAt(0).getTop();
+            int first = day.getFirstVisiblePosition();
+            day.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+                @Override public boolean onPreDraw() {
+                    int travel = (day.getFirstVisiblePosition() - first) * pitch
+                            + limit - day.getChildAt(0).getTop();
+                    if (travel > 1) throw new AssertionError("Snapped toward invalid day " + travel);
+                    if (day.getValue() == 10 && day.centerError() == 0)
+                        day.getViewTreeObserver().removeOnPreDrawListener(this);
+                    return true;
+                }
+            });
             if (date.isDateValid() || date.confirm.isEnabled() || date.confirm.performClick() || confirmed[0] != 0)
                 throw new AssertionError("Invalid day confirmed");
             touch(date, day, MotionEvent.ACTION_CANCEL);
@@ -949,6 +964,26 @@ public final class GoldenCapture extends Instrumentation {
             assertCentered(day, 10);
             date.confirm.performClick();
             if (confirmed[0] != 10) throw new AssertionError("Corrected date callback");
+            WearDatePicker reduced = new WearDatePicker(new WearTheme.Scope(host).reduceMotion(true),
+                    null, WearDatePicker.Type.YEAR_MONTH_DAY);
+            reduced.setRange(2024, 2, 20, 2024, 3, 10);
+            reduced.setDate(2024, 3, 10);
+            reduced.advance();
+            reduced.advance();
+            group[0] = reduced;
+            host.setContentView(reduced);
+        });
+        waitForIdleSync();
+        WearPicker reducedDay = wheelAt(group[0], 4);
+        runOnMainSync(() -> {
+            touch(group[0], reducedDay, MotionEvent.ACTION_DOWN);
+            reducedDay.scrollListBy(reducedDay.getChildAt(0).getHeight());
+            touch(group[0], reducedDay, MotionEvent.ACTION_CANCEL);
+        });
+        android.os.SystemClock.sleep(200);
+        runOnMainSync(() -> {
+            assertCentered(reducedDay, 10);
+            if (!group[0].confirm.isEnabled()) throw new AssertionError("Reduced date action disabled");
         });
     }
 
@@ -968,6 +1003,10 @@ public final class GoldenCapture extends Instrumentation {
         runOnMainSync(() -> {
             assertLabelPositions(group[0]);
             WearPicker period = wheelAt(group[0], 0);
+            if (!android.text.TextUtils.isEmpty(((android.widget.TextView) group[0].getChildAt(0)).getText())
+                    || !android.text.TextUtils.isEmpty(group[0].headingFor(period))
+                    || android.text.TextUtils.isEmpty(period.getContentDescription()))
+                throw new AssertionError("Period should have semantics but no visible heading");
             period.smoothScrollBy(period.getChildAt(0).getHeight(), 150);
         });
         android.os.SystemClock.sleep(500);

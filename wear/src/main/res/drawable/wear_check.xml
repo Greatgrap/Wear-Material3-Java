@@ -1,3 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M4,12 L9,17 L20,6" android:strokeWidth="2.6" android:strokeColor="#ffffff" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<!-- Copyright 2024 The Android Open Source Project. Apache-2.0.
+     Converted from Wear Compose Material 3 internal/Icons.kt (Check). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="960" android:viewportHeight="960">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M382 597.87 L716.7 263.17 Q730.37 249.5 748.76 249.5 Q767.15 249.5 780.83 263.17 Q794.5 276.85 794.5 295.62 Q794.5 314.39 780.83 328.07 L414.07 695.59 Q400.39 709.26 382 709.26 Q363.61 709.26 349.93 695.59 L178.41 524.07 Q164.74 510.39 165.12 491.62 Q165.5 472.85 179.17 459.17 Q192.85 445.5 211.62 445.5 Q230.39 445.5 244.07 459.17 L382 597.87 Z" />
 </vector>

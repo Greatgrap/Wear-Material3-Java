@@ -87,6 +87,7 @@ public final class WearTimePicker extends WearPickerGroup {
     }
 
     @Override protected CharSequence headingFor(WearPicker wheel) {
+        // TimePicker.kt leaves the Period heading blank but keeps the wheel description.
         return wheel == period ? "" : super.headingFor(wheel);
     }
 

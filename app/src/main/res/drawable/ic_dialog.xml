@@ -1,3 +1,7 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#ffffff" android:pathData="M5,3 H19 Q22,3 22,6 V15 Q22,18 19,18 H10 L5,22 V18 Q2,18 2,15 V6 Q2,3 5,3 Z M6,7 V9 H18 V7 Z M6,12 V14 H14 V12 Z"/>
+<!-- Google Material Symbols Rounded: chat_bubble, 24px. Converted to VectorDrawable. Apache-2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M6 18 3.7 20.3Q3.225 20.775 2.6125 20.5125Q2 20.25 2 19.575V4Q2 3.175 2.5875 2.5875Q3.175 2 4 2H20Q20.825 2 21.4125 2.5875Q22 3.175 22 4V16Q22 16.825 21.4125 17.4125Q20.825 18 20 18H6ZM5.15 16H20V4H4V17.125L5.15 16ZM4 16V4V16Z" />
 </vector>

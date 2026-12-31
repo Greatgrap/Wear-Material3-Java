@@ -314,7 +314,7 @@ public class EdgeButton extends TextView {
         float centerY = (getHeight() + hidden + getPaddingTop() - getPaddingBottom()) / 2f;
         if (icon != null) {
             int extent = Math.min(Math.round(contentWidth), Ui.dp(getContext(), iconSizeDp > 0 ? iconSizeDp : size.icon));
-            int x = Math.round(centerX - extent/2f);
+            int x = (getWidth() - extent) / 2;
             int y = Math.round(Math.max(hidden + pad + getPaddingTop(), centerY - extent/2f));
             icon.setBounds(x, y, x + extent, y + extent);
             icon.draw(canvas);

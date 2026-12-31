@@ -1,0 +1,8 @@
+<!-- Copyright 2024 The Android Open Source Project. Apache-2.0.
+     Converted from Wear Compose Material 3 internal/Icons.kt (Close). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="960" android:viewportHeight="960">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M480 416.35 L287.83 224.17 Q275.15 211.5 256 211.5 Q236.85 211.5 224.17 224.17 Q211.5 236.85 211.5 256 Q211.5 275.15 224.17 287.83 L416.35 480 L224.17 672.17 Q211.5 684.85 211.5 704 Q211.5 723.15 224.17 735.83 Q236.85 748.5 256 748.5 Q275.15 748.5 287.83 735.83 L480 543.65 L672.17 735.83 Q684.85 748.5 704 748.5 Q723.15 748.5 735.83 735.83 Q748.5 723.15 748.5 704 Q748.5 684.85 735.83 672.17 L543.65 480 L735.83 287.83 Q748.5 275.15 748.5 256 Q748.5 236.85 735.83 224.17 Q723.15 211.5 704 211.5 Q684.85 211.5 672.17 224.17 L480 416.35 Z" />
+</vector>

@@ -87,3 +87,14 @@ AndroidX Wear Compose Material 3 1.8.0-beta01 (OneHandedGestureIndicatorCommon.k
 OneHandedGestureClickIndicator.kt, OneHandedGesturePageIndicator.kt,
 OneHandedGestureScrollIndicator.kt and OneHandedGestureDefaults.kt).
 Copyright 2026 The Android Open Source Project. Licensed under Apache-2.0.
+
+The demo app uses Google Material Symbols Rounded (24px, default weight).
+Copyright Google LLC. Licensed under the Apache License, Version 2.0.
+Source: https://github.com/google/material-design-icons
+The SVG paths from fonts.gstatic.com were scaled to a 24-unit viewport
+and converted to Android VectorDrawable resources in app/src/main/res/drawable.
+
+Add, Remove, Check, Close and KeyboardArrowRight in wear/src/main/res
+are Android VectorDrawable conversions of internal/Icons.kt in AndroidX
+Wear Compose Material 3 1.8.0-beta01, including the mirrored RTL arrow.
+Copyright 2024 The Android Open Source Project. Apache License, Version 2.0.

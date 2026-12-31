@@ -52,8 +52,10 @@ public class IconButton extends ImageButton {
     }
 
     void useStepperStyle() {
-        int padding = Ui.dp(getContext(), 12);
-        setPadding(padding, padding, padding, padding);
+        // Preserve the 24dp icon when 12dp rounds to a half pixel.
+        int space = Ui.dp(getContext(), 48) - Ui.dp(getContext(), 24);
+        int end = space / 2;
+        setPadding(space - end, space - end, end, end);
         setVariant(Variant.FILLED_VARIANT);
         setIconColor(round.color(R.color.wear_primary));
     }

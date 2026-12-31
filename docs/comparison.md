@@ -19,17 +19,17 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 | 特小底部按钮 | 504 × 121 | 2.720 |
 | 中底部按钮 | 504 × 184 | 1.899 |
 | 大底部按钮 | 504 × 252 | 1.362 |
-| 24 小时时间选择器 | 504 × 504 | 0.442 |
-| 12 小时及 AM/PM | 504 × 504 | 0.693 |
-| 24 小时含秒 | 504 × 504 | 0.499 |
-| 日期（月、日、年） | 504 × 504 | 1.192 |
-| 时长（时、分、秒） | 504 × 504 | 0.828 |
-| 步进器（无中央内容） | 504 × 504 | 0.113 |
-| 步进器（整体禁用） | 504 × 504 | 0.065 |
-| 步进器（146dp 中央按钮） | 504 × 504 | 0.785 |
-| 步进器（减号禁用） | 504 × 504 | 0.094 |
-| 步进器（加号禁用） | 504 × 504 | 0.084 |
-| 短标题确认对话框 | 504 × 504 | 1.682 |
+| 24 小时时间选择器 | 504 × 504 | 0.414 |
+| 12 小时及 AM/PM | 504 × 504 | 0.664 |
+| 24 小时含秒 | 504 × 504 | 0.470 |
+| 日期（月、日、年） | 504 × 504 | 1.077 |
+| 时长（时、分、秒） | 504 × 504 | 0.799 |
+| 步进器（无中央内容） | 504 × 504 | 0.057 |
+| 步进器（整体禁用） | 504 × 504 | 0.035 |
+| 步进器（146dp 中央按钮） | 504 × 504 | 0.733 |
+| 步进器（减号禁用） | 504 × 504 | 0.047 |
+| 步进器（加号禁用） | 504 × 504 | 0.044 |
+| 短标题确认对话框 | 504 × 504 | 0.744 |
 | 成功反馈 | 504 × 504 | 1.286 |
 | 通用失败反馈 | 504 × 504 | 0.966 |
 
@@ -50,7 +50,7 @@ Android 11 模拟器，420 dpi，字体缩放 1，黑色背景，软件 Canvas�
 
 <img src="comparisons/stepper_no_content_SMALL.png" width="210" alt="空白步进器"> <img src="comparisons/stepper_with_content_SMALL.png" width="210" alt="中间带按钮"> <img src="comparisons/stepper_disabled_SMALL.png" width="210" alt="步进器禁用">
 
-0.40.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
+0.41.0 共对照 235 个场景，包含上表的 24 项、7 项列表标题、4 项圆形切换按钮、26 项卡片、4 项按钮组、39 项按钮补充场景、38 项进度指示器、17 项滑块补充场景、28 项选择器补充场景及 48 项选择控件。除明确标注的中文和日文场景，其余截图使用 en-US。
 
 新增的主题、弧形文字、页面与手势入口由 `ScaffoldChecks` 单独检查，覆盖局部主题继承和隔离、21 套文字样式、上下弧的分段颜色、右滑取消与提交、时钟交接、空闲恢复和页码保存。它们没有增加官方参考图数量。
 
@@ -152,7 +152,7 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 | 色调 | [0.716](comparisons/filled_tonal_button_icon_and_label_start_aligned.png) | [0.533](comparisons/filled_tonal_button_label_only_center_aligned.png) |
 | 描边 | [0.962](comparisons/outlined_tonal_button_icon_and_label_start_aligned.png) | [0.723](comparisons/outlined_tonal_button_label_only_center_aligned.png) |
 
-禁用描边按钮 [0.639](comparisons/button_outlined_disabled.png)，图标按钮焦点环 [1.592](comparisons/icon_button_inset_focus_ring.png)，文字按钮焦点环 [2.095](comparisons/text_button_inset_focus_ring.png)。焦点环的圆周、间隔和描边仍有偏差。步进器中间按钮的误差由 0.567 升到 0.785，禁用步进器由 0.317 降到 0.065。
+禁用描边按钮 [0.639](comparisons/button_outlined_disabled.png)，图标按钮焦点环 [1.592](comparisons/icon_button_inset_focus_ring.png)，文字按钮焦点环 [2.095](comparisons/text_button_inset_focus_ring.png)。焦点环的圆周、间隔和描边仍有偏差。0.41.0 中带中央按钮的步进器误差由 0.785 降到 0.733，禁用步进器由 0.065 降到 0.035。
 
 <img src="comparisons/compact_button_enabled.png" width="320" alt="紧凑图文按钮"> <img src="comparisons/text_button_inset_focus_ring.png" width="360" alt="圆形文字按钮焦点环">
 
@@ -235,34 +235,41 @@ API 27 方屏和 API 30 圆屏上的交互测试另行检查中间按钮中心�
 
 | 场景 | 尺寸 | RGB 平均绝对误差 |
 |---|---:|---:|
-| [日月年，选中日](comparisons/datePicker_dayMonthYear_SMALL.png) | 504 × 504 | 0.540 |
-| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_SMALL.png) | 504 × 504 | 1.971 |
-| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_SMALL.png) | 504 × 504 | 1.780 |
-| [年月日，选中年](comparisons/datePicker_yearMonthDay_SMALL.png) | 504 × 504 | 0.911 |
-| [日期上限](comparisons/datePicker_dayMonthYear_maxDate.png) | 504 × 504 | 0.515 |
-| [日期下限](comparisons/datePicker_dayMonthYear_minDate.png) | 504 × 504 | 0.534 |
-| [仅一天可选](comparisons/datePicker_dayMonthYear_single_day_valid.png) | 504 × 504 | 0.989 |
-| [仅一年可选](comparisons/datePicker_yearMonthDay_single_year_option.png) | 504 × 504 | 1.056 |
-| [日月年，选中日](comparisons/datePicker_dayMonthYear_LARGE.png) | 599 × 599 | 0.392 |
-| [月日年，选中月](comparisons/datePicker_monthDayYear_LARGE.png) | 599 × 599 | 0.624 |
-| [年月日，选中年](comparisons/datePicker_yearMonthDay_LARGE.png) | 599 × 599 | 1.772 |
-| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_LARGE.png) | 599 × 599 | 1.056 |
-| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_LARGE.png) | 599 × 599 | 1.528 |
-| [12 小时制](comparisons/timePicker12h_LARGE.png) | 599 × 599 | 0.945 |
-| [时分秒](comparisons/timePicker24h_withSeconds_LARGE.png) | 599 × 599 | 0.399 |
-| [时分](comparisons/timePicker24h_withoutSeconds_LARGE.png) | 599 × 599 | 0.397 |
-| [中文下午](comparisons/timePicker12h_chinese_SMALL.png) | 504 × 504 | 1.717 |
-| [中文下午](comparisons/timePicker12h_chinese_LARGE.png) | 599 × 599 | 2.173 |
-| [日文下午](comparisons/timePicker12h_japanese_SMALL.png) | 504 × 504 | 2.099 |
-| [日文下午](comparisons/timePicker12h_japanese_LARGE.png) | 599 × 599 | 2.799 |
-| [午夜 12 时](comparisons/timePicker12h_displays12_SMALL.png) | 504 × 504 | 0.488 |
-| [午夜 12 时](comparisons/timePicker12h_displays12_LARGE.png) | 599 × 599 | 0.894 |
-| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_SMALL.png) | 504 × 504 | 0.642 |
-| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_LARGE.png) | 599 × 599 | 0.920 |
-| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_SMALL.png) | 504 × 504 | 0.792 |
-| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_LARGE.png) | 599 × 599 | 0.718 |
-| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_SMALL.png) | 504 × 504 | 0.647 |
-| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_LARGE.png) | 599 × 599 | 0.409 |
+| [日月年，选中日](comparisons/datePicker_dayMonthYear_SMALL.png) | 504 × 504 | 0.426 |
+| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_SMALL.png) | 504 × 504 | 1.857 |
+| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_SMALL.png) | 504 × 504 | 1.751 |
+| [年月日，选中年](comparisons/datePicker_yearMonthDay_SMALL.png) | 504 × 504 | 0.797 |
+| [日期上限](comparisons/datePicker_dayMonthYear_maxDate.png) | 504 × 504 | 0.401 |
+| [日期下限](comparisons/datePicker_dayMonthYear_minDate.png) | 504 × 504 | 0.420 |
+| [仅一天可选](comparisons/datePicker_dayMonthYear_single_day_valid.png) | 504 × 504 | 0.875 |
+| [仅一年可选](comparisons/datePicker_yearMonthDay_single_year_option.png) | 504 × 504 | 0.941 |
+| [日月年，选中日](comparisons/datePicker_dayMonthYear_LARGE.png) | 599 × 599 | 0.340 |
+| [月日年，选中月](comparisons/datePicker_monthDayYear_LARGE.png) | 599 × 599 | 0.572 |
+| [年月日，选中年](comparisons/datePicker_yearMonthDay_LARGE.png) | 599 × 599 | 1.720 |
+| [日月年，选中月](comparisons/datePicker_dayMonthYear_monthFocused_LARGE.png) | 599 × 599 | 1.004 |
+| [日月年，选中年](comparisons/datePicker_dayMonthYear_yearFocused_LARGE.png) | 599 × 599 | 1.523 |
+| [12 小时制](comparisons/timePicker12h_LARGE.png) | 599 × 599 | 0.941 |
+| [时分秒](comparisons/timePicker24h_withSeconds_LARGE.png) | 599 × 599 | 0.395 |
+| [时分](comparisons/timePicker24h_withoutSeconds_LARGE.png) | 599 × 599 | 0.392 |
+| [中文下午](comparisons/timePicker12h_chinese_SMALL.png) | 504 × 504 | 1.688 |
+| [中文下午](comparisons/timePicker12h_chinese_LARGE.png) | 599 × 599 | 2.169 |
+| [日文下午](comparisons/timePicker12h_japanese_SMALL.png) | 504 × 504 | 2.070 |
+| [日文下午](comparisons/timePicker12h_japanese_LARGE.png) | 599 × 599 | 2.794 |
+| [午夜 12 时](comparisons/timePicker12h_displays12_SMALL.png) | 504 × 504 | 0.460 |
+| [午夜 12 时](comparisons/timePicker12h_displays12_LARGE.png) | 599 × 599 | 0.890 |
+| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_SMALL.png) | 504 × 504 | 0.614 |
+| [时长，选中分](comparisons/durationPicker_hoursMinutesSeconds_minutesFocused_LARGE.png) | 599 × 599 | 0.915 |
+| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_SMALL.png) | 504 × 504 | 0.764 |
+| [时长，选中秒](comparisons/durationPicker_hoursMinutesSeconds_secondsFocused_LARGE.png) | 599 × 599 | 0.713 |
+| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_SMALL.png) | 504 × 504 | 0.634 |
+| [时长，初始零值越界](comparisons/durationPicker_minimumDuration_initialZeroInvalidState_LARGE.png) | 599 × 599 | 0.407 |
+
+## 0.41.0 图标和交互
+
+- 对照 1.8.0-beta01 的 internal/Icons.kt、AlertDialog.kt 和 Stepper.kt，调整勾、关闭、前进及加减路径和按钮居中。首页入口图标选自 Google Material Symbols Rounded，具体图标由示例应用选用。
+- TimePicker.kt 只给小时、分钟、秒等数字列显示标题。选中上午或下午时标题留空，读屏仍能获取当前时段。标题使用近似官方 FadeLabel 的淡出淡入曲线。
+- CircularProgressIndicator.kt 在满值后留出 5% 的绘制行程。Java 版用它连续缩小完整圆环的缺口，对外进度仍为 100%。测试覆盖回拖、切换溢出模式和缺口变化。
+- 日期越界时直接从行间位置吸附到有效项，避免先对齐无效项再回滚。交互测试覆盖跨月、反向绕回和减少动态效果。
 
 ## 日期边界与窄屏测试
 

@@ -85,12 +85,47 @@ public class WearPicker extends ListView {
         return forward == back ? clamped : forward < back ? validMin : validMax;
     }
 
-    boolean animateCorrection(int value) {
-        if (!active || pending || getChildCount() == 0 || WearMotion.reduced(getContext())) return false;
+    private int stepsTo(int value) {
         int steps = value - getValue();
         if (repeat && Math.abs(steps) * 2 > options()) steps -= Integer.signum(steps) * options();
-        smoothScrollBy(steps * pitch + centerError(), 240);
-        return scrolling;
+        return steps;
+    }
+
+    boolean animateCorrection(int value) {
+        if (!active || pending || getChildCount() == 0 || reduced) return false;
+        snapTo(stepsTo(value));
+        return true;
+    }
+
+    // Keep one absolute adapter target even after the center crosses several
+    // rows. This also covers a correction across the repeating wheel seam.
+    private void snapTo(int steps) {
+        cancelSettle();
+        int destination = centerIndex() + steps;
+        int distance = steps * pitch + centerError();
+        snap = ValueAnimator.ofInt(distance, 0);
+        snap.setDuration(steps == 0 ? 140 : Math.min(320, 160 + 24 * Math.abs(steps)));
+        if (steps != 0) snap.setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f));
+        snap.addUpdateListener(animation -> {
+            int remaining = (int) animation.getAnimatedValue();
+            int delta = (destination - centerIndex()) * pitch + centerError() - remaining;
+            if (delta != 0) Compat.scroll(this, delta);
+            if (animation.getAnimatedFraction() == 1f && animation == snap) {
+                snap = null;
+                if (centerIndex() != destination) {
+                    // A dropped frame can exceed ListView's one-viewport scroll limit.
+                    correctImmediately(min + destination % options());
+                } else if (centerError() != 0) setSelectionFromTop(destination, 0);
+                notifySettled();
+            }
+        });
+        snap.start();
+    }
+
+    private void correctImmediately(int value) {
+        setValue(value);
+        moved = true;
+        if (listener != null) listener.onValueChanged(value);
     }
 
     private int inactiveColor;
@@ -304,28 +339,22 @@ public class WearPicker extends ListView {
     private void settleIfIdle() {
         if (!active || touching || scrolling || pending || getChildCount() == 0) return;
         int error = centerError();
-        if (error != 0 && reduced) {
-            alignNow();
-            notifySettled();
+        // Do not center an invalid row and then launch a second correction.
+        // Empty ranges belong to a dependent field awaiting its parent.
+        int steps = moved && validMin <= validMax && validMin >= min && validMax <= max
+                ? stepsTo(nearestValidValue()) : 0;
+        if (error != 0 || steps != 0) {
+            if (reduced) {
+                if (steps != 0) correctImmediately(nearestValidValue());
+                else alignNow();
+                notifySettled();
+            } else snapTo(steps);
             return;
         }
-        if (error != 0) {
-            cancelSettle();
-            snap = ValueAnimator.ofInt(error, 0).setDuration(140);
-            snap.addUpdateListener(animation -> {
-                int remaining = (int) animation.getAnimatedValue();
-                Compat.scroll(this, centerError() - remaining);
-                if (animation.getAnimatedFraction() == 1f) {
-                    snap = null;
-                    alignNow();
-                    notifySettled();
-                }
-            });
-            snap.start();
-        } else if (repeat && (centerIndex() < options() || centerIndex() >= REPEATED_COUNT - options())) {
+        if (repeat && (centerIndex() < options() || centerIndex() >= REPEATED_COUNT - options())) {
             setValue(getValue());
         }
-        if (error == 0) notifySettled();
+        notifySettled();
     }
 
     private void alignNow() {

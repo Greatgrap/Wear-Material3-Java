@@ -1,3 +1,7 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:fillColor="#ffffff" android:pathData="M3,5 H6 V8 H3 Z M8,5 H21 V8 H8 Z M3,11 H6 V14 H3 Z M8,11 H21 V14 H8 Z M3,17 H6 V20 H3 Z M8,17 H21 V20 H8 Z"/>
+<!-- Google Material Symbols Rounded: list, 24px. Converted to VectorDrawable. Apache-2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M8 9Q7.575 9 7.2875 8.7125Q7 8.425 7 8Q7 7.575 7.2875 7.2875Q7.575 7 8 7H20Q20.425 7 20.7125 7.2875Q21 7.575 21 8Q21 8.425 20.7125 8.7125Q20.425 9 20 9H8ZM8 13Q7.575 13 7.2875 12.7125Q7 12.425 7 12Q7 11.575 7.2875 11.2875Q7.575 11 8 11H20Q20.425 11 20.7125 11.2875Q21 11.575 21 12Q21 12.425 20.7125 12.7125Q20.425 13 20 13H8ZM8 17Q7.575 17 7.2875 16.7125Q7 16.425 7 16Q7 15.575 7.2875 15.2875Q7.575 15 8 15H20Q20.425 15 20.7125 15.2875Q21 15.575 21 16Q21 16.425 20.7125 16.7125Q20.425 17 20 17H8ZM4 9Q3.575 9 3.2875 8.7125Q3 8.425 3 8Q3 7.575 3.2875 7.2875Q3.575 7 4 7Q4.425 7 4.7125 7.2875Q5 7.575 5 8Q5 8.425 4.7125 8.7125Q4.425 9 4 9ZM4 13Q3.575 13 3.2875 12.7125Q3 12.425 3 12Q3 11.575 3.2875 11.2875Q3.575 11 4 11Q4.425 11 4.7125 11.2875Q5 11.575 5 12Q5 12.425 4.7125 12.7125Q4.425 13 4 13ZM4 17Q3.575 17 3.2875 16.7125Q3 16.425 3 16Q3 15.575 3.2875 15.2875Q3.575 15 4 15Q4.425 15 4.7125 15.2875Q5 15.575 5 16Q5 16.425 4.7125 16.7125Q4.425 17 4 17Z" />
 </vector>

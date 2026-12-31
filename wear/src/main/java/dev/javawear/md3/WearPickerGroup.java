@@ -2,7 +2,9 @@
 // Picker group geometry adapted from Wear Compose Material 3.
 package dev.javawear.md3;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
+import android.text.TextUtils;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.view.Gravity;
@@ -17,6 +19,8 @@ public class WearPickerGroup extends LinearLayout {
     protected final EdgeButton confirm;
     protected final boolean large;
     private final TextView heading;
+    private ValueAnimator labelFade;
+    private CharSequence nextHeading;
     private final LinearLayout fields;
     private final ArrayList<WearPicker> wheels = new ArrayList<>();
     private WearPicker active;
@@ -33,7 +37,10 @@ public class WearPickerGroup extends LinearLayout {
         super(c, attrs);
         new WearMotion(this, reduced -> {
             systemReduced = reduced;
-            if (reduced) centerWheel(false);
+            if (reduced) {
+                if (labelFade != null && labelFade.isStarted()) labelFade.end();
+                centerWheel(false);
+            }
         });
         setOrientation(VERTICAL);
         setMotionEventSplittingEnabled(false);
@@ -55,7 +62,7 @@ public class WearPickerGroup extends LinearLayout {
         bounds.topMargin = bounds.bottomMargin = Ui.dp(c, large ? 6 : 4);
         addView(fields, bounds);
         confirm = new EdgeButton(c);
-        confirm.setCheckIcon(21);
+        confirm.setCheckIcon(24);
         confirm.setBackgroundColor(WearTheme.color(c, R.color.wear_primary_dim));
         addView(confirm, -1, -2);
     }
@@ -231,7 +238,41 @@ public class WearPickerGroup extends LinearLayout {
 
     protected CharSequence headingFor(WearPicker wheel) { return wheel.getContentDescription(); }
 
-    protected void refreshHeading() { heading.setText(headingFor(active)); }
+    // AnimationSpecUtils.FadeLabel: fade through zero and swap the text there.
+    // A blank period heading occupies its slot but must never show the old unit.
+    protected void refreshHeading() {
+        CharSequence text = headingFor(active);
+        if (labelFade != null) labelFade.cancel();
+        nextHeading = text;
+        if (!Compat.attached(this) || heading.getWidth() == 0 || !isShown() || systemReduced
+                || TextUtils.isEmpty(text) || TextUtils.isEmpty(heading.getText())
+                || TextUtils.equals(text, heading.getText())) {
+            heading.setText(text);
+            heading.setAlpha(1);
+            return;
+        }
+        if (labelFade == null) {
+            labelFade = new ValueAnimator();
+            labelFade.setDuration(350);
+            labelFade.setInterpolator(t -> {
+                double x = Math.sqrt(500) * t * .35;
+                return t >= 1 ? 1 : (float) (1 - (1 + x) * Math.exp(-x));
+            });
+            labelFade.addUpdateListener(animation -> {
+                float alpha = (float) animation.getAnimatedValue();
+                if (alpha <= 0 && !TextUtils.equals(heading.getText(), nextHeading))
+                    heading.setText(nextHeading);
+                heading.setAlpha(Math.abs(alpha));
+            });
+        }
+        labelFade.setFloatValues(heading.getAlpha(), -1);
+        labelFade.start();
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        if (labelFade != null && labelFade.isStarted()) labelFade.end();
+        super.onDetachedFromWindow();
+    }
 
     @Override protected boolean onRequestFocusInDescendants(int direction, android.graphics.Rect previous) {
         return active != null && active.requestFocus(direction, previous)

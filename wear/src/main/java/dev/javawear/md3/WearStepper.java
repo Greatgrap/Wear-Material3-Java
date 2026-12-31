@@ -28,8 +28,8 @@ public class WearStepper extends LinearLayout {
         setGravity(Gravity.CENTER);
         plus = new RepeatButton(c, 1);
         minus = new RepeatButton(c, -1);
-        plus.setImageResource(R.drawable.wear_add);
-        minus.setImageResource(R.drawable.wear_remove);
+        plus.setImageResource(R.drawable.wear_rounded_add);
+        minus.setImageResource(R.drawable.wear_rounded_remove);
         plus.setContentDescription("+");
         minus.setContentDescription("−");
         display = Ui.text(c, 40, R.color.wear_on_surface);

@@ -508,7 +508,7 @@ public class MainActivity extends Activity {
     }
 
     private WearConfirmationDialog.Content reminder(boolean linear) {
-        return new WearConfirmationDialog.Content(this, new WearIcon(this, R.drawable.ic_clock, null),
+        return new WearConfirmationDialog.Content(this, new WearIcon(this, R.drawable.ic_alarm, null),
                 linear ? "十分钟后\n提醒你继续运动" : "提醒已设置", linear);
     }
 
@@ -685,7 +685,7 @@ public class MainActivity extends Activity {
             toggle.setSize(WearToggleButton.Size.SMALL);
             toggle.setShape(WearToggleButton.Shape.values()[i]);
             if (i == 1) {
-                toggle.setIcon(R.drawable.ic_clock);
+                toggle.setIcon(R.drawable.ic_alarm);
                 toggle.setContentDescription(toggleLabels[i]);
             } else toggle.setText(toggleLabels[i]);
             toggle.setChecked(getPreferences(0).getBoolean(key, i == 0));
@@ -697,7 +697,7 @@ public class MainActivity extends Activity {
         }
         screen.subHeader("圆形切换按钮").add(toggles);
         WearCard reminder = new WearCard(this).setAppName("日程").setTime("刚刚")
-                .setAppIcon(dev.javawear.md3.R.drawable.wear_add)
+                .setAppIcon(R.drawable.ic_event)
                 .setTitle("户外散步").setBody("下午 4 点，湖边公园");
         reminder.setOnClickListener(v -> feedback(true, "已添加日程"));
         WearCard activity = new WearCard(this).setTitle("每日活动").setTime("今天")
@@ -724,7 +724,7 @@ public class MainActivity extends Activity {
                 .setSecondaryLabel("点文字查看，点右侧选择"));
         screen.add(preference("消息通知", SWITCH, true));
         screen.add(preference("振动提醒", CHECKBOX, false));
-        screen.subHeader("提醒方式", R.drawable.ic_dialog);
+        screen.subHeader("提醒方式", R.drawable.ic_notification);
         WearButton a = button("仅振动", RADIO, null);
         WearButton b = button("铃声与振动", RADIO, null);
         boolean sound = getPreferences(0).getBoolean("sound", false);
@@ -769,7 +769,7 @@ public class MainActivity extends Activity {
         all.setOnCheckedChangeListener(choose);
         WearSplitButton disabled = split("同步", "设备未连接", SWITCH, false);
         disabled.setEnabled(false);
-        return screen.add(alerts).add(quiet).subHeader("重复", R.drawable.ic_clock).add(weekdays).add(all).add(disabled);
+        return screen.add(alerts).add(quiet).subHeader("重复", R.drawable.ic_repeat).add(weekdays).add(all).add(disabled);
     }
 
     private WearButton preference(String label, WearButton.Variant kind, boolean initial) {

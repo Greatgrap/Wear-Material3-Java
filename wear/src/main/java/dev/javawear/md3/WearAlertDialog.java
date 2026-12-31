@@ -5,7 +5,7 @@ package dev.javawear.md3;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
-import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -94,7 +94,12 @@ public final class WearAlertDialog extends WearDialog {
                 actions.setClipToPadding(false);
                 dismiss = new Action(c, false);
                 confirm = new Action(c, true);
-                actions.addView(dismiss, Ui.dp(c, 60), Ui.dp(c, 60));
+                // AlertDialogDefaults.DismissButton aligns its 60dp button
+                // to the bottom end of a 61dp box, including in RTL layouts.
+                FrameLayout cancelBox = new FrameLayout(c);
+                cancelBox.addView(dismiss, new FrameLayout.LayoutParams(Ui.dp(c, 60),
+                        Ui.dp(c, 60), Gravity.BOTTOM | Gravity.END));
+                actions.addView(cancelBox, Ui.dp(c, 61), Ui.dp(c, 61));
                 spacer = new android.widget.Space(c);
                 actions.addView(spacer, 0, 1);
                 actions.addView(confirm, Ui.dp(c, 63), Ui.dp(c, 54));
@@ -187,14 +192,14 @@ public final class WearAlertDialog extends WearDialog {
             body.setPadding(text, Ui.dp(getContext(), 8), text, 0);
             if (actions != null) {
                 actions.setPadding(Ui.dp(getContext(), 6), Ui.dp(getContext(), 16), Ui.dp(getContext(), 2), 0);
-                spacer.getLayoutParams().width = Ui.dp(getContext(), (float) Math.ceil(width * .03 / density) + 1);
+                spacer.getLayoutParams().width = Ui.dp(getContext(), (float) Math.ceil(width * .03 / density));
             }
             super.onMeasure(widthSpec, heightSpec);
         }
     }
 
     private static final class Action extends View {
-        private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Drawable icon;
         private final boolean positive;
 
         Action(Context c, boolean positive) {
@@ -208,24 +213,20 @@ public final class WearAlertDialog extends WearDialog {
             shape.setCornerRadius(Ui.dp(c, positive ? 27 : 18));
             setBackgroundDrawable(Compat.ripple(ColorStateList.valueOf(0x40ffffff), shape, null));
             if (positive) setRotation(-45);
-            pen.setColor(WearTheme.color(c, positive ? R.color.wear_on_primary : R.color.wear_primary));
-            pen.setStrokeCap(Paint.Cap.ROUND);
-            pen.setStrokeWidth(2.8f * getResources().getDisplayMetrics().density);
+            icon = Compat.drawable(c, positive ? R.drawable.wear_check : R.drawable.wear_close).mutate();
+            Compat.tint(icon, WearTheme.color(c, positive ? R.color.wear_on_primary : R.color.wear_primary));
+            int size = Ui.dp(c, 28);
+            icon.setBounds(0, 0, size, size);
         }
 
         @Override public CharSequence getAccessibilityClassName() { return "android.widget.Button"; }
 
         @Override protected void onDraw(Canvas canvas) {
             canvas.translate(getWidth() / 2f, getHeight() / 2f);
-            float u = getResources().getDisplayMetrics().density;
-            if (positive) {
-                canvas.rotate(45);
-                canvas.drawLine(-8*u, 0, -3*u, 5*u, pen);
-                canvas.drawLine(-3*u, 5*u, 8*u, -6*u, pen);
-            } else {
-                canvas.drawLine(-6.5f*u, -6.5f*u, 6.5f*u, 6.5f*u, pen);
-                canvas.drawLine(-6.5f*u, 6.5f*u, 6.5f*u, -6.5f*u, pen);
-            }
+            if (positive) canvas.rotate(45);
+            float half = icon.getBounds().width() * .5f;
+            canvas.translate(-half, -half);
+            icon.draw(canvas);
         }
     }
 }

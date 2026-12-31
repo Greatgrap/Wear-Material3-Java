@@ -1,0 +1,7 @@
+<!-- Google Material Symbols Rounded: notifications, 24px. Converted to VectorDrawable. Apache-2.0. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M5 19Q4.575 19 4.2875 18.7125Q4 18.425 4 18Q4 17.575 4.2875 17.2875Q4.575 17 5 17H6V10Q6 7.925 7.25 6.3125Q8.5 4.7 10.5 4.2V3.5Q10.5 2.875 10.9375 2.4375Q11.375 2 12 2Q12.625 2 13.0625 2.4375Q13.5 2.875 13.5 3.5V4.2Q15.5 4.7 16.75 6.3125Q18 7.925 18 10V17H19Q19.425 17 19.7125 17.2875Q20 17.575 20 18Q20 18.425 19.7125 18.7125Q19.425 19 19 19H5ZM12 11.5ZM12 22Q11.175 22 10.5875 21.4125Q10 20.825 10 20H14Q14 20.825 13.4125 21.4125Q12.825 22 12 22ZM8 17H16V10Q16 8.35 14.825 7.175Q13.65 6 12 6Q10.35 6 9.175 7.175Q8 8.35 8 10V17Z" />
+</vector>

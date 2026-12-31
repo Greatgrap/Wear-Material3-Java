@@ -1,5 +1,8 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp"
-    android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="M15,6 L9,12 L15,18" android:strokeWidth="2.6" android:strokeColor="#ffffff"
-        android:strokeLineCap="round" android:strokeLineJoin="round"/>
+<!-- Copyright 2024 The Android Open Source Project. Apache-2.0.
+     Converted from Wear Compose Material 3 internal/Icons.kt (KeyboardArrowRight). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="960" android:viewportHeight="960">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M463.65 480 L615.83 327.83 Q628.5 315.15 628.5 296 Q628.5 276.85 615.83 264.17 Q603.15 251.5 584 251.5 Q564.85 251.5 552.17 264.17 L368.41 447.93 Q361.7 454.65 358.6 462.85 Q355.5 471.04 355.5 480 Q355.5 488.96 358.6 497.15 Q361.7 505.35 368.41 512.07 L552.17 695.83 Q564.85 708.5 584 708.5 Q603.15 708.5 615.83 695.83 Q628.5 683.15 628.5 664 Q628.5 644.85 615.83 632.17 L463.65 480 Z" />
 </vector>
